@@ -1,0 +1,25 @@
+{
+  "sources": [
+    {
+      "id": "design-system",
+      "listUrl": "https://ds.example.intra/api/list",
+      "items": "systems",
+      "name": "skillName",
+      "zip": "skillZipUrl",
+      "title": "name",
+      "description": "description",
+      "agent": "octo_make",
+      "registerAs": "designSystemSkills"
+    },
+    {
+      "id": "design-system-admin",
+      "listUrl": "https://ds.example.intra/api/admin-skills",
+      "items": "items",
+      "name": "skillName",
+      "zip": "skillZipUrl",
+      "title": "name",
+      "description": "description",
+      "agent": "octo_make"
+    }
+  ]
+}

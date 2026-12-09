@@ -1,0 +1,536 @@
+// 设计系统后台服务（内网部署）。
+//
+// 一个 Node 进程，负责设计系统仓库的全部写操作和多人共享：
+//   · 设计系统页（网站 + 管理模式）的接口：草稿、编辑、待确认审核、发布、回滚——Octo 桌面端带用户凭证转发过来
+//   · 管理 Agent 的管理工具接口 /api/ws/<id>/admin/*（读草稿、校验、提交提案）
+//   · 仓库镜像：各端拉取已发布版本（Agent 包 + 网站数据）到本地，生成时读本地
+//   · 管理台接口 /admin-api/*（导入、上架、停用、封面、指定管理员），只给平台管理员
+// 12-09 起管理台和设计系统页由这一个后端统一管控（原来单独的 ds-admin-server 已合并回来，接口路径不变）。
+//
+// 权限：每个请求先由 identify 认出工号；写操作按工号判断（registry 里的 admins + 平台管理员名单），默认拒绝。
+// 存储：<dataDir>/ds-store（和单机版同一个格式），<dataDir>/ds-kit（工具包与网站外壳缓存），<dataDir>/pixso-previews。
+import * as http from "node:http"
+import { createHash } from "node:crypto"
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
+import { readFile } from "node:fs/promises"
+import { basename, extname, join, resolve, sep } from "node:path"
+import { DesignSystemStore, DsHttpError, installKit, loadKit, type Kit, type Logger, type RenderIssue, type RenderSource } from "./design-system-store"
+import type { Identify, Profiles, User } from "./identity"
+import { fileViewStats, mysqlViewStats } from "./stats"
+import { attachMysql, type MysqlConfig, type MysqlStore } from "./mysql-store"
+import { LocalDrafts, decodeFiles, encodeFiles, filesHash } from "./local-draft"
+import { createPixso, measureWith, PixsoError } from "./pixso"
+
+export type ServerConfig = {
+  host: string
+  port: number
+  /** 数据目录：ds-store/、ds-kit/、pixso-previews/ 都在这里 */
+  dataDir: string
+  /** 工具包资源（resources/design-system-kit：v2/ 工具包、s7_site.py、site/ 网站外壳） */
+  resourcesKit: string
+  /** 平台管理员工号：可以管理所有设计系统，也只有他们能用管理台（/admin-api/） */
+  platformAdmins: string[]
+  identify: Identify
+  /** 按工号查名字和头像（对接权限管理平台），设计系统页头部的「作者」用；不配置时只显示工号 */
+  profiles?: Profiles
+  /** 允许的 Pixso 链接域名（正则），默认公网 pixso.cn / pixso.net；内网私有部署时改成内网域名 */
+  pixsoHosts?: string
+  /** MySQL：可编辑数据（登记表、草稿、来源）以数据库为准，发布产物留在 dataDir。不配置时只用本地文件（仅联调用） */
+  mysql?: MysqlConfig
+  /**
+   * 内网单点登录的登录页地址（可选）。未登录（401）时随错误一起返回，网页据此跳转去登录。
+   * 地址里的 {return} 会被换成登录后要回到的页面地址（已编码），例如 https://sso.intra/login?service={return}
+   */
+  loginUrl?: string
+  /**
+   * 本服务对外的地址（如 https://ds.intra），写进管理 Skill 包的 config.json，Skill 脚本据此连后台。
+   * 不配置时按请求头（X-Forwarded-Proto / X-Forwarded-Host / Host）推算。
+   */
+  publicUrl?: string
+  /** 设计系统管理 Skill 的源目录（SKILL.md、scripts/），默认 resources/admin-skill */
+  adminSkillDir?: string
+  /** Pixso 地址（内网私有部署时改，DS_PIXSO_URL），默认 https://pixso.cn */
+  pixsoUrl?: string
+  /** 测试用：替换访问 Pixso 的网络请求（同时允许 http 的 Pixso 地址） */
+  pixsoFetch?: (url: string | URL, init?: RequestInit) => Promise<Response>
+  /** 发布前的浏览器渲染检查（测试时换成空实现）；不配置时用工具包自带的 */
+  render?: (source: RenderSource) => Promise<RenderIssue[]>
+  log?: Logger
+}
+
+type FullKit = Kit & {
+  openBrowser: () => Promise<{ newPage: (o?: object) => Promise<any>; close: () => Promise<void> } | undefined>
+  zipFiles: (files: Record<string, Uint8Array | string>) => Buffer
+  readTree: (dir: string) => Map<string, Uint8Array>
+  handleServiceRequest: (store: unknown, req: http.IncomingMessage, res: http.ServerResponse, pathname?: string) => Promise<void>
+  canManageUser: (root: string, employeeId: string | undefined, systemId: string | undefined, admins: readonly string[]) => boolean
+  isPlatformAdminUser: (employeeId: string | undefined, admins: readonly string[]) => boolean
+}
+type KitStoreFull = {
+  registry: () => { default?: string | null; systems: Record<string, { name: string; status: string; skillName: string; current?: string | null; author?: string; description?: string; cover?: string; updatedAt?: string }> }
+  skillZip: (id: string, rid: string) => { releaseId: string; path: string; skillName: string }
+  releaseSourceDir: (id: string, rid: string) => { releaseId: string; dir: string }
+  pointer: (id: string) => { current: string } | undefined
+  release: (id: string, rid: string) => { version: string; note: string; publishedAt?: string }
+  getSource: (id: string, kind: string, key?: string) => { content: any; revision: number; file?: string }
+  validate: (id: string, c?: { kind: string; key?: string; content: unknown }) => { ok: boolean; errors: unknown[]; warnings: unknown[] }
+  propose: (id: string, p: { kind: string; key: string; content: unknown; summary: string }) => Promise<unknown>
+}
+
+class HttpError extends Error {
+  constructor(message: string, readonly status = 400) { super(message) }
+}
+
+const MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".mjs": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp",
+  ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ttf": "font/ttf", ".ico": "image/x-icon",
+}
+const validId = (id: string) => /^[a-z][a-z0-9-]{0,63}$/.test(id)
+
+async function readBody(req: http.IncomingMessage, limit = 4 * 1024 * 1024): Promise<Buffer> {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length
+    if (size > limit) throw new HttpError("请求内容过大", 413)
+    chunks.push(chunk as Buffer)
+  }
+  return Buffer.concat(chunks)
+}
+async function body(req: http.IncomingMessage): Promise<any> {
+  const raw = (await readBody(req)).toString("utf8")
+  try { return JSON.parse(raw || "{}") } catch { throw new HttpError("请求内容不是有效 JSON") }
+}
+function send(res: http.ServerResponse, status: number, value: unknown) {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" })
+  res.end(JSON.stringify(value))
+}
+async function serveFile(res: http.ServerResponse, root: string, relative: string, cache = "no-store") {
+  const base = resolve(root)
+  const file = resolve(base, relative)
+  if (file !== base && !file.startsWith(base + sep)) throw new HttpError("无效路径", 400)
+  const data = await readFile(file).catch(() => { throw new HttpError("文件不存在", 404) })
+  res.writeHead(200, { "content-type": MIME[extname(file).toLowerCase()] ?? "application/octet-stream", "cache-control": cache, "x-content-type-options": "nosniff" })
+  res.end(data)
+}
+
+export function parsePixsoLink(value: unknown, hosts: RegExp) {
+  let url: URL
+  try { url = new URL(String(value ?? "").trim()) } catch { throw new HttpError("请输入完整的 HTTPS Pixso 链接") }
+  if (url.protocol !== "https:" || url.username || url.password || !hosts.test(url.hostname)) throw new HttpError("仅接受 HTTPS Pixso 链接")
+  const fileKey = url.pathname.match(/\/(?:app\/)?(?:design|editor)\/([A-Za-z0-9_-]+)(?:\/|$)/)?.[1]
+  const nodeId = decodeURIComponent(url.searchParams.get("item-id") || url.searchParams.get("node-id") || "")
+  if (!fileKey) throw new HttpError("链接里没有 Pixso 文件信息")
+  return { url: url.toString(), fileKey, nodeId }
+}
+function cleanMappings(input: unknown, hosts: RegExp) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new HttpError("关联数据格式无效")
+  return Object.fromEntries(
+    Object.entries(input as Record<string, Record<string, unknown>>).map(([key, value]) => {
+      if (!/^[^/.][^]*$/.test(key) || key.includes("..") || !value || typeof value !== "object") throw new HttpError("关联数据格式无效")
+      const link = parsePixsoLink(value.url, hosts)
+      if (link.fileKey !== value.fileKey || link.nodeId !== value.nodeId) throw new HttpError(`「${key}」的关联与链接不一致`)
+      const { url, fileKey, nodeId, componentKey, designName, library, nodeType, width, height, variantCount, variants, previewUrl, readAt } = value as Record<string, any>
+      return [key, { url, fileKey, nodeId, componentKey, designName: String(designName || nodeId), library, nodeType, width, height, variantCount, variants, previewUrl, readAt }]
+    }),
+  )
+}
+
+/** 发布版本里同步给客户端的文件：agent/、site/、release.json。版本不可变，清单按版本缓存。 */
+function releaseManifest(storeRoot: string, id: string, rid: string, cache: Map<string, Array<{ path: string; size: number; sha256: string }>>) {
+  const key = `${id}/${rid}`
+  const hit = cache.get(key)
+  if (hit) return hit
+  const root = join(storeRoot, id, "releases", rid)
+  if (!existsSync(join(root, "release.json"))) throw new HttpError("没有这个发布版本", 404)
+  const out: Array<{ path: string; size: number; sha256: string }> = []
+  const walk = (rel: string) => {
+    const abs = join(root, rel)
+    for (const name of readdirSync(abs)) {
+      const r = rel ? `${rel}/${name}` : name
+      const st = statSync(join(root, r))
+      if (st.isDirectory()) walk(r)
+      else out.push({ path: r, size: st.size, sha256: createHash("sha256").update(readFileSync(join(root, r))).digest("hex") })
+    }
+  }
+  out.push({ path: "release.json", size: statSync(join(root, "release.json")).size, sha256: createHash("sha256").update(readFileSync(join(root, "release.json"))).digest("hex") })
+  for (const d of ["agent", "site"]) if (existsSync(join(root, d))) walk(d)
+  cache.set(key, out)
+  return out
+}
+
+export async function startServer(cfg: ServerConfig) {
+  const log: Logger = cfg.log ?? console
+  mkdirSync(cfg.dataDir, { recursive: true })
+  const storeRoot = join(cfg.dataDir, "ds-store")
+  mkdirSync(storeRoot, { recursive: true })
+  const previews = join(cfg.dataDir, "pixso-previews")
+  mkdirSync(previews, { recursive: true })
+  const hosts = new RegExp(cfg.pixsoHosts ?? "^(?:[a-z0-9-]+\\.)*pixso\\.(cn|net)$")
+  const home = await installKit(cfg.dataDir, cfg.resourcesKit, log)
+  const kit = (await loadKit(home)) as FullKit
+  for (const f of ["canManageUser", "handleServiceRequest", "isPlatformAdminUser", "zipFiles", "readTree", "openBrowser"] as const)
+    if (typeof kit[f] !== "function") throw new Error(`工具包版本过旧：缺少 ${f}，请用迁移包里的 ds-kit`)
+  const RawStore = kit.Store as unknown as new (root: string, role: "octo" | "admin", by?: string) => KitStoreFull
+  let db: MysqlStore | undefined
+  if (cfg.mysql) db = await attachMysql(storeRoot, cfg.mysql, kit as never, log)
+  else log.warn("[ds-server] 注意：没有配置 MySQL，数据只存在本地文件（仅联调用）")
+  const manifests = new Map<string, Array<{ path: string; size: number; sha256: string }>>()
+  const views = db ? mysqlViewStats(db) : fileViewStats(cfg.dataDir)
+
+  // 作者 = 这个设计系统的管理员：按工号查名字和头像，缓存 10 分钟，权限平台出错时只显示工号
+  const profileCache = new Map<string, { at: number; name?: string; avatar?: string }>()
+  async function authorsOf(admins: readonly string[] | undefined) {
+    const ids = [...new Set((admins ?? []).filter(Boolean))]
+    const stale = ids.filter((id) => !((profileCache.get(id)?.at ?? 0) > Date.now() - 600_000))
+    if (stale.length && cfg.profiles) {
+      try {
+        const got = await cfg.profiles(stale)
+        for (const id of stale) profileCache.set(id, { at: Date.now(), ...(got?.[id] ?? {}) })
+      } catch (e) {
+        log.warn("[ds-server] 查管理员名字和头像失败，先显示工号：", (e as Error).message)
+      }
+    }
+    return ids.map((id) => ({ employeeId: id, name: profileCache.get(id)?.name || id, avatar: profileCache.get(id)?.avatar || "" }))
+  }
+  const registryEntry = (user: User, id: string) => new RawStore(storeRoot, "octo", user.employeeId).registry().systems[id] as { admins?: string[] } | undefined
+
+  const canManage = (user: User, id?: string) => kit.canManageUser(storeRoot, user.employeeId, id, cfg.platformAdmins)
+  const isPlatformAdmin = (user: User) => kit.isPlatformAdminUser(user.employeeId, cfg.platformAdmins)
+  /** 每个请求一个实例：操作记录写工号，权限按工号判断，不往本机 skill 目录装包 */
+  const service = (user: User) =>
+    new DesignSystemStore(kit, cfg.dataDir, cfg.resourcesKit, log, cfg.render, { by: user.employeeId, canManage: (id) => canManage(user, id), installSkills: false })
+  // 本机草稿（src/local-draft.ts）：网站在 Octo 里打开、请求头带 x-ds-draft: local 时，编辑接口作用在这个人的临时工作区上
+  const local = new LocalDrafts(kit, cfg.dataDir, cfg.resourcesKit, log, cfg.render)
+  const mainStore = (user: User) => new RawStore(storeRoot, "octo", user.employeeId) as unknown as Parameters<LocalDrafts["base"]>[0]
+  const isLocal = (req: http.IncomingMessage) => req.headers["x-ds-draft"] === "local"
+  /** 网站编辑接口用的实例：本机草稿模式 → 工作区；否则正式仓库，但只读（浏览器直接打开时不能改，草稿只在 Octo 本机） */
+  const siteService = (user: User, req: http.IncomingMessage, id: string) => {
+    if (!isLocal(req)) return new DesignSystemStore(kit, cfg.dataDir, cfg.resourcesKit, log, cfg.render, { by: user.employeeId, canManage: () => false, installSkills: false })
+    needManage(user, id)
+    if (!local.has(user.employeeId, id)) throw new HttpError("服务端没有你的这份草稿，请重新打开设计系统页", 409)
+    return local.service(user.employeeId, (x) => canManage(user, x))
+  }
+  /** 本机草稿发布：工作区来源整包替换正式草稿，再按正式流程发布（最后发布的为准，不比修订号）；成功后丢掉工作区 */
+  async function publishLocal(user: User, id: string, note: string) {
+    needManage(user, id)
+    const main = mainStore(user)
+    const r = await local.replaceMain(main, user.employeeId, id, note)
+    const ds = service(user)
+    const out = await ds.publish(id, { note, expectedRevision: main.draft(id).revision })
+    // 发布后本机草稿作废：工作区换成刚发布的版本（网站刷新后看到的就是发布版本；外层页面收到 dsm:published 后把本机草稿也换掉）
+    try {
+      const b = local.base(main, id)
+      local.load(main, user.employeeId, id, b.files, b.baseRelease)
+    } catch (e) {
+      log.warn("[ds-server] 发布后重置工作区失败，丢弃", (e as Error).message)
+      local.discard(user.employeeId, id)
+    }
+    return { ...out, changedFiles: r.changed }
+  }
+  const needManage = (user: User, id: string) => {
+    if (!canManage(user, id)) throw new HttpError("只有设计系统管理员能编辑、确认和发布", 403)
+  }
+
+  // ---------------------------------------------------------------- 设计系统管理 Skill（design-system-admin）
+  // 管理员的 Octo 按 /api/admin-skills 列表自动安装；包里的 config.json 写本服务地址，脚本带当前用户令牌调 /api/ws/<id>/local-draft*
+  const ADMIN_SKILL = "design-system-admin"
+  const adminSkillDir = cfg.adminSkillDir ?? resolve(cfg.resourcesKit, "..", "admin-skill")
+  const originOf = (req: http.IncomingMessage) => {
+    if (cfg.publicUrl) return cfg.publicUrl.replace(/\/+$/, "")
+    const first = (v: string | string[] | undefined) => String(Array.isArray(v) ? v[0] : v ?? "").split(",")[0].trim()
+    const proto = first(req.headers["x-forwarded-proto"]) || ((req.socket as { encrypted?: boolean }).encrypted ? "https" : "http")
+    const host = first(req.headers["x-forwarded-host"]) || first(req.headers.host)
+    return `${proto === "https" ? "https" : "http"}://${host}`
+  }
+  const adminSkillZip = (origin: string) => {
+    if (!existsSync(join(adminSkillDir, "SKILL.md"))) throw new HttpError("服务端没有管理 Skill（resources/admin-skill）", 404)
+    const files: Record<string, Uint8Array | string> = {}
+    for (const [rel, bytes] of kit.readTree(adminSkillDir)) files[`${ADMIN_SKILL}/${rel}`] = bytes
+    files[`${ADMIN_SKILL}/config.json`] = JSON.stringify({ server: origin }, null, 2) + "\n"
+    const zip = kit.zipFiles(files)
+    return { zip, hash: createHash("sha256").update(zip).digest("hex").slice(0, 16) }
+  }
+  // ---------------------------------------------------------------- Pixso（src/pixso.ts）：每人授权、组件关联、导入设计稿
+  const pixso = createPixso({ dataDir: cfg.dataDir, baseUrl: cfg.pixsoUrl, hosts, fetch: cfg.pixsoFetch, allowHttp: !!cfg.pixsoFetch })
+  const managesAny = (user: User) =>
+    isPlatformAdmin(user) || Object.keys(new RawStore(storeRoot, "octo", user.employeeId).registry().systems).some((id) => canManage(user, id))
+
+  async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
+    const url = new URL(req.url ?? "/", "http://localhost")
+    const path = decodeURIComponent(url.pathname)
+    const method = req.method ?? "GET"
+    if (method === "GET" && path === "/healthz") {
+      const mysqlOk = db ? await db.ping() : null
+      return send(res, mysqlOk === false ? 503 : 200, { ok: mysqlOk !== false, kit: kit.KIT_VERSION, mysql: mysqlOk === null ? "off" : mysqlOk ? "ok" : "down" })
+    }
+
+    // Pixso 组件预览图：按内容摘要命名、内容不变；网站里用 <img> 直接引用（带不了登录头），不要求登录
+    const pvGet = path.match(/^\/pixso\/previews\/([a-f0-9]{64})\.png$/)
+    if (pvGet && method === "GET") return serveFile(res, previews, `${pvGet[1]}.png`, "public, max-age=31536000, immutable")
+    // Pixso 授权回调：浏览器从 Pixso 跳回来，不带我们的登录凭证，按 state 认人
+    if (method === "GET" && path === "/pixso/oauth/callback") {
+      const ok = await pixso.finish(url.searchParams.get("code") ?? "", url.searchParams.get("state") ?? "").then(() => true, (e: Error) => (log.warn("[ds-server] pixso oauth", e.message), false))
+      res.writeHead(ok ? 200 : 400, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" })
+      return res.end(`<!doctype html><meta charset="utf-8"><title>Pixso 连接</title><style>body{font:15px/1.8 -apple-system,system-ui;padding:56px;color:#191919}</style><h2>${ok ? "Pixso 已连接" : "Pixso 授权未完成"}</h2><p>${ok ? "回到 Octo 继续操作即可，这个页面可以关闭。" : "请回到 Octo 重新点击「连接 Pixso」。"}</p>`)
+    }
+
+    // 防跨站请求（CSRF）：浏览器里靠 Cookie 登录的写操作，必须带 x-ds-request 请求头（管理台网页每个请求都带）。
+    // 别的网站用隐藏表单或脚本跨站提交时带不上这个头（自定义请求头会触发浏览器的跨域预检，后台不答应），借不到管理员的身份。
+    // 桌面端用 Authorization 请求头传凭证，浏览器不会自动带上它，不需要这个标记。
+    if (!["GET", "HEAD", "OPTIONS"].includes(method) && !req.headers.authorization && req.headers["x-ds-request"] !== "1")
+      throw new HttpError("请求缺少防跨站标记（x-ds-request），已拒绝", 403)
+    // 设计系统网站在 iframe 里打开：页面本身是一次导航，带不了 Authorization 头。
+    // 设计系统页把登录令牌放在地址的 ds_token 参数里，这里只对网站的 GET 请求补成 Authorization（之后网站自己的请求都带头）。
+    // 网站里的组件预览也是 iframe（同样带不了头）：第一次用 ds_token 打开时顺手种一个只对 /ws/ 有效的 Cookie，后面的预览靠它。
+    let siteToken = ""
+    if (method === "GET" && path.startsWith("/ws/") && !req.headers.authorization) {
+      siteToken = url.searchParams.get("ds_token") ?? ""
+      const t = siteToken || (String(req.headers.cookie ?? "").match(/(?:^|;\s*)ds_site_token=([^;]+)/)?.[1] ?? "")
+      if (t) req.headers.authorization = `Bearer ${decodeURIComponent(t)}`
+    }
+    const user = await cfg.identify(req)
+    if (!user?.employeeId) throw new HttpError("未登录或登录已过期", 401)
+    if (siteToken) {
+      // Octo 里是跨站 iframe：要 SameSite=None + Secure（只在 HTTPS 下生效）；本机 http 联调时用 Lax
+      const https = req.headers["x-forwarded-proto"] === "https" || (req.socket as { encrypted?: boolean }).encrypted
+      res.setHeader("set-cookie", `ds_site_token=${encodeURIComponent(siteToken)}; Path=/ws/; HttpOnly; ${https ? "SameSite=None; Secure" : "SameSite=Lax"}`)
+    }
+
+    if (method === "GET" && path === "/api/me") return send(res, 200, { employeeId: user.employeeId, name: user.name ?? "", platformAdmin: isPlatformAdmin(user) })
+
+    // ---------------------------------------------------------------- 管理台接口（导入、上架、封面、管理员）：只给平台管理员
+    // 12-09：管理台和设计系统页由同一个后端统一管控，原来单独的 ds-admin-server 合并回这里（接口路径不变）
+    if (path === "/admin-api" || path.startsWith("/admin-api/")) {
+      if (!isPlatformAdmin(user)) throw new HttpError("只有平台管理员能使用管理后台", 403)
+      // 每个请求一个 Store：操作记录写工号
+      const st = new kit.Store(storeRoot, "admin", user.employeeId)
+      return kit.handleServiceRequest(st, req, res, path.replace(/^\/admin-api/, "/api"))
+    }
+
+    // ---------------------------------------------------------------- 设计系统列表（Octo「设计系统」页）
+    if (method === "GET" && path === "/api/list") {
+      const reg = new RawStore(storeRoot, "octo", user.employeeId).registry().systems as Record<string, { admins?: string[] }>
+      const rows = await Promise.all(service(user).list("", "").map(async (r) => ({ ...r, siteUrl: `/ws/${encodeURIComponent(r.id)}/index.html`, authors: await authorsOf(reg[r.id]?.admins) })))
+      return send(res, 200, { systems: rows })
+    }
+
+    // 管理 Skill：只列给管理员（能管理至少一个设计系统，或平台管理员）；地址里带内容摘要，内容或服务地址变了 Octo 才重新下载
+    if (method === "GET" && path === "/api/admin-skills") {
+      if (!managesAny(user)) return send(res, 200, { items: [] })
+      const { hash } = adminSkillZip(originOf(req))
+      return send(res, 200, {
+        items: [{ skillName: ADMIN_SKILL, name: "设计系统管理", description: "用 Agent 修改设计系统：读草稿、校验、提交到待确认", skillZipUrl: `/api/admin-skills/${ADMIN_SKILL}.zip?v=${hash}` }],
+      })
+    }
+    if (method === "GET" && path === `/api/admin-skills/${ADMIN_SKILL}.zip`) {
+      if (!managesAny(user)) throw new HttpError("只有设计系统管理员能下载管理 Skill", 403)
+      const { zip } = adminSkillZip(originOf(req))
+      res.writeHead(200, { "content-type": "application/zip", "content-disposition": `attachment; filename="${ADMIN_SKILL}.zip"`, "cache-control": "no-store", "x-content-type-options": "nosniff" })
+      return res.end(zip)
+    }
+
+    // ---------------------------------------------------------------- Pixso：状态、连接、读组件（关联用，管理员）、导入设计稿（所有人）
+    if (path.startsWith("/api/pixso/")) {
+      try {
+        if (method === "GET" && path === "/api/pixso/status") return send(res, 200, { status: pixso.status(user.employeeId) })
+        if (method === "POST" && path === "/api/pixso/connect") return send(res, 200, await pixso.connect(user.employeeId, originOf(req)))
+        if (method === "POST" && path === "/api/pixso/resolve") {
+          if (!managesAny(user)) throw new HttpError("只有设计系统管理员能关联 Pixso 组件", 403)
+          return send(res, 200, { mapping: await pixso.resolve(user.employeeId, (await body(req)).url) })
+        }
+        if (method === "POST" && path === "/api/pixso/import") {
+          const b = JSON.parse((await readBody(req, 16 * 1024 * 1024)).toString("utf8") || "{}")
+          return send(res, 200, await pixso.importHtml(user.employeeId, { html: String(b.html ?? ""), targetUrl: String(b.targetUrl ?? "") }, (html) => measureWith(kit.openBrowser, html).then((m) => m ?? { height: 900, labels: [] })))
+        }
+      } catch (e) {
+        if (e instanceof PixsoError) throw new HttpError(e.message, e.status)
+        throw e
+      }
+      throw new HttpError("接口不存在", 404)
+    }
+
+    // ---------------------------------------------------------------- 仓库镜像（各端拉取已发布版本）
+    if (method === "GET" && path === "/api/mirror") {
+      const st = new RawStore(storeRoot, "octo", user.employeeId)
+      const reg = st.registry()
+      const systems = Object.entries(reg.systems)
+        .filter(([, e]) => e.status !== "unpublished" && e.current)
+        .map(([id, e]) => {
+          const rel = st.release(id, e.current!)
+          return { id, name: e.name, skillName: e.skillName, status: e.status, current: e.current, version: rel.version, note: rel.note, author: e.author ?? "", description: e.description ?? "" }
+        })
+      return send(res, 200, { default: reg.default ?? null, systems })
+    }
+    // Skill 包：发布版本的 Agent 包打成的 zip（解开是 <Skill 名>/SKILL.md…），Octo 按列表里的 skillZipUrl 下载安装
+    const zip = path.match(/^\/api\/ws\/([a-z][a-z0-9-]*)\/releases\/(r\d+|current)\/skill\.zip$/)
+    if (zip && method === "GET") {
+      const st = new RawStore(storeRoot, "octo", user.employeeId)
+      const entry = st.registry().systems[zip[1]]
+      if (!entry || entry.status === "disabled") throw new HttpError("找不到这个设计系统", 404)
+      const z = st.skillZip(zip[1], zip[2])
+      res.writeHead(200, {
+        "content-type": "application/zip",
+        "content-disposition": `attachment; filename="${z.skillName}-${z.releaseId}.zip"`,
+        "cache-control": zip[2] === "current" ? "no-store" : "private, max-age=31536000, immutable",
+        "x-content-type-options": "nosniff",
+      })
+      return res.end(readFileSync(z.path))
+    }
+    const rel = path.match(/^\/api\/ws\/([a-z][a-z0-9-]*)\/releases\/([\w-]+)\/(manifest|file)$/)
+    if (rel && method === "GET") {
+      const [, id, rid, what] = rel
+      const files = releaseManifest(storeRoot, id, rid, manifests)
+      if (what === "manifest") return send(res, 200, { id, releaseId: rid, files })
+      const p = url.searchParams.get("path") ?? ""
+      if (!files.some((f) => f.path === p)) throw new HttpError("文件不在这个版本里", 404)
+      return serveFile(res, join(storeRoot, id, "releases", rid), p, "private, max-age=31536000, immutable")
+    }
+
+    // ---------------------------------------------------------------- Pixso 预览图上传（旧桌面端用，保留兼容）
+    const pv = path.match(/^\/pixso\/previews\/([a-f0-9]{64})\.png$/)
+    if (pv && method === "PUT") {
+      const st = new RawStore(storeRoot, "octo", user.employeeId)
+      if (!isPlatformAdmin(user) && !Object.keys(st.registry().systems).some((id) => canManage(user, id))) throw new HttpError("只有设计系统管理员能上传预览图", 403)
+      const bytes = await readBody(req, 8 * 1024 * 1024)
+      if (createHash("sha256").update(bytes).digest("hex") !== pv[1]) throw new HttpError("预览图内容和文件名不一致", 400)
+      writeFileSync(join(previews, `${pv[1]}.png`), bytes)
+      return send(res, 200, { ok: true })
+    }
+
+    // ---------------------------------------------------------------- 本机草稿：取发布版本来源、上传到工作区、取回、发布、丢弃（只给这个设计系统的管理员）
+    const ld = path.match(/^\/api\/ws\/([a-z][a-z0-9-]*)\/local-draft(?:\/(base|publish))?$/)
+    if (ld) {
+      const [, id, op] = ld
+      needManage(user, id)
+      if (!registryEntry(user, id)) throw new HttpError("找不到这个设计系统", 404)
+      if (op === "base" && method === "GET") {
+        const b = local.base(mainStore(user), id)
+        return send(res, 200, { baseRelease: b.baseRelease, hash: filesHash(b.files), files: encodeFiles(b.files) })
+      }
+      if (!op && method === "PUT") {
+        const b = JSON.parse((await readBody(req, 48 * 1024 * 1024)).toString("utf8") || "{}")
+        const r = local.load(mainStore(user), user.employeeId, id, decodeFiles(b.files), typeof b.baseRelease === "string" ? b.baseRelease : null)
+        const v = local.validate(user.employeeId, id)
+        return send(res, 200, { ...r, ok: v.ok, errors: v.errors, warnings: v.warnings })
+      }
+      if (!op && method === "GET") {
+        const r = local.files(user.employeeId, id)
+        return send(res, 200, { ...r, files: encodeFiles(r.files) })
+      }
+      if (!op && method === "DELETE") {
+        local.discard(user.employeeId, id)
+        return send(res, 200, { ok: true })
+      }
+      if (op === "publish" && method === "POST") {
+        const b = JSON.parse((await readBody(req, 48 * 1024 * 1024)).toString("utf8") || "{}")
+        if (b.files) local.load(mainStore(user), user.employeeId, id, decodeFiles(b.files), typeof b.baseRelease === "string" ? b.baseRelease : null)
+        return send(res, 200, await publishLocal(user, id, String(b.note ?? "").trim().slice(0, 200)))
+      }
+      throw new HttpError("接口不存在", 404)
+    }
+
+    // 本机草稿的网站预览：/ws/<id>/local/…（数据来自工作区）
+    const lsite = path.match(/^\/ws\/([\w-]+)\/local\/(.*)$/)
+    if (method === "GET" && lsite) {
+      const [, id, rel] = lsite
+      needManage(user, id)
+      if (!local.has(user.employeeId, id)) throw new HttpError("服务端没有你的这份草稿，请在 Octo 里重新打开设计系统页", 404)
+      const ds = local.service(user.employeeId, (x) => canManage(user, x))
+      if (!rel || rel === "index.html") return serveFile(res, resolve(await ds.siteShell(id), ".."), "index.html")
+      if (rel.startsWith("data/")) return serveFile(res, await ds.siteData(id), rel.slice(5))
+      throw new HttpError("文件不存在", 404)
+    }
+
+    // ---------------------------------------------------------------- 设计系统网站（外壳 + 草稿预览数据 + 封面）
+    const site = path.match(/^\/ws\/([\w-]+)\/(.*)$/)
+    if (method === "GET" && site) {
+      const ds = service(user)
+      if (!ds.has(site[1])) throw new HttpError("找不到这个设计系统", 404)
+      if (site[2] === "cover") {
+        const f = ds.coverFile(site[1])
+        if (!f) throw new HttpError("还没有封面", 404)
+        return serveFile(res, resolve(f, ".."), basename(f))
+      }
+      if (!site[2] || site[2] === "index.html") return serveFile(res, resolve(await ds.siteShell(site[1]), ".."), "index.html")
+      if (site[2].startsWith("data/")) return serveFile(res, await ds.siteData(site[1]), site[2].slice(5))
+      throw new HttpError("文件不存在", 404)
+    }
+
+    // ---------------------------------------------------------------- 设计系统页的管理接口（和单机版 Octo 桌面端同一套）
+    const structure = path.match(/^\/api\/ws\/([\w-]+)\/structure$/)
+    if (structure && method === "POST") return send(res, 200, await siteService(user, req, structure[1]).structural(structure[1], await body(req)))
+    const w10 = path.match(/^\/api\/ws\/([\w-]+)\/(draft|edits|rollback)$/)
+    if (w10) {
+      const ds = siteService(user, req, w10[1])
+      if (method === "GET" && w10[2] === "draft") return send(res, 200, ds.draftData(w10[1]))
+      if (method === "PUT" && w10[2] === "edits") return send(res, 200, await ds.saveEdits(w10[1], await body(req)))
+      // 回滚改的是正式发布指针，不是草稿
+      if (method === "POST" && w10[2] === "rollback") {
+        needManage(user, w10[1])
+        if (!isLocal(req)) throw new HttpError("请在 Octo 的设计系统页里回滚", 403)
+        return send(res, 200, await service(user).rollback(w10[1], String((await body(req)).releaseId)))
+      }
+    }
+    const pview = path.match(/^\/api\/ws\/([\w-]+)\/pending\/([\w-]+)\/preview$/)
+    if (pview && method === "GET") {
+      needManage(user, pview[1])
+      return send(res, 200, siteService(user, req, pview[1]).pendingPreview(pview[1], pview[2]))
+    }
+    const pend = path.match(/^\/api\/ws\/([\w-]+)\/pending\/([\w-]+)\/(accept|reject)$/)
+    if (pend && method === "POST") {
+      const ds = siteService(user, req, pend[1])
+      return send(res, 200, pend[3] === "accept" ? await ds.acceptPending(pend[1], pend[2]) : await ds.rejectPending(pend[1], pend[2]))
+    }
+    // 预览打点：设计系统网站每打开一次记一次（不区分是否同一人），返回最新的预览数
+    const view = path.match(/^\/api\/ws\/([\w-]+)\/view$/)
+    if (view && method === "POST") {
+      if (!registryEntry(user, view[1])) throw new HttpError("找不到这个设计系统", 404)
+      return send(res, 200, { views: await views.record(view[1], user.employeeId) })
+    }
+    const ws = path.match(/^\/api\/ws\/([\w-]+)\/(state|publish)$/)
+    if (ws && method === "GET" && ws[2] === "state") {
+      const st = await siteService(user, req, ws[1]).state(ws[1])
+      // 改动记录、发布记录里的工号 → 名字（和作者同一个来源），网站上显示名字，鼠标悬停看工号
+      const s = st as { changes?: { by?: string }[]; releases?: { by?: string }[]; pending?: { by?: string }[] }
+      const ids = [...(s.changes ?? []), ...(s.releases ?? []), ...(s.pending ?? [])].map((x) => x.by ?? "")
+      const people = Object.fromEntries((await authorsOf(ids)).map((p) => [p.employeeId, { name: p.name, avatar: p.avatar }]))
+      return send(res, 200, { ...st, authors: await authorsOf(registryEntry(user, ws[1])?.admins), views: (await views.counts())[ws[1]] ?? 0, people })
+    }
+    if (ws && method === "PUT" && ws[2] === "state") {
+      const b = await body(req)
+      return send(res, 200, await siteService(user, req, ws[1]).saveDraft(ws[1], { mappings: cleanMappings(b.mappings, hosts), expectedRevision: b.expectedRevision }))
+    }
+    if (ws && method === "POST" && ws[2] === "publish") {
+      if (!isLocal(req)) throw new HttpError("请在 Octo 的设计系统页里发布（草稿在本机）", 403)
+      const b = await body(req)
+      // 网站发布：工作区里就是本机草稿（打开时已上传、改完已写回本机），整包发布
+      siteService(user, req, ws[1])
+      const out = await publishLocal(user, ws[1], String(b.note ?? "").trim().slice(0, 200))
+      return send(res, 200, { ...out, localDraftReset: true })
+    }
+    throw new HttpError("接口不存在", 404)
+  }
+
+  const server = http.createServer((req, res) =>
+    handle(req, res).catch((error: Error & { status?: number; code?: string }) => {
+      const status = error instanceof HttpError || error instanceof DsHttpError ? error.status : typeof error.status === "number" ? error.status : 500
+      if (status >= 500) log.error("[ds-server]", error)
+      if (!res.headersSent) send(res, status, { error: error.message, ...(error.code ? { code: error.code } : {}), ...(status === 401 && cfg.loginUrl ? { loginUrl: cfg.loginUrl } : {}) })
+    }),
+  )
+  // 管理台上传设计系统包可能较大、导入检查要做浏览器渲染：请求超时从 Node 默认的 5 分钟放宽到 15 分钟
+  server.requestTimeout = 15 * 60_000
+  await new Promise<void>((done, fail) => {
+    server.once("error", (e) => { void db?.close(); fail(e) })
+    server.listen(cfg.port, cfg.host, () => done())
+  })
+  const address = server.address()
+  const port = typeof address === "object" && address ? address.port : cfg.port
+  log.log(`[ds-server] 已启动 http://${cfg.host}:${port}  数据目录 ${cfg.dataDir}  工具包 ${kit.KIT_VERSION}  存储 ${db ? "MySQL + 本地文件" : "仅本地文件"}`)
+  return { port, server, stop: () => new Promise<void>((r) => server.close(() => { void (db?.close() ?? Promise.resolve()).finally(() => r()) })) }
+}
+
+/** 测试和联调用：把仓库里已有的设计系统写给 Logger 看 */
+export const _internal = { releaseManifest, cleanMappings, validId }

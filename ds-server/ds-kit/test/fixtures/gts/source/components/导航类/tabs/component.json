@@ -1,0 +1,444 @@
+{
+  "$schema": "octo-component/1",
+  "uid": "cp_tabs",
+  "id": "tabs",
+  "name": "页签",
+  "enName": "Tabs",
+  "category": "导航类",
+  "status": "stable",
+  "props": [
+    {
+      "key": "variant",
+      "label": "类型",
+      "values": [
+        {
+          "value": "normal",
+          "label": "普通页签"
+        },
+        {
+          "value": "card",
+          "label": "卡片内／外选项卡页签"
+        },
+        {
+          "value": "seg",
+          "label": "分段按钮"
+        }
+      ],
+      "default": "normal"
+    }
+  ],
+  "states": {
+    "key": "state",
+    "label": "状态",
+    "default": "default",
+    "values": [
+      {
+        "value": "default",
+        "label": "默认"
+      },
+      {
+        "value": "hover",
+        "label": "悬停",
+        "interaction": "hover"
+      },
+      {
+        "value": "pressed",
+        "label": "按下",
+        "interaction": "active"
+      },
+      {
+        "value": "selected",
+        "label": "选中"
+      },
+      {
+        "value": "disabled",
+        "label": "禁用"
+      }
+    ]
+  },
+  "template": "{{#underline}}<div style=\"border-bottom:var(--border-width-normal) solid var(--color-border-separator)\">{{/underline}}{{#card}}<div class=\"tbc\">{{/card}}{{#seg}}<span class=\"seg\">{{/seg}}{{#items}}<span class=\"{{cls}}\">{{text}}</span>{{/items}}{{#underline}}</div>{{/underline}}{{#card}}</div>{{/card}}{{#seg}}</span>{{/seg}}",
+  "propData": {
+    "variant": {
+      "normal": {
+        "underline": true,
+        "itemClass": "tb",
+        "selectedClass": "sel",
+        "stateClasses": {
+          "hover": "hover",
+          "pressed": "active",
+          "disabled": "dis"
+        }
+      },
+      "card": {
+        "card": true,
+        "itemClass": "tb",
+        "selectedClass": "sel",
+        "stateClasses": {
+          "hover": "hover",
+          "pressed": "active",
+          "disabled": "dis"
+        }
+      },
+      "seg": {
+        "seg": true,
+        "itemClass": "",
+        "selectedClass": "on",
+        "stateClasses": {
+          "hover": "hov",
+          "pressed": "",
+          "disabled": "dis"
+        }
+      }
+    }
+  },
+  "stateData": {
+    "default": {},
+    "hover": {},
+    "pressed": {},
+    "selected": {},
+    "disabled": {}
+  },
+  "collection": {
+    "name": "items",
+    "items": [
+      {
+        "text": "概览"
+      },
+      {
+        "text": "监控"
+      },
+      {
+        "text": "日志"
+      },
+      {
+        "text": "设置"
+      }
+    ],
+    "selectedIndex": 0,
+    "stateTarget": 1,
+    "selectOn": [
+      "selected"
+    ]
+  },
+  "styles": {
+    "mode": "rules",
+    "rules": [
+      {
+        "selector": ".seg",
+        "declarations": [
+          {
+            "prop": "display",
+            "value": "inline-flex"
+          }
+        ]
+      },
+      {
+        "selector": ".seg>span",
+        "declarations": [
+          {
+            "prop": "height",
+            "value": "var(--size-control-md)"
+          },
+          {
+            "prop": "padding",
+            "value": "0 calc(var(--space-size-16) - var(--border-width-normal))"
+          },
+          {
+            "prop": "border",
+            "value": "var(--border-width-normal) solid var(--color-border)"
+          },
+          {
+            "prop": "margin-left",
+            "value": "calc(-1 * var(--border-width-normal))"
+          },
+          {
+            "prop": "display",
+            "value": "inline-flex"
+          },
+          {
+            "prop": "align-items",
+            "value": "center"
+          },
+          {
+            "prop": "gap",
+            "value": "var(--space-size-6)"
+          },
+          {
+            "prop": "background",
+            "value": "var(--color-fill-subtle)"
+          },
+          {
+            "prop": "white-space",
+            "value": "nowrap"
+          }
+        ]
+      },
+      {
+        "selector": ".seg>span:first-child",
+        "declarations": [
+          {
+            "prop": "border-radius",
+            "value": "var(--radius-size-normal) 0 0 var(--radius-size-normal)"
+          },
+          {
+            "prop": "margin-left",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "selector": ".seg>span:last-child",
+        "declarations": [
+          {
+            "prop": "border-radius",
+            "value": "0 var(--radius-size-normal) var(--radius-size-normal) 0"
+          }
+        ]
+      },
+      {
+        "selector": ".seg>span.on",
+        "declarations": [
+          {
+            "prop": "border-color",
+            "value": "var(--color-brand)"
+          },
+          {
+            "prop": "color",
+            "value": "var(--color-brand)"
+          },
+          {
+            "prop": "position",
+            "value": "relative"
+          }
+        ]
+      },
+      {
+        "selector": ".seg>span.hov",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-brand-hover)"
+          }
+        ]
+      },
+      {
+        "selector": ".seg>span.dis",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-fill-disabled-subtle)"
+          },
+          {
+            "prop": "color",
+            "value": "var(--color-text-disabled)"
+          },
+          {
+            "prop": "border-color",
+            "value": "var(--color-border-disabled)"
+          }
+        ]
+      },
+      {
+        "selector": ".seg>span.on.dis",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-fill-disabled)"
+          }
+        ]
+      },
+      {
+        "selector": ".tb",
+        "declarations": [
+          {
+            "prop": "height",
+            "value": "var(--size-tab-height)"
+          },
+          {
+            "prop": "padding",
+            "value": "0 var(--space-size-2)"
+          },
+          {
+            "prop": "margin-right",
+            "value": "var(--space-size-24)"
+          },
+          {
+            "prop": "border-bottom",
+            "value": "var(--border-width-medium) solid transparent"
+          },
+          {
+            "prop": "display",
+            "value": "inline-flex"
+          },
+          {
+            "prop": "align-items",
+            "value": "center"
+          },
+          {
+            "prop": "white-space",
+            "value": "nowrap"
+          }
+        ]
+      },
+      {
+        "selector": ".tb.hover",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-brand-hover)"
+          }
+        ]
+      },
+      {
+        "selector": ".tb.active",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-brand-active)"
+          }
+        ]
+      },
+      {
+        "selector": ".tb.sel",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-brand)"
+          },
+          {
+            "prop": "border-bottom-color",
+            "value": "var(--color-brand)"
+          }
+        ]
+      },
+      {
+        "selector": ".tb.dis",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-text-disabled)"
+          }
+        ]
+      },
+      {
+        "selector": ".tbc",
+        "declarations": [
+          {
+            "prop": "display",
+            "value": "inline-flex"
+          },
+          {
+            "prop": "background",
+            "value": "var(--color-fill)"
+          },
+          {
+            "prop": "padding",
+            "value": "var(--space-size-4) var(--space-size-4) 0"
+          },
+          {
+            "prop": "border-radius",
+            "value": "var(--radius-size-normal) var(--radius-size-normal) 0 0"
+          }
+        ]
+      },
+      {
+        "selector": ".tbc .tb",
+        "declarations": [
+          {
+            "prop": "margin",
+            "value": "0"
+          },
+          {
+            "prop": "padding",
+            "value": "0 var(--space-size-16)"
+          },
+          {
+            "prop": "height",
+            "value": "var(--size-control-md)"
+          },
+          {
+            "prop": "border",
+            "value": "0"
+          },
+          {
+            "prop": "border-radius",
+            "value": "var(--radius-size-normal) var(--radius-size-normal) 0 0"
+          }
+        ]
+      },
+      {
+        "selector": ".tbc .tb.sel",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-bg-2)"
+          }
+        ]
+      },
+      {
+        "selector": ".tbc .tb.hover",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-hover)"
+          }
+        ]
+      }
+    ]
+  },
+  "docs": {
+    "summary": "收纳并切换同一上下文中的平级内容。",
+    "parts": [
+      "当前页签、备选页签及对应内容区；可选新增、关闭、图标、计数、新事件标记和更多菜单。"
+    ],
+    "use": [
+      "基础页签用于卡片等容器内部平级内容切换；选项卡式页签可位于卡片上方，切换整张卡片内容。",
+      "超过 5 个页签时建议收纳更多项；页签行超出可用宽度时，在右侧提供更多下拉菜单，可展示全量页签。",
+      "页签命名简短，不带句末标点；中文不超过 14 字、英文不超过 28 字符。",
+      "根据可用宽度适配页签项，显示不全时省略并提供完整提示；不折行、不缩小文字。",
+      "需要数量统计时显示计数；有新内容时，在标签文本右上角显示新事件标记。",
+      "页签最多两级；需要第三层切换时使用单选按钮。"
+    ],
+    "dont": [
+      "不要用页签表达有先后依赖的步骤流程。",
+      "不要混合同级内容和父子层级。",
+      "不要使用第三层嵌套页签。",
+      "不要为塞入更多页签而折行或缩小字号。"
+    ]
+  },
+  "design": {
+    "pixso": {
+      "url": "https://pixso.cn/app/design/ktaB_h0CgSfZUkSOoPua7Q?item-id=50:23",
+      "fileKey": "ktaB_h0CgSfZUkSOoPua7Q",
+      "nodeId": "50:23",
+      "componentKey": "32ab8c7ac58ea497ed4e8312b49892b5445fe8e6",
+      "designName": "页签",
+      "library": "pixso组件",
+      "nodeType": "COMPONENT_SET",
+      "width": 553,
+      "height": 68,
+      "variantCount": 2,
+      "variants": [
+        {
+          "id": "50:22",
+          "name": "数量=3",
+          "key": "b075a6f712b96625a26f63b423d0bbf126295b60"
+        },
+        {
+          "id": "50:24",
+          "name": "数量=4",
+          "key": "21167bbefe6e7e664efcec5a4c26e35f74b717f9"
+        }
+      ],
+      "previewUrl": "/pixso/previews/f90582b091f396eede42e7bbf09af5bc745cb424460e886835ede553b04122fa.png",
+      "readAt": "2026-11-20T07:15:40.380Z"
+    }
+  },
+  "meta": {
+    "src": {
+      "preview": "_trace/preview.src/Tabs.json",
+      "spec": "data/components/导航类/Tabs/spec.json"
+    },
+    "migratedFrom": "prototype"
+  }
+}

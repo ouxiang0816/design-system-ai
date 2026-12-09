@@ -1,0 +1,23 @@
+{
+  "name": "ds-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "设计系统后台服务（内网部署）：多人共享的设计系统仓库、按工号鉴权、发布与镜像分发",
+  "scripts": {
+    "bundle": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outfile=dist/ds-server.mjs",
+    "start": "node dist/ds-server.mjs --config config.json",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "mysql2": "3",
+    "playwright-core": "1.56.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "bun-types": "^1.4.5",
+    "esbuild": "^0.25.12",
+    "typescript": "^5.9.3"
+  }
+}

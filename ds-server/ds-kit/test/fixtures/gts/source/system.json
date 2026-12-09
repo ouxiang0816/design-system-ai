@@ -1,0 +1,37 @@
+{
+  "$schema": "octo-design-system/1",
+  "id": "gts",
+  "name": "GTS 设计系统",
+  "prefix": "gts",
+  "domain": "GTS PC 端软件（Console、作业、数据页面、Portal）",
+  "texts": {
+    "summary": "GTS PC 端界面：中性色为主体，系统高亮蓝 {color-brand} 表达交互、选中和焦点；默认浅色；4px 间距基数；1440px 参考画布。",
+    "intro": "GTS 是 PC 端企业软件的设计语言：中性色为主体，系统高亮蓝 `color-brand`（{color-brand}）表达主要交互、选中和焦点；默认浅色；4px 间距基数；1440px 参考画布。",
+    "skillDescription": "用 GTS 设计系统生成或修改 PC 端软件界面的 HTML 原型（Console、作业、数据页面、Portal）。用户要做页面、弹窗、表单、列表、详情、仪表盘，或改原型样式时使用；问 GTS 的颜色、字号、组件用法时只查资料不生成。闲聊或与界面无关的请求不要使用。",
+    "askExamples": [
+      "主色是多少",
+      "斑马纹用哪个 token",
+      "什么时候用抽屉"
+    ],
+    "makeExamples": [
+      "做一个告警列表页",
+      "设计一个详情页",
+      "把按钮换成红色"
+    ],
+    "specialExamples": [
+      "贴 Pixso 链接要求还原",
+      "写 PRD"
+    ]
+  },
+  "themes": [
+    "light"
+  ],
+  "styleMode": "rules",
+  "domainRules": [],
+  "workflows": [],
+  "provenance": {
+    "importedFrom": "gts设计规范（Markdown）",
+    "importer": "octo-ds-kit migrate fromPrototype",
+    "at": "2026-11-26"
+  }
+}

@@ -1,0 +1,99 @@
+// 设计系统页 ↔ 宿主（Octo 客户端）的通用桥接消息。只在被 iframe 嵌入时发；浏览器直接打开时什么也不做。
+// 宿主侧按 type 处理，不含设计系统逻辑（Octo 只认「用某个 Agent 打开会话」「侧边打开链接」这类通用动作）。
+
+export const embedded = () => window.parent !== window
+
+/**
+ * 请宿主用指定 Agent 打开或找回一个会话：
+ *   agent     配置里定义的 Agent 名（设计系统管理 Agent：design-system-admin）
+ *   key       会话找回键：同一个 key 再次打开时回到原来的会话
+ *   title     会话标题
+ *   skill     打开会话时预先加载的 Skill（设计系统管理 Skill）
+ *   metadata  宿主原样附在会话每条消息上的信息（脚本据此知道在改哪个设计系统）
+ */
+export type OpenAgentSession = {
+  type: "octo:open-agent-session"
+  agent: string
+  key: string
+  title: string
+  skill?: string
+  prompt?: string
+  metadata?: Record<string, string>
+}
+/** 请宿主在侧边打开一个链接（预览页等） */
+export type OpenSideLink = { type: "octo:open-side-link"; url: string; title?: string }
+
+export function postToHost(msg: OpenAgentSession | OpenSideLink) {
+  if (!embedded()) return false
+  window.parent.postMessage(msg, "*")
+  return true
+}
+
+// ---------------------------------------------------------------- 本机工作区（宿主 Octo 提供；设计系统草稿放在这里）
+// 请求 {type:"octo:workspace", reqId, op, key, files?, meta?}，宿主回 {type:"octo:workspace:result", reqId, ok, data?, error?}。
+// 命名空间由宿主决定（设计系统页是 design-system），网页只给键（设计系统 id）。浏览器直接打开或宿主不支持时不可用。
+export type WorkspaceSnapshot = { files: Record<string, string>; meta: unknown; hash: string }
+export type WorkspaceStat = { hash: string; meta: unknown; files: number }
+export type HostWorkspace = {
+  read: (key: string) => Promise<WorkspaceSnapshot | null>
+  stat: (key: string) => Promise<WorkspaceStat | null>
+  write: (key: string, files: Record<string, string>, meta?: unknown) => Promise<{ hash: string }>
+  remove: (key: string) => Promise<unknown>
+}
+
+let seq = 0
+function request<T>(op: string, key: string, extra: Record<string, unknown> = {}, timeoutMs = 15000): Promise<T> {
+  if (!embedded()) return Promise.reject(new Error("不在 Octo 里，不能读写本机草稿"))
+  const reqId = `ws-${Date.now().toString(36)}-${++seq}`
+  return new Promise<T>((done, fail) => {
+    const timer = setTimeout(() => { window.removeEventListener("message", onMessage); fail(new Error("Octo 没有响应本机草稿请求")) }, timeoutMs)
+    function onMessage(e: MessageEvent) {
+      const d = e.data as { type?: string; reqId?: string; ok?: boolean; data?: unknown; error?: string }
+      if (e.source !== window.parent || d?.type !== "octo:workspace:result" || d.reqId !== reqId) return
+      clearTimeout(timer)
+      window.removeEventListener("message", onMessage)
+      if (d.ok) done(d.data as T)
+      else fail(new Error(d.error || "本机草稿读写失败"))
+    }
+    window.addEventListener("message", onMessage)
+    window.parent.postMessage({ type: "octo:workspace", reqId, op, key, ...extra }, "*")
+  })
+}
+
+/** 宿主支持本机工作区时返回接口，否则 null（先试一次 stat，3 秒内没回应或明确不支持都算不支持） */
+export async function hostWorkspace(probeKey: string): Promise<HostWorkspace | null> {
+  if (!embedded()) return null
+  try {
+    await request("stat", probeKey, {}, 3000)
+  } catch {
+    return null
+  }
+  return {
+    read: (key) => request("read", key),
+    stat: (key) => request("stat", key),
+    write: (key, files, meta) => request("write", key, { files, ...(meta === undefined ? {} : { meta }) }, 60000),
+    remove: (key) => request("remove", key),
+  }
+}
+
+// ---------------------------------------------------------------- 结果页外部动作（宿主 Octo 弹出本页时提供）
+/** 向宿主要当前结果（单文件 HTML） */
+export function hostResult(timeoutMs = 15000): Promise<{ html: string; title: string; type: string }> {
+  if (!embedded()) return Promise.reject(new Error("请在 Octo 的结果页里使用"))
+  const reqId = `res-${Date.now().toString(36)}-${++seq}`
+  return new Promise((done, fail) => {
+    const timer = setTimeout(() => { window.removeEventListener("message", onMessage); fail(new Error("Octo 没有给出当前结果")) }, timeoutMs)
+    function onMessage(e: MessageEvent) {
+      const d = e.data as { type?: string; reqId?: string; ok?: boolean; data?: { html: string; title: string; type: string }; error?: string }
+      if (e.source !== window.parent || d?.type !== "octo:result" || d.reqId !== reqId) return
+      clearTimeout(timer)
+      window.removeEventListener("message", onMessage)
+      if (d.ok && d.data) done(d.data)
+      else fail(new Error(d.error || "没有拿到当前结果"))
+    }
+    window.addEventListener("message", onMessage)
+    window.parent.postMessage({ type: "octo:result:get", reqId }, "*")
+  })
+}
+/** 请宿主关闭承载本页的弹窗 */
+export const closeInHost = () => embedded() && window.parent.postMessage({ type: "octo:close" }, "*")

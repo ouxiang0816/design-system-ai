@@ -1,0 +1,21 @@
+{
+  "$schema": "octo-guides/1",
+  "docs": [
+    {
+      "id": "design",
+      "file": "design.md",
+      "title": "设计原则",
+      "targets": [
+        "site.overview"
+      ]
+    },
+    {
+      "id": "agent-readme",
+      "file": "README.md",
+      "title": "设计手册",
+      "targets": [
+        "agent.readme"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,704 @@
+{
+  "$schema": "octo-component/1",
+  "uid": "cp_button",
+  "id": "button",
+  "name": "按钮",
+  "enName": "Button",
+  "category": "通用类",
+  "status": "stable",
+  "props": [
+    {
+      "key": "variant",
+      "label": "类型",
+      "values": [
+        {
+          "value": "primary",
+          "label": "主要按钮"
+        },
+        {
+          "value": "secondary",
+          "label": "次要按钮"
+        },
+        {
+          "value": "text",
+          "label": "文本按钮"
+        },
+        {
+          "value": "icon",
+          "label": "图标按钮"
+        },
+        {
+          "value": "error",
+          "label": "告警按钮"
+        }
+      ],
+      "default": "primary"
+    }
+  ],
+  "states": {
+    "key": "state",
+    "label": "状态",
+    "default": "default",
+    "values": [
+      {
+        "value": "default",
+        "label": "默认"
+      },
+      {
+        "value": "hover",
+        "label": "悬停",
+        "interaction": "hover"
+      },
+      {
+        "value": "pressed",
+        "label": "按下",
+        "interaction": "active"
+      },
+      {
+        "value": "disabled",
+        "label": "禁用"
+      },
+      {
+        "value": "loading",
+        "label": "加载状态"
+      }
+    ]
+  },
+  "template": "<button class=\"btn{{#mods}} {{.}}{{/mods}} {{stateMod}}\"{{#style}} style=\"{{style}}\"{{/style}}>{{#spin}}<span class=\"spin\"></span>{{/spin}}{{#icon}}<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"{{icon}}\"/></svg>{{/icon}}{{#label}}{{label}}{{#spin}}{{labelSuffix}}{{/spin}}{{/label}}</button>",
+  "data": {
+    "labelSuffix": "中"
+  },
+  "propData": {
+    "variant": {
+      "primary": {
+        "mods": [
+          "primary"
+        ],
+        "label": "确定"
+      },
+      "secondary": {
+        "mods": [
+          "secondary"
+        ],
+        "label": "取消"
+      },
+      "text": {
+        "mods": [
+          "text"
+        ],
+        "label": "查看详情"
+      },
+      "icon": {
+        "mods": [
+          "secondary",
+          "icon"
+        ],
+        "icon": "M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM20 20l-4.5-4.5"
+      },
+      "error": {
+        "mods": [
+          "error"
+        ],
+        "label": "删除"
+      }
+    }
+  },
+  "stateData": {
+    "default": {
+      "stateMod": ""
+    },
+    "hover": {
+      "stateMod": "hover"
+    },
+    "pressed": {
+      "stateMod": "active"
+    },
+    "disabled": {
+      "stateMod": "disabled"
+    },
+    "loading": {
+      "stateMod": "disabled",
+      "spin": true,
+      "style": "opacity:.8"
+    }
+  },
+  "overrides": [
+    {
+      "when": {
+        "variant": "primary",
+        "state": "loading"
+      },
+      "data": {
+        "stateMod": "hover"
+      },
+      "why": "主要按钮加载中保持品牌色（悬停色），不变灰"
+    },
+    {
+      "when": {
+        "variant": "icon",
+        "state": "loading"
+      },
+      "data": {
+        "style": null,
+        "icon": null
+      },
+      "why": "图标按钮加载中只显示加载指示，不降低不透明度"
+    }
+  ],
+  "styles": {
+    "mode": "rules",
+    "rules": [
+      {
+        "selector": ".btn",
+        "declarations": [
+          {
+            "prop": "height",
+            "value": "var(--size-control-md)"
+          },
+          {
+            "prop": "padding",
+            "value": "0 calc(var(--space-size-16) - var(--border-width-normal))"
+          },
+          {
+            "prop": "border",
+            "value": "var(--border-width-normal) solid transparent"
+          },
+          {
+            "prop": "border-radius",
+            "value": "var(--radius-size-normal)"
+          },
+          {
+            "prop": "font",
+            "value": "inherit"
+          },
+          {
+            "prop": "display",
+            "value": "inline-flex"
+          },
+          {
+            "prop": "align-items",
+            "value": "center"
+          },
+          {
+            "prop": "justify-content",
+            "value": "center"
+          },
+          {
+            "prop": "gap",
+            "value": "var(--space-size-4)"
+          },
+          {
+            "prop": "background",
+            "value": "none"
+          },
+          {
+            "prop": "color",
+            "value": "var(--color-text-primary)"
+          },
+          {
+            "prop": "white-space",
+            "value": "nowrap"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.primary",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-brand)"
+          },
+          {
+            "prop": "color",
+            "value": "var(--color-text-inverse)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.primary.hover",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-brand-hover)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.primary.active",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-brand-active)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.primary.disabled",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-brand-disabled)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.secondary",
+        "declarations": [
+          {
+            "prop": "border-color",
+            "value": "var(--color-border)"
+          },
+          {
+            "prop": "background",
+            "value": "var(--color-fill-subtle)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.secondary.hover",
+        "declarations": [
+          {
+            "prop": "border-color",
+            "value": "var(--color-border-hover)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.secondary.disabled",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-fill-disabled-subtle)"
+          },
+          {
+            "prop": "color",
+            "value": "var(--color-text-disabled)"
+          },
+          {
+            "prop": "border-color",
+            "value": "var(--color-border-disabled)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.text",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-brand)"
+          },
+          {
+            "prop": "padding",
+            "value": "0 var(--space-size-4)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.text.hover",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-brand-hover)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.error",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-error)"
+          },
+          {
+            "prop": "color",
+            "value": "var(--color-text-inverse)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.icon",
+        "declarations": [
+          {
+            "prop": "width",
+            "value": "var(--size-control-md)"
+          },
+          {
+            "prop": "padding",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.secondary.active",
+        "declarations": [
+          {
+            "prop": "border-color",
+            "value": "var(--color-border-active)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.text.active",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-brand-active)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.text.disabled",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-text-disabled)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.error.hover",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-error-hover)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.error.active",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-error-active)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.error.disabled",
+        "declarations": [
+          {
+            "prop": "background",
+            "value": "var(--color-error-disabled)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.secondary.icon",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-icon-secondary)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.secondary.icon.hover",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-icon-hover)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.secondary.icon.active",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-icon-active)"
+          }
+        ]
+      },
+      {
+        "selector": ".btn.secondary.icon.disabled",
+        "declarations": [
+          {
+            "prop": "color",
+            "value": "var(--color-icon-disabled)"
+          }
+        ]
+      },
+      {
+        "selector": ".spin",
+        "declarations": [
+          {
+            "prop": "width",
+            "value": "var(--size-icon-sm)"
+          },
+          {
+            "prop": "height",
+            "value": "var(--size-icon-sm)"
+          },
+          {
+            "prop": "border-radius",
+            "value": "var(--radius-size-full)"
+          },
+          {
+            "prop": "border",
+            "value": "var(--border-width-medium) solid currentColor"
+          },
+          {
+            "prop": "border-right-color",
+            "value": "transparent"
+          },
+          {
+            "prop": "display",
+            "value": "inline-block"
+          },
+          {
+            "prop": "flex",
+            "value": "none"
+          }
+        ]
+      }
+    ]
+  },
+  "docs": {
+    "summary": "触发命令、提交信息或执行操作，按操作优先级选择按钮类型。",
+    "parts": [
+      "容器、文字、可选图标；图标按钮可仅保留图标。",
+      "组合按钮可附带下拉菜单；提交或查询按钮可显示加载指示。"
+    ],
+    "use": [
+      "强调程度依次为主要、次要、文本、图标按钮；页面通常只有一个最高优先级的主要按钮，每个按钮组最多一个。",
+      "中尺寸为默认；大尺寸用于底部全局操作栏等场景；小尺寸用于表格、卡片等复合组件内部。",
+      "主要按钮通常位于次要按钮右侧；按钮按业务逻辑排序，溢出项收纳至“更多”。",
+      "单列表单的按钮组位于内容底部并左对齐；弹窗、侧滑面板、多列表单、全局操作栏位于内容底部并右对齐；表格、折叠面板操作区位于内容顶部并右对齐；空状态、结果页的按钮组位于内容底部居中。",
+      "图标按钮适用于工具栏、侧边导航、表格操作列和树节点；鼠标停留 2s 后显示说明提示。",
+      "图标操作一般超过 4 个时收纳为按钮组或“更多”菜单。",
+      "按钮文字超出最大宽度时截断，悬停显示完整提示。"
+    ],
+    "dont": [
+      "不要在同一按钮组放置多个主要按钮。",
+      "不要将大尺寸按钮普遍用于普通页面操作，或将小尺寸按钮扩散到复合组件以外。",
+      "不要让图标按钮缺少可理解的文字说明。",
+      "不要在加载期间允许重复提交。",
+      "不要通过折行或缩小字号塞入过长按钮文字。"
+    ]
+  },
+  "design": {
+    "pixso": {
+      "url": "https://pixso.cn/app/design/ktaB_h0CgSfZUkSOoPua7Q?item-id=2:820",
+      "fileKey": "ktaB_h0CgSfZUkSOoPua7Q",
+      "nodeId": "2:820",
+      "componentKey": "16f8c5796d802294cdb6e3a756ece48b281e0aa4",
+      "designName": "Button",
+      "library": "pixso组件",
+      "nodeType": "COMPONENT_SET",
+      "width": 544,
+      "height": 488,
+      "variantCount": 40,
+      "variants": [
+        {
+          "id": "2:818",
+          "name": "type=Danger, size=Small, state=Disabled",
+          "key": "67c30b3cb57e941f32b6b052548f0fc1b0f62c13"
+        },
+        {
+          "id": "2:816",
+          "name": "type=Danger, size=Small, state=Focus",
+          "key": "b38d4a2eede2a4233c02ab23d1e416bf84b4be45"
+        },
+        {
+          "id": "2:814",
+          "name": "type=Danger, size=Small, state=Pressed",
+          "key": "196cbae986cd4a625972de16cbff81ef45b7626f"
+        },
+        {
+          "id": "2:812",
+          "name": "type=Danger, size=Small, state=Hover",
+          "key": "91e312322b4b28eda8e4580b96f1555bb096d306"
+        },
+        {
+          "id": "2:810",
+          "name": "type=Danger, size=Small, state=Default",
+          "key": "814a5c01ee0269b4f13496bc7473ed1dec83bd1d"
+        },
+        {
+          "id": "2:808",
+          "name": "type=Danger, size=Medium, state=Disabled",
+          "key": "a6e6d5de152b74e0b1a6ef0164444b18883507ef"
+        },
+        {
+          "id": "2:806",
+          "name": "type=Danger, size=Medium, state=Focus",
+          "key": "7e448b42f242eb512593852559fd9aa73d63587b"
+        },
+        {
+          "id": "2:804",
+          "name": "type=Danger, size=Medium, state=Pressed",
+          "key": "72cced9e02b307ccddda3518a3548b7b1ce6a3de"
+        },
+        {
+          "id": "2:802",
+          "name": "type=Danger, size=Medium, state=Hover",
+          "key": "4961ba1b5cec3bd5fa03f684cd2278827b391dcc"
+        },
+        {
+          "id": "2:800",
+          "name": "type=Danger, size=Medium, state=Default",
+          "key": "0738e7c4526cf3ba5ea6b04cb65a83843b613473"
+        },
+        {
+          "id": "2:798",
+          "name": "type=Ghost, size=Small, state=Disabled",
+          "key": "55ce3ba9d33d97672f360f4fcaf90b3eb9a503f5"
+        },
+        {
+          "id": "2:796",
+          "name": "type=Ghost, size=Small, state=Focus",
+          "key": "8e3357c727c8328171fe66e61c49241677e0de28"
+        },
+        {
+          "id": "2:794",
+          "name": "type=Ghost, size=Small, state=Pressed",
+          "key": "1ed07a9a33091b82546d79288abf97738559eb80"
+        },
+        {
+          "id": "2:792",
+          "name": "type=Ghost, size=Small, state=Hover",
+          "key": "5e7345c86a34e77974e513aeb14ede6838a06b65"
+        },
+        {
+          "id": "2:790",
+          "name": "type=Ghost, size=Small, state=Default",
+          "key": "d504f83e5502ecb50440e4cd4f76b35b65e44f5b"
+        },
+        {
+          "id": "2:788",
+          "name": "type=Ghost, size=Medium, state=Disabled",
+          "key": "b82a480f4da670eb37a128db76b95fd63ad9c8c7"
+        },
+        {
+          "id": "2:786",
+          "name": "type=Ghost, size=Medium, state=Focus",
+          "key": "4b64473ff36ffd7f8cdee25847d529cc201e38ee"
+        },
+        {
+          "id": "2:784",
+          "name": "type=Ghost, size=Medium, state=Pressed",
+          "key": "350f07dab56ac2dd754e1324dbd6914fd76e0962"
+        },
+        {
+          "id": "2:782",
+          "name": "type=Ghost, size=Medium, state=Hover",
+          "key": "7cbd68d8752e01c9543fe0200851ed6102ef1436"
+        },
+        {
+          "id": "2:780",
+          "name": "type=Ghost, size=Medium, state=Default",
+          "key": "7bc8e5cc1e9db28333c7529a90a72bed2d020aa6"
+        },
+        {
+          "id": "2:778",
+          "name": "type=Secondary, size=Small, state=Disabled",
+          "key": "2bd16fdeb522e3c4069d3810b409082b99822536"
+        },
+        {
+          "id": "2:776",
+          "name": "type=Secondary, size=Small, state=Focus",
+          "key": "d62aa1b271ada3e2450ab0a1ca7555d6b3e8618e"
+        },
+        {
+          "id": "2:774",
+          "name": "type=Secondary, size=Small, state=Pressed",
+          "key": "e89e898dc92a763b89734ebe524946a9a0e74aef"
+        },
+        {
+          "id": "2:772",
+          "name": "type=Secondary, size=Small, state=Hover",
+          "key": "56e1ffd283481d0be05eac35c08f49f063122840"
+        },
+        {
+          "id": "2:770",
+          "name": "type=Secondary, size=Small, state=Default",
+          "key": "002f6ec07390dc019306ef5d8194bf6a5f5b0f96"
+        },
+        {
+          "id": "2:768",
+          "name": "type=Secondary, size=Medium, state=Disabled",
+          "key": "ae7167e8ad2212ec7b2b385657ae5171dcbcea92"
+        },
+        {
+          "id": "2:766",
+          "name": "type=Secondary, size=Medium, state=Focus",
+          "key": "03affc3b867fdc9d8453337103c7580d44d80e9c"
+        },
+        {
+          "id": "2:764",
+          "name": "type=Secondary, size=Medium, state=Pressed",
+          "key": "a05e1f40343527f368bd5c77e59e26a63dd57240"
+        },
+        {
+          "id": "2:762",
+          "name": "type=Secondary, size=Medium, state=Hover",
+          "key": "dcb0134c8bdd74bb0df613e3654bf31e25a2bb94"
+        },
+        {
+          "id": "2:760",
+          "name": "type=Secondary, size=Medium, state=Default",
+          "key": "6f96488fc41d25b4f30f1057e054b30f8983505d"
+        },
+        {
+          "id": "2:758",
+          "name": "type=Primary, size=Small, state=Disabled",
+          "key": "564590be6c4cebb3bc4d8104e63090342ed09d60"
+        },
+        {
+          "id": "2:756",
+          "name": "type=Primary, size=Small, state=Focus",
+          "key": "d50165e6d17069f5df491804a380f049bb201bea"
+        },
+        {
+          "id": "2:754",
+          "name": "type=Primary, size=Small, state=Pressed",
+          "key": "2a2a4e6e1f906ec723edf425983415ed681646c5"
+        },
+        {
+          "id": "2:752",
+          "name": "type=Primary, size=Small, state=Hover",
+          "key": "b88503eb8f6aaf740026b7e941c08df1c93409c9"
+        },
+        {
+          "id": "2:750",
+          "name": "type=Primary, size=Small, state=Default",
+          "key": "7fb88c711194f047ea3e6e764372ca0021720726"
+        },
+        {
+          "id": "2:748",
+          "name": "type=Primary, size=Medium, state=Disabled",
+          "key": "29ec00a6e7ea26a553a15498fc888e9401b829cd"
+        },
+        {
+          "id": "2:746",
+          "name": "type=Primary, size=Medium, state=Focus",
+          "key": "52428240ef1d08752bbfc44df352ba9ae6880a6d"
+        },
+        {
+          "id": "2:744",
+          "name": "type=Primary, size=Medium, state=Pressed",
+          "key": "05208d8c7f600e3b3714aeb9aeb91ed075166e20"
+        },
+        {
+          "id": "2:742",
+          "name": "type=Primary, size=Medium, state=Hover",
+          "key": "1986ef47a7a0134cfb93b8be14708891ba4dfbdd"
+        },
+        {
+          "id": "2:740",
+          "name": "type=Primary, size=Medium, state=Default",
+          "key": "8774b634f179fd3469163fbe7fdfe53132a8161b"
+        }
+      ],
+      "previewUrl": "/pixso/previews/817815dd8ed75f100f61be3e9e061443aac4c73bee1a4877060be22ff43aa777.png",
+      "readAt": "2026-11-20T07:14:48.734Z"
+    }
+  },
+  "meta": {
+    "src": {
+      "preview": "_trace/preview.src/Button.json",
+      "spec": "data/components/通用类/Button/spec.json"
+    },
+    "migratedFrom": "prototype"
+  }
+}

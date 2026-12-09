@@ -1,0 +1,49 @@
+# 设计系统两个网页（管理台 + 设计系统页）的 nginx 配置（官方 nginx 镜像，不需要自己构建镜像）。
+# 12-09 解耦方案 v3：两个网页共用一个后端 ds-server（原来单独的管理台后端 ds-admin-server 已合并进 ds-server）。
+# 用法：把本文件挂到容器的 /etc/nginx/templates/，nginx 启动时会用环境变量替换 ${...} 后生成 /etc/nginx/conf.d/default.conf：
+#   docker run -d --name ds-web \
+#     -e DS_SERVER_URL=http://ds-server:4390 -e CLIENT_MAX_BODY_SIZE=512m \
+#     -v <dist-server 目录>:/usr/share/nginx/html/admin:ro \
+#     -v <dist-portal 目录>:/usr/share/nginx/html/ds:ro \
+#     -v <本文件所在目录>:/etc/nginx/templates:ro \
+#     -p 127.0.0.1:8080:80 nginx:1.26-alpine
+#   DS_SERVER_URL         后端 ds-server 的地址（必填）
+#   CLIENT_MAX_BODY_SIZE  上传设计系统包的大小上限，例如 512m
+# 页面：管理台 /admin/，设计系统页 /ds/（浏览器可直接打开，Octo 里以 iframe 嵌入）。
+# 接口：/admin-api/（管理台）、/api/ 和 /ws/（设计系统页、设计系统网站、Skill 包下载）同源转发到 ds-server（登录 Cookie 照常带上）。
+server {
+    listen 80;
+    server_name _;
+    client_max_body_size ${CLIENT_MAX_BODY_SIZE};
+
+    location = / { return 302 /ds/; }
+    location = /admin { return 302 /admin/; }
+    location = /ds { return 302 /ds/; }
+
+    root /usr/share/nginx/html;
+    location /admin/ {
+        try_files $uri $uri/ /admin/index.html;
+        location ~* ^/admin/assets/ { expires 30d; add_header Cache-Control "public, immutable"; }
+        location = /admin/index.html { add_header Cache-Control "no-store"; }
+    }
+    location /ds/ {
+        index portal.html;
+        try_files $uri $uri/ /ds/portal.html;
+        location ~* ^/ds/assets/ { expires 30d; add_header Cache-Control "public, immutable"; }
+        location = /ds/portal.html { add_header Cache-Control "no-store"; }
+    }
+
+    location ~ ^/(admin-api|api|ws|pixso)/ {
+        proxy_pass ${DS_SERVER_URL};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_request_buffering off;
+        proxy_read_timeout 900s;
+        proxy_send_timeout 900s;
+    }
+
+    location = /healthz { proxy_pass ${DS_SERVER_URL}; }
+}

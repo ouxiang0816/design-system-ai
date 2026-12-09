@@ -1,0 +1,59 @@
+/* 排版积木：只管排列（横排 / 竖排 / 几列 / 对齐 / 贴底 / 滚动 / 浮层位置），不带颜色、字号、圆角、阴影。
+   全部写成 :where()，优先级为 0：同一元素上设计系统的样式一律优先。
+   间距用 --lay-gap 指定设计系统自己的间距 Token；不指定就是 0。--lay-gap 不往下继承，每个积木各自指定。 */
+@property --lay-gap{syntax:"<length-percentage>";inherits:false;initial-value:0px}
+@property --lay-min{syntax:"<length-percentage>";inherits:false;initial-value:100%}
+
+/* 隐藏：积木自带 display，hidden 属性要能盖过它 */
+:where([class*="lay-"])[hidden]{display:none!important}
+
+/* 竖排 / 横排 / 两端 */
+:where(.lay-stack){display:flex;flex-direction:column;gap:var(--lay-gap);min-width:0}
+:where(.lay-row){display:flex;flex-wrap:wrap;align-items:center;gap:var(--lay-gap);min-width:0}
+:where(.lay-between){display:flex;align-items:center;justify-content:space-between;gap:var(--lay-gap);min-width:0}
+
+/* 栅格：同一行的格子默认等高（拉伸），不要再给格子写高度 */
+:where(.lay-grid){display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:var(--lay-gap);min-width:0}
+:where(.lay-grid.lay-cols-2){grid-template-columns:repeat(2,minmax(0,1fr))}
+:where(.lay-grid.lay-cols-3){grid-template-columns:repeat(3,minmax(0,1fr))}
+:where(.lay-grid.lay-cols-4){grid-template-columns:repeat(4,minmax(0,1fr))}
+:where(.lay-grid.lay-cols-2-1){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+:where(.lay-grid.lay-cols-1-2){grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+:where(.lay-grid.lay-cols-auto){grid-template-columns:repeat(auto-fill,minmax(min(var(--lay-min),100%),1fr))}
+:where(.lay-grid)>*{min-width:0}
+:where(.lay-span-2){grid-column:span 2}
+:where(.lay-span-all){grid-column:1/-1}
+
+/* 页头：左边标题和说明，右边操作；放不下自动换行 */
+:where(.lay-head){display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--lay-gap);min-width:0}
+:where(.lay-head-main){flex:1 1 auto;min-width:0}
+:where(.lay-head-actions){display:flex;flex-wrap:wrap;align-items:center;gap:var(--lay-gap);flex:none}
+
+/* 工具栏：左边页签或标题，右边搜索、筛选、按钮；放不下自动换行 */
+:where(.lay-toolbar){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--lay-gap);min-width:0}
+
+/* 卡片内部：竖排；lay-fill 撑满剩余空间，lay-push 推到最底部（替代给卡片写高度） */
+:where(.lay-card){display:flex;flex-direction:column;gap:var(--lay-gap);min-width:0}
+:where(.lay-fill){flex:1 1 auto;min-height:0;min-width:0}
+:where(.lay-push){margin-top:auto}
+
+/* 列表行：前置（圆点 / 图标）+ 主体 + 右侧附加 */
+:where(.lay-item){display:flex;align-items:flex-start;gap:var(--lay-gap);min-width:0}
+:where(.lay-item-main){flex:1 1 auto;min-width:0}
+:where(.lay-item-side){flex:none}
+
+/* 文字：单行省略 */
+:where(.lay-ellipsis){display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 滚动区：表格横向滚动不撑破容器；抽屉内容区竖向滚动 */
+:where(.lay-scroll-x){max-width:100%;overflow-x:auto}
+:where(.lay-scroll-y){flex:1 1 auto;min-height:0;overflow-y:auto}
+
+/* 浮层定位：铺满整个窗口，只管位置；遮罩颜色、对话框和抽屉的样子用设计系统的组件 */
+:where(.lay-overlay){position:fixed;inset:0;z-index:1000;display:flex}
+:where(.lay-overlay-center){align-items:center;justify-content:center}
+:where(.lay-overlay-end){align-items:stretch;justify-content:flex-end}
+:where(.lay-overlay-top){align-items:flex-start;justify-content:center;pointer-events:none}
+:where(.lay-overlay-top)>*{pointer-events:auto}
+:where(.lay-overlay)>*{max-width:100%;max-height:100%}
+:where(.lay-overlay-end)>*{display:flex;flex-direction:column}

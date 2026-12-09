@@ -1,0 +1,89 @@
+{
+  "$schema": "octo-styles/1",
+  "rules": [
+    {
+      "selector": "*",
+      "declarations": [
+        {
+          "prop": "box-sizing",
+          "value": "border-box"
+        }
+      ]
+    },
+    {
+      "selector": "html,body",
+      "declarations": [
+        {
+          "prop": "margin",
+          "value": "0"
+        },
+        {
+          "prop": "overflow",
+          "value": "hidden"
+        }
+      ]
+    },
+    {
+      "selector": "body",
+      "declarations": [
+        {
+          "prop": "font-family",
+          "value": "var(--font-family-zh),var(--font-family-en),sans-serif"
+        },
+        {
+          "prop": "font-size",
+          "value": "var(--font-size-normal)"
+        },
+        {
+          "prop": "line-height",
+          "value": "var(--font-line-height-normal)"
+        },
+        {
+          "prop": "color",
+          "value": "var(--color-text-primary)"
+        },
+        {
+          "prop": "background",
+          "value": "var(--color-bg-2)"
+        }
+      ]
+    },
+    {
+      "selector": "svg.i",
+      "declarations": [
+        {
+          "prop": "width",
+          "value": "var(--size-icon-md)"
+        },
+        {
+          "prop": "height",
+          "value": "var(--size-icon-md)"
+        },
+        {
+          "prop": "flex",
+          "value": "none"
+        },
+        {
+          "prop": "fill",
+          "value": "none"
+        },
+        {
+          "prop": "stroke",
+          "value": "currentColor"
+        },
+        {
+          "prop": "stroke-width",
+          "value": "1.6"
+        },
+        {
+          "prop": "stroke-linecap",
+          "value": "round"
+        },
+        {
+          "prop": "stroke-linejoin",
+          "value": "round"
+        }
+      ]
+    }
+  ]
+}

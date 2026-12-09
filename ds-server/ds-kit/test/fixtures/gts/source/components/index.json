@@ -1,0 +1,21 @@
+{
+  "$schema": "octo-index/1",
+  "categories": [
+    {
+      "id": "通用类",
+      "label": "通用类",
+      "order": 99,
+      "items": [
+        "button"
+      ]
+    },
+    {
+      "id": "导航类",
+      "label": "导航类",
+      "order": 99,
+      "items": [
+        "tabs"
+      ]
+    }
+  ]
+}

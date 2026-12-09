@@ -1,0 +1,39 @@
+// 联调用：不装 nginx 时，在本机托管两个网页（管理台 dist-server/ 在 /admin/，设计系统页 dist-portal/ 在 /ds/），
+// 并把 /admin-api/、/api/、/ws/、/pixso/ 转发到后端 ds-server（12-09 起管理台和设计系统页共用这一个后端）。
+// 和 deploy/nginx/default.conf.template 做的事一样；正式部署用 nginx。
+//   node scripts/serve-dist.mjs            环境变量：DS_SERVER_URL（默认 http://127.0.0.1:4390）、PORT（默认 5182）
+import { createReadStream, existsSync, statSync } from 'node:fs'
+import http from 'node:http'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const sites = [
+  { base: '/admin/', dir: path.resolve(here, '..', 'dist-server'), index: 'index.html', build: 'npm run build:server' },
+  { base: '/ds/', dir: path.resolve(here, '..', 'dist-portal'), index: 'portal.html', build: 'npm run build:portal' },
+]
+const upstream = new URL(process.env.DS_SERVER_URL ?? process.env.DS_ADMIN_SERVER_URL ?? 'http://127.0.0.1:4390')
+const port = Number(process.env.PORT ?? 5182)
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json; charset=utf-8' }
+for (const s of sites) if (!existsSync(path.join(s.dir, s.index))) console.warn(`还没有 ${s.dir}/${s.index}：先 ${s.build}`)
+
+http.createServer((req, res) => {
+  const url = new URL(req.url ?? '/', 'http://localhost')
+  if (/^\/(admin-api|api|ws|pixso)\//.test(url.pathname) || url.pathname === '/healthz') {
+    const up = http.request({ hostname: upstream.hostname, port: upstream.port, method: req.method, path: req.url, headers: { ...req.headers, host: upstream.host } }, (r) => {
+      res.writeHead(r.statusCode ?? 502, r.headers)
+      r.pipe(res)
+    })
+    up.on('error', (e) => { res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' }); res.end(`连不上后端 ${upstream.href}：${e.message}`) })
+    return req.pipe(up)
+  }
+  if (url.pathname === '/' || url.pathname === '/ds') { res.writeHead(302, { location: '/ds/' + url.search }); return res.end() }
+  if (url.pathname === '/admin') { res.writeHead(302, { location: '/admin/' + url.search }); return res.end() }
+  const site = sites.find((s) => url.pathname.startsWith(s.base))
+  if (!site) { res.writeHead(404); return res.end() }
+  const rel = decodeURIComponent(url.pathname.slice(site.base.length))
+  let file = path.resolve(site.dir, rel)
+  if (!file.startsWith(site.dir + path.sep) || !existsSync(file) || statSync(file).isDirectory()) file = path.join(site.dir, site.index)
+  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': file.endsWith(site.index) ? 'no-store' : 'public, max-age=3600' })
+  createReadStream(file).pipe(res)
+}).listen(port, '127.0.0.1', () => console.log(`设计系统页：http://127.0.0.1:${port}/ds/  管理台：http://127.0.0.1:${port}/admin/  接口转发到 ${upstream.href}`))

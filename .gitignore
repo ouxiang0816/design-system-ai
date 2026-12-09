@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-*/
+out/
+*.log
+.DS_Store
+config.json
+tokens.json
+.env
+.env.local
+.env.*.local
+deploy.env

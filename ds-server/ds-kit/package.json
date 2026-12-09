@@ -1,0 +1,36 @@
+{
+  "name": "octo-ds-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Octo 设计系统工具包：格式定义、校验、渲染、构建、导入、本地服务",
+  "exports": {
+    "./core": "./src/core/index.ts",
+    "./schema/*": "./schema/*",
+    "./store": "./src/store/index.ts",
+    "./build": "./src/build/index.ts",
+    ".": "./src/lib.ts"
+  },
+  "bin": {
+    "ds-kit": "./src/cli/ds-kit.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "bundle": "bun build src/cli/ds-kit.ts --target=node --format=esm --outfile dist/ds-kit.mjs --external playwright-core --external playwright && bun build src/lib.ts --target=node --format=esm --outfile dist/ds-kit-lib.mjs --external playwright-core --external playwright"
+  },
+  "dependencies": {
+    "ajv": "8",
+    "ajv-formats": "3"
+  },
+  "devDependencies": {
+    "@types/pngjs": "^6.0.5",
+    "bun-types": "^1.4.5",
+    "typescript": "5"
+  },
+  "optionalDependencies": {
+    "pixelmatch": "5",
+    "playwright-core": "1.56",
+    "pngjs": "^7.0.0"
+  }
+}
