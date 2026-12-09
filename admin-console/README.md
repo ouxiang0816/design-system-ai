@@ -15,7 +15,7 @@
 只负责两件事：**导入**设计系统和**上架管理**（封面、名称、作者、介绍、启用 / 停用、默认、每个设计系统的管理员）。
 设计系统的内容（Token、组件、规范）在 Octo 的设计系统页编辑和发布，这里不改。
 
-React + TypeScript + Tailwind + Vite。数据都来自工具包服务（`09_设计系统工具包`，admin 角色），和 Octo 共用同一个设计系统仓库。
+React + TypeScript + Tailwind + Vite。数据都来自工具包服务（`ds-server/ds-kit`，admin 角色），和 Octo 共用同一个设计系统仓库。
 
 ## 运行
 
@@ -28,8 +28,8 @@ npm run dev          # 起工具包服务（admin 角色）+ Vite，打开 http:
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
-| `DS_STORE` | `~/.octo-alpha/.config/octo/ds-store` | 设计系统仓库（Octo alpha 用的那一个）。试用时可指向一份拷贝 |
-| `DS_KIT` | `../09_设计系统工具包/dist/ds-kit.mjs` | 工具包命令行；改了工具包后先在工具包里 `bun run bundle` |
+| `DS_STORE` | `admin-console/.ds-store` | 设计系统仓库目录。可指向 Octo 本机用的那一个，或一份拷贝 |
+| `DS_KIT` | `../ds-server/ds-kit/dist/ds-kit.mjs` | 工具包命令行；改了工具包后先在工具包里 `bun run bundle` |
 | `DS_PORT` | `4381` | 工具包服务端口（只监听本机） |
 
 工具包服务的令牌由 `scripts/dev.mjs` 每次随机生成，只交给 Vite 代理；浏览器拿不到令牌，图片和预览也走代理。

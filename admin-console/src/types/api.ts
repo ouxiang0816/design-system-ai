@@ -1,4 +1,4 @@
-// 工具包服务（admin 角色）返回的数据结构，字段以 09_设计系统工具包/src/store 为准。
+// 工具包服务（admin 角色）返回的数据结构，字段以 ds-server/ds-kit/src/store 为准。
 
 export type SystemStatus = 'unpublished' | 'published' | 'disabled'
 

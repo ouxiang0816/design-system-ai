@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // 启动管理后台：先起 admin 角色的工具包服务（只监听本机），再起 Vite，Vite 把 /api 代理过去并带上令牌。
 // 环境变量：
-//   DS_STORE  设计系统仓库目录，默认 Octo alpha 的 ~/.octo-alpha/.config/octo/ds-store
-//   DS_KIT    工具包命令行（ds-kit.mjs），默认同级目录 09_设计系统工具包/dist/ds-kit.mjs
+//   DS_STORE  设计系统仓库目录，默认 admin-console/.ds-store（本地试用，不提交）
+//   DS_KIT    工具包命令行（ds-kit.mjs），默认 ds-server/ds-kit/dist/ds-kit.mjs
 //   DS_PORT   工具包服务端口，默认 4381
 import { spawn } from "node:child_process"
 import { randomBytes } from "node:crypto"
@@ -12,13 +12,13 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const store = process.env.DS_STORE ?? path.join(os.homedir(), ".octo-alpha/.config/octo/ds-store")
-const kit = process.env.DS_KIT ?? path.resolve(here, "../../09_设计系统工具包/dist/ds-kit.mjs")
+const store = process.env.DS_STORE ?? path.resolve(here, "../.ds-store")
+const kit = process.env.DS_KIT ?? path.resolve(here, "../../ds-server/ds-kit/dist/ds-kit.mjs")
 const port = Number(process.env.DS_PORT ?? 4381)
 const token = randomBytes(16).toString("hex")
 
 if (!existsSync(kit)) {
-  console.error(`找不到工具包 ${kit}。先在 09_设计系统工具包 里运行 bun run bundle，或用 DS_KIT 指定 ds-kit.mjs 的位置。`)
+  console.error(`找不到工具包 ${kit}。先在 ds-server/ds-kit 里运行 bun run bundle，或用 DS_KIT 指定 ds-kit.mjs 的位置。`)
   process.exit(1)
 }
 mkdirSync(store, { recursive: true })

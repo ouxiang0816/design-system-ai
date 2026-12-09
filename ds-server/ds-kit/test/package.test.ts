@@ -180,11 +180,11 @@ describe("HTTP 导入接口", () => {
   }, 60000)
 })
 
-// W6 acceptance: GTS export -> import -> build equals the W4 build. Needs the alpha work dir and the W4 build on this machine.
-const LEGACY = path.join(os.homedir(), ".octo-alpha/.config/octo/ds-workspace/gts/work")
-const PROTO = path.resolve(import.meta.dir, "../../08_最小验证/ds-store/gts/source")
-const W4 = path.resolve(import.meta.dir, "../../10_GTS全量迁移/build")
-describe.skipIf(!existsSync(path.join(LEGACY, "_trace/preview.src")) || !existsSync(W4))("GTS：导入包 → 导入 → 构建，和 W4 一致", () => {
+// W6 acceptance: GTS export -> import -> build equals the W4 build. Needs DS_GTS_LEGACY_DIR, DS_GTS_PROTO_DIR, DS_GTS_W4_BUILD; skipped when unset.
+const LEGACY = process.env.DS_GTS_LEGACY_DIR ?? "" // 旧版 GTS 工作目录（v6），没设置时跳过
+const PROTO = process.env.DS_GTS_PROTO_DIR ?? ""
+const W4 = process.env.DS_GTS_W4_BUILD ?? "" // W4 全量迁移的构建结果
+describe.skipIf(!LEGACY || !PROTO || !W4 || !existsSync(path.join(LEGACY, "_trace/preview.src")) || !existsSync(W4))("GTS：导入包 → 导入 → 构建，和 W4 一致", () => {
   test("发布出的 site/、agent/ 和 W4 构建逐字节一致", async () => {
     const work = tmp()
     const report = migrateV6(LEGACY, path.join(work, "src/source"), PROTO, { specName: "gts设计规范（Markdown）" })
@@ -206,7 +206,7 @@ describe.skipIf(!existsSync(path.join(LEGACY, "_trace/preview.src")) || !existsS
   }, 120000)
 })
 
-describe.skipIf(!existsSync(path.join(import.meta.dir, "../dist/ds-kit.mjs")))("单文件版（Node 运行，转化 Skill 用）", () => {
+describe.skipIf(!LEGACY || !PROTO || !W4 || !existsSync(path.join(import.meta.dir, "../dist/ds-kit.mjs")))("单文件版（Node 运行，转化 Skill 用）", () => {
   test("node dist/ds-kit.mjs check-package 和后台检查一致", () => {
     const p = pack()
     const r = spawnSync("node", [path.join(import.meta.dir, "../dist/ds-kit.mjs"), "check-package", p], { encoding: "utf8" })

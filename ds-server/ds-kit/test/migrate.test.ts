@@ -6,10 +6,10 @@ import path from "node:path"
 import { identitiesOf, loadSource, renderCombo, validateSource } from "../src/core/index.ts"
 import { sourceHash } from "../src/build/index.ts"
 
-// W4: needs the alpha GTS work dir and the minimal-validation prototype source on this machine; skipped elsewhere.
-const LEGACY = path.join(os.homedir(), ".octo-alpha/.config/octo/ds-workspace/gts/work")
-const PROTO = path.resolve(import.meta.dir, "../../08_最小验证/ds-store/gts/source")
-const ready = existsSync(path.join(LEGACY, "_trace/preview.src")) && existsSync(PROTO)
+// W4: needs DS_GTS_LEGACY_DIR and DS_GTS_PROTO_DIR; skipped when unset.
+const LEGACY = process.env.DS_GTS_LEGACY_DIR ?? "" // 旧版 GTS 工作目录（v6），没设置时跳过
+const PROTO = process.env.DS_GTS_PROTO_DIR ?? "" // 最小验证原型的 GTS source
+const ready = !!LEGACY && !!PROTO && existsSync(path.join(LEGACY, "_trace/preview.src")) && existsSync(PROTO)
 const run = () => {
   const out = path.join(mkdtempSync(path.join(os.tmpdir(), "dskit-mig-")), "source")
   const r = spawnSync("bun", [path.join(import.meta.dir, "../src/migrate/fromV6.ts"), PROTO, LEGACY, out], { encoding: "utf8" })

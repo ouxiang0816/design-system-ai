@@ -25,7 +25,7 @@ export type RenderBrowser = {
 }
 export type RenderSource = ReturnType<Kit["loadSource"]>
 
-/** The subset of octo-ds-kit this module uses (see 09_设计系统工具包/src/lib.ts). */
+/** The subset of octo-ds-kit this module uses (see ds-kit/src/lib.ts). */
 export type Kit = {
   KIT_VERSION: string
   REJECT_CODES?: Set<string>

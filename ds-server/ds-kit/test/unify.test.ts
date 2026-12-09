@@ -8,7 +8,7 @@ import type { Component } from "../src/core/types.ts"
 import { canonical, parseHtml, unifyComponent } from "../src/migrate/unify.ts"
 
 const FIXTURE = path.join(import.meta.dir, "fixtures/gts/source")
-const GTS = path.resolve(import.meta.dir, "../../10_GTS全量迁移/source")
+const GTS = process.env.DS_GTS_FULL_SOURCE ?? "" // GTS 全量迁移的 source，没设置时跳过
 
 test("机器推出的形态段合成一个结构：可选部分、类名和文字变量", () => {
   const base = loadSource(FIXTURE).components.find((x) => x.data.id === "button")!.data
@@ -33,7 +33,7 @@ test("属性顺序、空 class 不影响比较", () => {
   expect(canonical(parseHtml(`<a class="a  b">t</a>`))).not.toBe(canonical(parseHtml(`<a class="a">t</a>`)))
 })
 
-describe.skipIf(!existsSync(GTS))("GTS 全量", () => {
+describe.skipIf(!GTS || !existsSync(GTS))("GTS 全量", () => {
   test("31 个多形态组件全部整理成一个结构，组合渲染不变", () => {
     const shaped = loadSource(GTS).components.filter((x) => /\{\{#shape\d+\}\}/.test(x.data.template))
     expect(shaped.length).toBe(31)

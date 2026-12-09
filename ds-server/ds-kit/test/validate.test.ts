@@ -6,7 +6,7 @@ import path from "node:path"
 import { combos, contextOf, loadSource, validateComponent, validateSource, type Component, type Result } from "../src/core/index.ts"
 
 const FIXTURE = path.join(import.meta.dir, "fixtures/gts/source")
-const PROTO_BUILD = path.join(import.meta.dir, "../../08_最小验证/step1-渲染器/build/components")
+const PROTO_BUILD = process.env.DS_PROTO_BUILD ?? "" // 最小验证原型渲染器的 build/components，没设置时跳过
 const BUTTON = "components/通用类/button/component.json"
 const TABS = "components/导航类/tabs/component.json"
 
@@ -48,7 +48,7 @@ describe("fixture", () => {
     expect(r.warnings.map((w) => `${w.code} ${w.path}`)).toEqual(["STYLE_PAGE_LEVEL /rules/1/selector", "STYLE_PAGE_LEVEL /rules/2/selector"])
   })
 
-  test.if(existsSync(PROTO_BUILD))("combos render exactly as the minimal-validation prototype (40 combos)", () => {
+  test.if(!!PROTO_BUILD && existsSync(PROTO_BUILD))("combos render exactly as the minimal-validation prototype (40 combos)", () => {
     const src = loadSource(FIXTURE)
     let n = 0
     for (const { data } of src.components) {

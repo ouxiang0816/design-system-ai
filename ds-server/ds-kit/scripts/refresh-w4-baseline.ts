@@ -1,4 +1,4 @@
-// W4 逐字节基线（10_GTS全量迁移/build）：和 test/package.test.ts 同样的步骤重新构建 GTS，列出差异；
+// W4 逐字节基线（DS_GTS_W4_BUILD）：和 test/package.test.ts 同样的步骤重新构建 GTS，列出差异；
 // 核对差异都是预期的之后，加 --write 覆盖基线。
 //   bun scripts/refresh-w4-baseline.ts           只列差异
 //   bun scripts/refresh-w4-baseline.ts --write   覆盖基线
@@ -11,9 +11,10 @@ import { writePackage } from "../src/package/package.ts"
 import { Store } from "../src/store/index.ts"
 
 const K = path.resolve(import.meta.dir, "..")
-const LEGACY = path.join(os.homedir(), ".octo-alpha/.config/octo/ds-workspace/gts/work")
-const PROTO = path.resolve(K, "../08_最小验证/ds-store/gts/source")
-const W4 = path.resolve(K, "../10_GTS全量迁移/build")
+const need = (k: string) => process.env[k] || (console.error(`请设置环境变量 ${k}`), process.exit(1))
+const LEGACY = need("DS_GTS_LEGACY_DIR")
+const PROTO = need("DS_GTS_PROTO_DIR")
+const W4 = need("DS_GTS_W4_BUILD")
 const OPTS = { converter: { name: "规范转化 Skill", version: "7.0.0" }, sourceSpec: { name: "gts设计规范（Markdown）", via: "规范 Skill 包" } }
 const work = mkdtempSync(path.join(os.tmpdir(), "w4-"))
 try {

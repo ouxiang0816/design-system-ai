@@ -1,0 +1,6 @@
+{
+  "dataDir": "/data",
+  "resourcesKit": "/app/resources/design-system-kit",
+  "platformAdmins": [],
+  "identity": { "module": "/etc/ds-server/identity.mjs" }
+}

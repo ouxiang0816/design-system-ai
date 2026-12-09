@@ -203,7 +203,7 @@ bun src/cli/ds-kit.ts serve --store <store> --role octo                   # 输�
 | `design-system-manager.ts`：页面接口不变，内部换成上面的模块；Pixso 授权、导入 Pixso 不变 | 同目录 |
 | 管理页只改一处：发布弹窗的「本次发布为 V…」用服务给的 `nextVersion` | `resources/design-system-kit/site/site.js` |
 | 插件：设计系统在仓库里时，所有会话（包括进行中的）都用最新发布版本（2026-11-26 决定）；会话刚切到新版本的那一轮提醒模型先刷新样式文件；工具包加载失败或不在仓库里时回到旧逻辑 | `UXAI/packages/opencode/src/agent/octo-design-system.ts`（新增 3 个测试，原有 10 个照常通过） |
-| alpha 仓库 | `~/.octo-alpha/.config/octo/ds-store/`：GTS 由导入包导入，已发布 r1 = 3.0.0、r2 = **3.0.1**（样式文件带版本号） |
+| alpha 仓库 | 本机 alpha 的设计系统仓库（`<配置目录>/ds-store/`）：GTS 由导入包导入，已发布 r1 = 3.0.0、r2 = **3.0.1**（样式文件带版本号） |
 | Agent 包样式文件第一行写设计系统名和版本；SKILL.md 第 2 步比对产物目录里那份的第一行，不同就重新复制覆盖 | `src/build/build.ts`、`templates/SKILL.md.tpl` |
 
 运行方式：
@@ -261,7 +261,7 @@ bun src/cli/ds-kit.ts serve --store <store> --role octo                   # 输�
 
 测试：工具包 MCP 13 个（新增：非管理员被拒、Pixso 关联、无桌面端时的说明），桌面端 11 个（新增：待确认的字段差异与接受 / 拒绝、普通成员全部 403），插件 14 个；桌面端、app 类型检查通过。
 
-模拟普通成员：在 `~/.octo-alpha/.config/octo/ds-kit/permissions.json` 写 `{ "currentUserIsAdmin": false }`，重启 alpha；删掉这个文件恢复管理员。
+模拟普通成员：在 `<配置目录>/ds-kit/permissions.json` 写 `{ "currentUserIsAdmin": false }`，重启 alpha；删掉这个文件恢复管理员。
 
 ## 发布安全（2026-11-26 补充）
 
