@@ -166,7 +166,10 @@ export default function PortalApp() {
           // 会话右侧打开本机草稿的网站预览（in=session：不显示返回列表和「用 Agent 编辑」），Agent 校验提交后网站自己刷新
           preview: { url: `${new URL(siteUrl(open, { local: true }), location.href).href}&in=session`, title: `${open.name}（草稿预览）`, pinned: true },
           prompt: `我要修改设计系统「${data.name ?? data.id}」（id：${data.id}）。请先拉取本机草稿，告诉我现在的状态（是否有未发布的改动、基于哪个版本），然后问我要改什么。`,
-          metadata: { designSystem: data.id, designSystemName: data.name ?? data.id },
+          // 会话里的规范下拉固定选中这个设计系统并置灰（编辑会话不能切换规范）
+          lockedSkill: open.skillName ?? `design-system-${data.id}`,
+          // 字段名不用 designSystem：那是 Make 下拉记录「选中规范」用的，混用会串
+          metadata: { editingDesignSystem: data.id, editingDesignSystemName: data.name ?? data.id },
         })
         if (!sent) toast("用 Agent 编辑需要在 Octo 客户端里使用")
         return
