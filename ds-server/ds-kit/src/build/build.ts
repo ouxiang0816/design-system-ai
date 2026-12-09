@@ -24,6 +24,7 @@ export type BuildResult = { files: Map<string, string>; stats: BuildStats }
 
 import { TEMPLATES_DIR as TEMPLATES } from "../core/paths.ts"
 import { intentRules, intentsMarkdown } from "./intents.ts"
+import { computeInteractions, inputResetCss, interactionsSummary, type Interactions } from "./interactions.ts"
 
 /** Octo Skill 名 = 本机目录名：统一加前缀 design-system-，如 design-system-ict（12-09 内网约定，原来是 <id>-design-system） */
 export const skillNameOf = (id: string) => `design-system-${id}`
@@ -190,7 +191,7 @@ function patternReadme(p: Pattern) {
   return [`# ${p.name}`, "", p.docs.summary, "", ...list("适用", p.docs.useWhen), ...list("结构", p.docs.structure), ...list("规则", p.docs.rules), "## 起点", "", "用 `cp` 复制 [template.html](template.html)，只编辑内容区开始 / 结束注释之间的部分。", ""].join("\n")
 }
 
-function patternTemplate(p: Pattern, prefix: string, css: string, components: Map<string, Component>, identities: Identity[], keep?: Set<string>) {
+function patternTemplate(p: Pattern, prefix: string, css: string, components: Map<string, Component>, identities: Identity[], keep?: Set<string>, script?: string) {
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -199,7 +200,7 @@ function patternTemplate(p: Pattern, prefix: string, css: string, components: Ma
 <title>${escapeHtml(p.name)}</title>
 <link rel="stylesheet" href="../../tokens/tokens.css">
 <link rel="stylesheet" href="../../layout/layout.css">
-<link rel="stylesheet" href="../../components/${css}">
+<link rel="stylesheet" href="../../components/${css}">${script ? `\n<script src="../../components/${script}" defer></script>` : ""}
 </head>
 <body class="${prefix}-root" style="margin:0">
 ${renderPattern(p, { components, prefix, identities, keep })}
@@ -250,6 +251,9 @@ export function build(src: Source, opts: BuildOptions): BuildResult {
   const identities = identitiesOf(src.components.map((c) => c.data))
   const want = (id: string) => !opts.only || opts.only.includes(id)
   const files = new Map<string, string>()
+  // 12-09 交互对照表：从片段差异算出点一下切换哪些类名，Agent 包里的通用交互脚本按它工作
+  const ix: Interactions = computeInteractions(comps.map((x) => x.item), { prefix, identities, keep: src.vendoredClasses, baseRules: src.styles?.rules ?? [] })
+  const interactFile = `${prefix}-interact.js`
   const put = (p: string, s: string) => files.set(p, s)
   const guide = (target: string) =>
     (src.guides?.docs ?? []).filter((d) => d.targets.includes(target)).map((d) => fillTokens(src.guideFiles[d.file] ?? "", doc.tokens)).join("\n\n")
@@ -303,12 +307,18 @@ export function build(src: Source, opts: BuildOptions): BuildResult {
     keyframesCss(src.styles?.keyframes),
     ...comps.map((x) => rulesCss(aliasRules(x.item.styles.rules, classAliases(x.item, opts.version)), x.item.styles.mode === "vendored" ? {} : ((r) => ({ prefix, pseudo: r.map, important: r.important }))(interactionClasses(x.item, [...x.item.styles.rules, ...(src.styles?.rules ?? [])])))),
     ...pats.map((x) => rulesCss(x.item.styles?.rules ?? [], { prefix })),
+    // 片段只是外观（div/span 画的输入框）时：页面在外观里放原生 input，这里只给它做外观重置（不带颜色）
+    inputResetCss(ix, `${prefix}-root`),
   ].join("")
   // first line = design system + version: SKILL.md compares it with the copy in the artifact folder and re-copies when different,
   // so sessions pick up a newly published version (tokens, components and styles) on their next generation
   const stamp = (what: string) => `/* ${sys.name} ${opts.version} · ${what} */\n`
   put(`agent/components/${cssFile}`, stamp("组件样式") + agentCss)
   put("agent/tokens/tokens.css", stamp("Token") + tcss)
+  put("agent/components/interactions.json", json(ix))
+  put(`agent/components/${interactFile}`, readFileSync(path.join(TEMPLATES, "interact.js"), "utf8")
+    .replace("__STAMP__", `${sys.name} ${opts.version} · 交互脚本`).replace("__DATA__", JSON.stringify({ prefix: ix.prefix, kinds: ix.kinds.map(({ from, components, ...k }) => k), focus: ix.focus }))
+    .replace(/__NAME__/g, sys.name).replace(/__FILE__/g, interactFile))
   put("agent/tokens/tokens.md", tokensMd(src))
   put("agent/README.md", guide("agent.readme"))
   // 排版积木和通用设计原则：所有设计系统共用，只管排列和方向，不带视觉样式
@@ -334,7 +344,7 @@ export function build(src: Source, opts: BuildOptions): BuildResult {
     for (const { item: p } of pats) {
       if (!want(p.id)) continue
       put(`agent/patterns/${p.id}/README.md`, patternReadme(p))
-      put(`agent/patterns/${p.id}/template.html`, patternTemplate(p, prefix, cssFile, components, identities, src.vendoredClasses))
+      put(`agent/patterns/${p.id}/template.html`, patternTemplate(p, prefix, cssFile, components, identities, src.vendoredClasses, interactFile))
     }
   }
 
@@ -355,6 +365,9 @@ export function build(src: Source, opts: BuildOptions): BuildResult {
       const root = /^\.([A-Za-z_][\w-]*)/.exec(x.item.styles.rules[0]?.selector.trim() ?? "")?.[1]
       return root ? [[`${prefix}-${root}`, `${x.item.name} ${x.item.enName}`]] : []
     })),
+    // 交互：页面用了对照表里的组件就要引入交互脚本；片段只是外观时，输入类组件里要放原生控件
+    interact: { file: interactFile, compounds: [...new Set(ix.kinds.flatMap((k) => [k.target, ...(k.item?.split(",") ?? [])]))].map((s) => [...classesOf(s)]).filter((x) => x.length) },
+    inputs: ix.inputs,
     mappings: Object.fromEntries(Object.entries(mappings).map(([id, m]) => [id, { fileKey: m.fileKey, nodeId: m.nodeId, name: m.name, folder: m.folder, rootClass: m.rootClass, identityClass: m.identityClass }])),
   }
   put("agent/scripts/check.mjs", readFileSync(path.join(TEMPLATES, "check.mjs"), "utf8")
@@ -377,13 +390,14 @@ export function build(src: Source, opts: BuildOptions): BuildResult {
     intro: fillTokens(t.intro ?? t.summary, doc.tokens), askExamples: (t.askExamples ?? []).join("、"), makeExamples: (t.makeExamples ?? []).join("、"),
     sourceSkills: flows.length ? flows.map((w) => `  - ${w.when}：加载 \`${w.skill}\``).join("\n") : "  - （当前没有登记源 Skill）",
     hasPatterns: pats.length > 0, hasTemplates: pats.length > 0, noTemplates: pats.length === 0,
-    cssFile, assetDir: `${sys.id}-assets`, rootClass: `${prefix}-root`, prefixMode: !vendored, tailwindMode: vendored, short: prefix, prefix: `${prefix}-`, stamp: `/* ${sys.name} ${opts.version} · Token */`,
+    cssFile, interactFile, interactSummary: interactionsSummary(ix, new Map(comps.map((x) => [x.item.id, x.item.name]))).map((l) => `  - ${l}`).join("\n") || "  - （本设计系统的片段里没有找到可切换的状态类）",
+    nativeInputs: ix.inputs.length > 0, inputNames: [...new Set(ix.inputs.map((x) => x.name.split(" ")[0]))].join("、"), assetDir: `${sys.id}-assets`, rootClass: `${prefix}-root`, prefixMode: !vendored, tailwindMode: vendored, short: prefix, prefix: `${prefix}-`, stamp: `/* ${sys.name} ${opts.version} · Token */`,
     dataRules: "", extraRules: rules.join("\n"), intentRules: intentText,
   }))
   const reg = JSON.parse(readFileSync(path.join(TEMPLATES, "OCTO_DESIGN_SYSTEM.template.json"), "utf8"))
   Object.assign(reg, {
     schema: "octo-design-system/0.1", id: sys.id, name: sys.name, version: opts.version, domain: sys.domain, summary: fillTokens(t.summary, doc.tokens),
-    knowledge: { entry: "SKILL.md", guide: "README.md", tokensCss: "tokens/tokens.css", tokensRef: "tokens/tokens.md", componentsCss: `components/${cssFile}`, layoutCss: "layout/layout.css", layout: "layout/README.md", principles: "principles.md", components: "components/index.md", ...(pats.length ? { patterns: "patterns/index.md" } : {}), check: "scripts/check.mjs" },
+    knowledge: { entry: "SKILL.md", guide: "README.md", tokensCss: "tokens/tokens.css", tokensRef: "tokens/tokens.md", componentsCss: `components/${cssFile}`, interactScript: `components/${interactFile}`, interactions: "components/interactions.json", layoutCss: "layout/layout.css", layout: "layout/README.md", principles: "principles.md", components: "components/index.md", ...(pats.length ? { patterns: "patterns/index.md" } : {}), check: "scripts/check.mjs" },
     workflows: [
       { id: "generate-prototype", by: "platform", level: "L2", when: "生成或修改页面、组件的 HTML 原型" },
       { id: "spec-qa", by: "platform", level: "L1", when: `询问${sys.name}的颜色、字号、间距、组件用法` },

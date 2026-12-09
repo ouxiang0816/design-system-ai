@@ -4,20 +4,38 @@
 // 错误（必须修）：写死颜色、引用不存在的 Token、不存在的 __PREFIX__ 类名、没有引入 tokens.css / __CSS__、
 //                 改动或丢失 Pixso 关联属性、用了已改名的旧 Token / 旧类名、用了已停用的组件
 //                 不存在的 lay- 积木类名、用了积木却没引入 layout.css
+//                 表单输入类组件里没有原生 input / textarea / select（片段只是外观的设计系统）、用了可交互组件却没引入交互脚本
 //                 排版（用无界面浏览器打开页面量）：元素超出父元素、同层元素重叠、页面横向滚动、文字被裁掉
 // 提醒（建议修）：定格展示类、页面私有类没用 page- 前缀、写死字体、写死字号、根元素没有 __ROOT__、排版检查跳过
 // 环境变量：DS_KIT_CHROMIUM 指定浏览器；DS_CHECK_LAYOUT=0 关掉排版检查
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DATA = __DATA__;
 const PFX = DATA.prefix, ROOT = DATA.rootClass, CSS = DATA.cssFile;
 const RENAMED = DATA.renamed ?? { tokens: {}, classes: {} }, DEPRECATED = DATA.deprecated ?? {};
 const tokens = new Set([...DATA.tokens, ...DATA.localVars]), classes = new Set(DATA.classes), FROZEN = new Set(DATA.frozen);
 const LAYOUT = new Set(DATA.layoutClasses ?? []);
+const INTERACT = DATA.interact ?? { file: "", compounds: [] }, INPUTS = DATA.inputs ?? [];
+// 本包自己的片段页、骨架（发布前自检）不查交互脚本和原生输入：那是给生成出来的页面的要求
+const real = (p) => { try { return realpathSync(p); } catch { return path.resolve(p); } };
+const PKG = real(path.dirname(path.dirname(fileURLToPath(import.meta.url)))) + path.sep;
+/** 从 at 处的开始标签起，取到配对的结束标签（同名标签计数） */
+const elementAt = (html, at) => {
+  const tag = /^<([a-zA-Z][\w-]*)/.exec(html.slice(at))?.[1];
+  if (!tag) return "";
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
+  re.lastIndex = at;
+  let depth = 0;
+  for (let m; (m = re.exec(html)); ) {
+    if (m[1]) depth--; else if (!/\/>$/.test(m[0])) depth++;
+    if (depth === 0) return html.slice(at, m.index + m[0].length);
+  }
+  return html.slice(at);
+};
 const unescapeHtml = (s) =>
   s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 const classesOf = (css) => {
@@ -110,6 +128,17 @@ for (const file of process.argv.slice(2)) {
         errors.push(`${mp.name} 的 Pixso 关联属性被改动了：从 components/${mp.folder}/README.md 重新复制片段根元素的属性`);
     const lost = roots.filter((t) => !t.includes(`data-ds-component="${id}"`)).length;
     if (lost) errors.push(`页面有 ${lost} 处 ${mp.name}（根类 ${mp.rootClass}）丢了 Pixso 关联：从 components/${mp.folder}/README.md 或 snippets.html 复制完整片段，不要自己重写外层`);
+  }
+  // 交互与表单输入（只查生成的页面）
+  if (!real(file).startsWith(PKG)) {
+    const tagsWithClass = [...body.matchAll(/<[a-zA-Z][^>]*\sclass="([^"]*)"[^>]*>/g)].map((m) => ({ at: bodyAt + m.index, cls: m[1].split(/\s+/) }));
+    const usesInteract = INTERACT.compounds.some((cs) => tagsWithClass.some((t) => cs.every((c) => t.cls.includes(c))));
+    if (usesInteract && INTERACT.file && !src.includes(INTERACT.file))
+      errors.push(`页面用了可交互组件，但没有引入交互脚本：在 <head> 里加 <script src="<样式目录>/${INTERACT.file}" defer></script>（从本包 components/${INTERACT.file} 复制到样式目录），勾选、开关、页签等才能点`);
+    for (const inp of INPUTS)
+      for (const t of tagsWithClass.filter((t) => t.cls.includes(inp.root)))
+        if (!/<(input|textarea|select)\b/i.test(elementAt(src, t.at)))
+          errors.push(`第 ${lineOf(t.at)} 行 ${inp.name}（${inp.root}）里没有原生 input / textarea / select，表单不能输入：在输入框外观里放 <input placeholder="…">（多行用 <textarea>），替换显示占位文字的 <span>`);
   }
   const lay = layoutCheck(file, src);
   if (lay.skipped) warns.push(`排版检查跳过：${lay.skipped}`);
