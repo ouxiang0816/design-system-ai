@@ -1,0 +1,72 @@
+/* GTS 组件预览的公共样式：模型按组件文档重建，只引用 tokens.css 里的源 Token；
+   组件文档给出的尺寸（如高度 32px）直接写数值，文档没给的部位用通用 Token。 */
+*{box-sizing:border-box}
+html,body{margin:0;overflow:hidden}
+body{font-family:var(--font-family-zh),var(--font-family-en),sans-serif;font-size:var(--font-size-normal);line-height:var(--font-line-height-normal);color:var(--color-text-primary);background:var(--color-bg-2)}
+.pv-gallery{padding:16px 20px;display:flex;flex-wrap:wrap;gap:20px 32px;align-items:flex-start}
+.pv-item{display:flex;flex-direction:column;gap:8px;max-width:100%;min-width:0}
+.pv-item.grow{flex:1 1 320px}
+.cap{font-size:var(--font-size-small);line-height:var(--font-line-height-small);color:var(--color-text-secondary)}
+.row{display:flex;flex-wrap:wrap;gap:var(--space-size-16);align-items:center}
+.row.g8{gap:var(--space-size-8)}.row.g4{gap:var(--space-size-4)}.row.g24{gap:var(--space-size-24)}
+.col{display:flex;flex-direction:column;gap:var(--space-size-8)}
+.muted{color:var(--color-text-secondary)}.small{font-size:var(--font-size-small);line-height:var(--font-line-height-small)}
+.bold{font-weight:var(--font-weight-bold)}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+svg.i.s14{width:14px;height:14px}svg.i.s24{width:24px;height:24px}
+/* 按钮 */
+.btn{height:32px;padding:0 15px;border:var(--border-width-normal) solid transparent;border-radius:var(--radius-size-normal);font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-size-4);background:none;color:var(--color-text-primary);white-space:nowrap}
+.btn.primary{background:var(--color-brand);color:var(--color-text-inverse)}
+.btn.primary.hover{background:var(--color-brand-hover)}.btn.primary.active{background:var(--color-brand-active)}.btn.primary.disabled{background:var(--color-brand-disabled)}
+.btn.secondary{border-color:var(--color-border);background:var(--color-fill-subtle)}
+.btn.secondary.hover{border-color:var(--color-border-hover)}.btn.secondary.focus{border-color:var(--color-border-focus)}
+.btn.secondary.disabled{background:var(--color-fill-disabled-subtle);color:var(--color-text-disabled);border-color:var(--color-border-disabled)}
+.btn.text{color:var(--color-brand);padding:0 4px}.btn.text.hover{color:var(--color-brand-hover)}
+.btn.error{background:var(--color-error);color:var(--color-text-inverse)}
+.btn.alert{background:var(--color-alert);color:var(--color-text-primary)}
+.btn.icon{width:32px;padding:0}
+.btn.sm{height:24px;padding:0 11px;font-size:var(--font-size-small)}
+/* 输入类 */
+.input{height:32px;padding:0 11px;border:var(--border-width-normal) solid var(--color-border);border-radius:var(--radius-size-normal);background:var(--color-fill-subtle);display:flex;align-items:center;gap:var(--space-size-8);width:240px;max-width:100%}
+.input .ph{color:var(--color-text-placeholder);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.input .v{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.input .ic{color:var(--color-icon-secondary);display:flex}
+.input.hover{border-color:var(--color-border-hover)}
+.input.focus{border:var(--border-width-medium) solid var(--color-border-focus);padding:0 10px}
+.input.disabled{background:var(--color-fill-disabled-subtle);border-color:var(--color-border-disabled);color:var(--color-text-disabled)}
+.input.error{border-color:var(--color-error)}
+.input.area{height:72px;align-items:flex-start;padding-top:5px}
+.help{font-size:var(--font-size-small);line-height:var(--font-line-height-small);color:var(--color-text-secondary)}
+.help.err{color:var(--color-error)}
+/* 浮层面板 */
+.panel{background:var(--color-bg-4);border-radius:var(--radius-size-medium);box-shadow:var(--shadow-3);padding:4px 0;min-width:180px}
+.item{height:32px;padding:0 16px;display:flex;align-items:center;gap:var(--space-size-8);white-space:nowrap}
+.item .r{margin-left:auto;color:var(--color-text-secondary)}
+.item.hover{background:var(--color-hover)}.item.sel{background:var(--color-select);color:var(--color-text-on)}.item.dis{color:var(--color-text-disabled)}
+.item .ic{color:var(--color-icon-secondary);display:flex}
+.grp{padding:4px 16px;font-size:var(--font-size-small);color:var(--color-text-secondary)}
+.sep{height:var(--border-width-normal);background:var(--color-border-separator)}
+.sep.subtle{background:var(--color-border-separator-subtle)}
+.panel .sep{margin:4px 0}
+/* 容器 */
+.surface{background:var(--color-bg-2);border-radius:var(--radius-size-medium)}
+.page{background:var(--color-bg-1);border-radius:var(--radius-size-normal);padding:16px}
+.dot{width:6px;height:6px;border-radius:var(--radius-size-full);display:inline-block;flex:none}
+/* 选择标记 */
+.radio{width:16px;height:16px;border-radius:var(--radius-size-full);border:var(--border-width-normal) solid var(--color-border);background:var(--color-fill-subtle);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.radio.on{border-color:var(--color-brand)}.radio.on::after{content:"";width:8px;height:8px;border-radius:var(--radius-size-full);background:var(--color-brand)}
+.radio.dis{background:var(--color-fill-disabled-subtle);border-color:var(--color-border-disabled)}
+.check{width:16px;height:16px;border-radius:var(--radius-size-small);border:var(--border-width-normal) solid var(--color-border);background:var(--color-fill-subtle);display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--color-text-inverse)}
+.check.on,.check.half{background:var(--color-brand);border-color:var(--color-brand)}
+.check.half::after{content:"";width:8px;height:2px;background:var(--color-text-inverse)}
+.check.dis{background:var(--color-fill-disabled-subtle);border-color:var(--color-border-disabled)}
+.opt{display:inline-flex;align-items:center;gap:var(--space-size-8)}
+.opt.dis{color:var(--color-text-disabled)}
+/* 状态色组 */
+.st-error{--st:var(--color-error);--st-bg:var(--color-error-subtle)}
+.st-alert{--st:var(--color-alert);--st-bg:var(--color-alert-subtle)}
+.st-warning{--st:var(--color-warning);--st-bg:var(--color-warning-subtle)}
+.st-success{--st:var(--color-success);--st-bg:var(--color-success-subtle)}
+.st-info{--st:var(--color-info);--st-bg:var(--color-info-subtle)}
+.st-none{--st:var(--color-none);--st-bg:var(--color-none-subtle)}
+.st-ic{color:var(--st);display:flex}

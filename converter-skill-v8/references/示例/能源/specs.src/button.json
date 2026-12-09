@@ -1,0 +1,202 @@
+{
+ "source": "energy-design-system/src/components-specs/button/spec.md",
+ "summary": {
+  "t": "按钮：有主要（primary）、描边（solid）、文字（text）三种类型，大、中、小三种尺寸，可以带图标、只放图标、做成圆形，支持加载中和禁用。",
+  "q": [
+   "`ButtonVariant` 只有 `primary` / `solid` / `text` 三档",
+   "| `shape` / `iconOnly` | 同名 prop |"
+  ]
+ },
+ "use": [
+  {
+   "t": "按钮宽度按内容自适应，不写死；设计稿里的宽度是占位文案的宽度。",
+   "q": "组件自身按内容自适应（hug），不写死宽度"
+  },
+  {
+   "t": "加载中的按钮一定同时禁用，调用方不需要再传 disabled。",
+   "q": "调用方不需要（也不应该）自己再传 `disabled`"
+  },
+  {
+   "t": "圆形按钮只能放图标，放不下文字。",
+   "q": "| R3 | `shape=circle ⇒ iconOnly` | 圆形容不下标签 |"
+  },
+  {
+   "t": "文字按钮没有圆形。",
+   "q": "| S4 | `type=text ⇒ shape=default` |"
+  }
+ ],
+ "props": [
+  {
+   "name": "variant",
+   "values": "primary / solid / text",
+   "t": "按钮类型（设计稿的 type 轴）。不叫 type，是因为要把原生的 type 留给调用方。",
+   "q": "| `type` | `variant` prop"
+  },
+  {
+   "name": "size",
+   "values": "large / middle / small",
+   "t": "尺寸，高度分别为 40 / 32 / 24。",
+   "q": "| `size` | `size` prop |"
+  },
+  {
+   "name": "shape",
+   "values": "default / circle",
+   "t": "形状。圆形时只放图标。",
+   "q": "| `shape` / `iconOnly` | 同名 prop |"
+  },
+  {
+   "name": "iconOnly",
+   "values": "false / true",
+   "t": "只显示图标，不显示文字，宽度等于高度。",
+   "q": "`iconOnly` 时只渲染图标槽"
+  },
+  {
+   "name": "loading",
+   "values": "false / true",
+   "t": "加载中：前置位换成加载图标，文字保留，同时禁用。",
+   "q": "`loading` 把前置槽换成加载图标并保留标签"
+  },
+  {
+   "name": "disabled",
+   "values": "false / true",
+   "t": "禁用。",
+   "q": "| `disabled` | `disabled` prop（原生透传） |"
+  }
+ ],
+ "states": [
+  {
+   "name": "hover",
+   "t": "悬停，由 CSS :hover 表达，不是属性。禁用和加载中没有悬停态。",
+   "q": "| `state=hover` | CSS `:hover`"
+  },
+  {
+   "name": "pressed",
+   "t": "按下，由 CSS :active 表达。悬停和按下同时成立时用按下的颜色。",
+   "q": "**`:hover` 与 `:active` 同时命中时按压色赢**"
+  },
+  {
+   "name": "disabled",
+   "t": "禁用：主要按钮用禁用底色和反色三级内容色；描边按钮用禁用白底；文字按钮文字为四级内容色。",
+   "q": "| primary 禁用底 / 禁用内容 |"
+  }
+ ],
+ "visual": [
+  {
+   "t": "高度：large 40 / middle 32 / small 24。",
+   "q": "| `large` | 40 | 16 | 8 | 16 | 20 | 46 |"
+  },
+  {
+   "t": "左右内距：large 16 / middle 12 / small 8。",
+   "q": "| `middle` | 32 | 12 | 8 | 16 | 16 | 46 |"
+  },
+  {
+   "t": "图标与文字间距：large 和 middle 为 8，small 为 4。",
+   "q": "`small` 的 gap 是 **4**"
+  },
+  {
+   "t": "带文字时图标 16 / 16 / 12；只放图标时图标 20 / 16 / 12。",
+   "q": "标签档那个（16/16/12）与 iconOnly 档那个（20/16/12"
+  },
+  {
+   "t": "圆角一律 8；圆形时为高度的一半（20 / 16 / 12）。",
+   "q": "两条圆角规则"
+  },
+  {
+   "t": "描边按钮的描边是 1px 内描边。",
+   "q": "**描边用 `box-shadow: inset 0 0 0 1px var(...)`，不用 `border`**"
+  }
+ ],
+ "bindings": [
+  {
+   "part": "primary 底色：常态 / 悬停 / 按下",
+   "tokens": [
+    "@dp-bg-accent1-regular",
+    "@dp-bg-accent1-hover",
+    "@dp-bg-accent1-click"
+   ],
+   "q": "| primary 底（常态/悬停/按压） |"
+  },
+  {
+   "part": "primary 内容",
+   "tokens": [
+    "@dp-color-primary-inverse"
+   ],
+   "q": "| primary 内容（三态） |"
+  },
+  {
+   "part": "primary 禁用底 / 禁用内容",
+   "tokens": [
+    "@dp-bg-accent1-disable",
+    "@dp-color-tertiary-inverse"
+   ],
+   "q": "| primary 禁用底 / 禁用内容 |"
+  },
+  {
+   "part": "solid 底色 / 禁用底",
+   "tokens": [
+    "@dp-bg-white-regular",
+    "@dp-bg-white-disable"
+   ],
+   "q": "| solid 底（三态同一个）/ 禁用底 |"
+  },
+  {
+   "part": "solid 描边：常态 / 悬停 / 按下",
+   "tokens": [
+    "@dp-color-fourth",
+    "@dp-color-accent-hover",
+    "@dp-color-accent-click"
+   ],
+   "q": "| solid 描边（常态/悬停/按压/禁用） |"
+  },
+  {
+   "part": "solid 内容：常态 / 悬停 / 按下",
+   "tokens": [
+    "@dp-color-primary",
+    "@dp-color-accent-hover",
+    "@dp-color-accent-click"
+   ],
+   "q": "| solid 内容（常态/悬停/按压） |"
+  },
+  {
+   "part": "text 底色",
+   "tokens": [
+    "@dp-bg-transparent-regular"
+   ],
+   "q": "| text 底 |"
+  },
+  {
+   "part": "text 内容：常态 / 悬停 / 按下 / 禁用",
+   "tokens": [
+    "@dp-color-accent",
+    "@dp-color-accent-hover",
+    "@dp-color-accent-click",
+    "@dp-color-fourth"
+   ],
+   "q": "| text 内容（常态/悬停/按压/禁用） |"
+  },
+  {
+   "part": "文字样式 large / middle",
+   "tokens": [
+    "@dp-text-regular-6"
+   ],
+   "q": "| 文字样式 large / middle |"
+  },
+  {
+   "part": "文字样式 small",
+   "tokens": [
+    "@dp-text-regular-7"
+   ],
+   "q": "| 文字样式 small |"
+  }
+ ],
+ "gaps": [
+  {
+   "t": "设计稿九个轴共 1728 种组合，只画了 255 种，其余不实现。",
+   "q": "其余 **1473 格 `NOT_DEFINED`**"
+  },
+  {
+   "t": "告警（danger）和幽灵（ghost）两个轴先不做，实现范围是 120 个变体，组件没有这两个属性。",
+   "q": "组件 API **没有** `danger` / `ghost` 两个 prop"
+  }
+ ]
+}

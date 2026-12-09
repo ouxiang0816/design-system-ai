@@ -1,0 +1,3 @@
+.gts-root{font-family:var(--font-family-zh),var(--font-family-en),sans-serif;font-size:var(--font-size-normal);line-height:var(--font-line-height-normal);color:var(--color-text-primary);background:var(--color-bg-1)}
+.gts-root button{cursor:pointer}
+.gts-root :focus-visible{outline:var(--border-width-medium) solid var(--color-border-focus);outline-offset:1px}

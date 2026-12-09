@@ -1,0 +1,417 @@
+{
+ "name": "HarmonyOS PC 客户端规范",
+ "note": "阶段1由模型阅读盘点结果后填写：文件用途、章节标题、中文译名。",
+ "tokenCss": [
+  "packages/tokens/src/tokens.colors.css",
+  "packages/tokens/src/tokens.typography.css",
+  "packages/tokens/src/tokens.spacing.css",
+  "packages/tokens/src/tokens.radius.css",
+  "packages/tokens/src/tokens.shadow.css",
+  "packages/tokens/src/tokens.size.css",
+  "packages/tokens/src/tokens.icon.css",
+  "packages/tokens/src/tokens.layout.css"
+ ],
+ "foundations": {
+  "color": "references/resources/foundations/colors.md",
+  "typography": "references/resources/foundations/typography.md",
+  "spacing": "references/resources/foundations/spacing.md",
+  "radius": "references/resources/foundations/radius.md",
+  "shadow": "references/resources/foundations/shadows.md"
+ },
+ "colorFamilies": [
+  [
+   "Brand",
+   "--color-brand-"
+  ],
+  [
+   "Neutral Dark",
+   "--color-neutral-dark-"
+  ],
+  [
+   "Neutral Light",
+   "--color-neutral-light-"
+  ],
+  [
+   "Function",
+   "--color-function-"
+  ],
+  [
+   "Multi",
+   "--color-multi-"
+  ]
+ ],
+ "colorSections": [
+  "Core",
+  "Text",
+  "Icon",
+  "Border",
+  "Brand",
+  "State",
+  "Data Visualization",
+  "Interaction State Layers"
+ ],
+ "labelsZh": {
+  "Brand": "品牌",
+  "Neutral Dark": "深色中性",
+  "Neutral Light": "浅色中性",
+  "Function": "功能色",
+  "Multi": "多彩色",
+  "Core": "核心",
+  "Text": "文字",
+  "Icon": "图标",
+  "Border": "描边",
+  "State": "状态",
+  "Data Visualization": "数据可视化",
+  "Interaction State Layers": "交互状态层",
+  "Primitive": "基础",
+  "Gap": "间隙",
+  "Padding": "内边距",
+  "Layout": "布局",
+  "Semantic": "语义",
+  "Font Size": "字号",
+  "Line Height": "行高",
+  "Font Weight": "字重",
+  "Letter Spacing": "字间距"
+ },
+ "componentGroups": [
+  "操作类",
+  "输入类",
+  "选择类",
+  "导航类",
+  "展示类",
+  "容器类",
+  "特殊组件"
+ ],
+ "patternShortNames": {
+  "PatternATwoPane": "双栏",
+  "PatternBThreePane": "三栏",
+  "PatternCToolWorkspace": "工具工作区",
+  "PatternDInspector": "检查器"
+ },
+ "preview": {
+  "method": "调用源渲染函数",
+  "root": "text-to-ui-html",
+  "modules": [
+   "packages/components-html/src/index.js",
+   "packages/components-html/src/gallery.js",
+   "packages/components-html/src/*/index.js"
+  ]
+ },
+ "tokenInventory": [
+  {
+   "files": "packages/tokens/src/tokens.*.css",
+   "pattern": "^\\s*(--[\\w-]+)\\s*:"
+  }
+ ],
+ "componentInventory": {
+  "scan": [
+   {
+    "files": "packages/component-contracts/src/components/*.json",
+    "pattern": "^  \"id\": \"([\\w-]+)\""
+   }
+  ],
+  "how": "packages/component-contracts/src/components/ 下的组件契约"
+ },
+ "sourceIssues": [
+  {
+   "what": "Accordion 触发行字号",
+   "why": "视觉说明要求触发行使用 body-l，但实现中标题与触发按钮标记为 body-m（data-typography-role=\"body-m\"），CSS 也使用 type-body-m-*；以文档为准记录，二者冲突待确认。"
+  },
+  {
+   "what": "Accordion 状态 unfocus",
+   "why": "契约 states 含 unfocus，源包未说明 Accordion 的 unfocus 状态含义与表现。"
+  },
+  {
+   "what": "AlertDialog 渲染参数",
+   "why": "契约列出 open、title、description 等参数，但 HTML 渲染函数 alertDialog() 不接收任何参数，参数是否生效未说明。"
+  },
+  {
+   "what": "Alert 渲染参数",
+   "why": "契约 props 为 title、detail、expanded、contentId 等（类似折叠组件的参数），实现中 alertState 使用 tone、title、message，而注册的渲染函数不读取任何参数；如何切换变体未说明。"
+  },
+  {
+   "what": "Avatar 契约参数与插槽",
+   "why": "契约 props（label、value、checked 等）与 slots（label、content、description）与实现参数 initials、name、size 不一致；API 按实现记录。"
+  },
+  {
+   "what": "Badge 圆角 token",
+   "why": "视觉说明要求 `--radius-badge`，实现 CSS 使用 `--radius-1`；契约 variants 另含 default，与文档列出的 5 种变体不一致。"
+  },
+  {
+   "what": "Breadcrumb 分隔图标",
+   "why": "契约 iconSemantic 为 navigation/chevron-down，而实现分隔符使用 navigation/chevron-right；渲染函数也不读取契约参数。"
+  },
+  {
+   "what": "Button 分体下拉调用方式",
+   "why": "注册的 button 渲染函数只调用 renderButton；分体下拉按钮由单独导出的 renderSplitDropdown 生成，通过 renderHtmlComponent 传 mode=\"split-dropdown\" 是否得到完整分体结构未说明。"
+  },
+  {
+   "what": "Button Active / Loading 状态",
+   "why": "视觉说明的状态列表含 Active 和 Loading 但未给出内容，契约 states 不含 loading。"
+  },
+  {
+   "what": "Calendar 契约参数",
+   "why": "契约 props 为 label、value、disabled、state、className，实现只读取 selectedDay 与 className；源包未给出 Calendar 的尺寸规范文字说明，视觉参数来自实现 CSS。"
+  },
+  {
+   "what": "Checkbox 字体角色",
+   "why": "契约 textRoles 为 title:title-s、content:body-l 等通用值，与视觉说明要求的 body-m 标签不一致；以视觉说明为准。"
+  },
+  {
+   "what": "Collapsible 触发行字号",
+   "why": "视觉说明未单独规定 Collapsible 字号（Accordion 规定 body-l），实现中触发行标记为 body-m；本条目沿用 body-l 待确认。"
+  },
+  {
+   "what": "ColorPicker 使用场景与分组",
+   "why": "源包没有 ColorPicker 的文字规范，逻辑名为 ColorPicker/Tablet，映射源组件为 Snackbar/ColorPicker-Tablet；界面文字为英文（Color Editor、Color card 等），适用场景未说明。"
+  },
+  {
+   "what": "Combobox 值字号",
+   "why": "规范要求触发器的值使用 body-l，实现中输入框标记为 data-typography-role=\"body-m\"。"
+  },
+  {
+   "what": "ContextMenu 打开方式",
+   "why": "规范要求右键或 Shift+F10 打开，实现示例为带触发按钮的菜单（文字“右键或点击打开”）；渲染函数也不读取契约参数。"
+  },
+  {
+   "what": "DatePicker 图标",
+   "why": "规范要求 16px field/date 日历图标，实现使用 field/calendar 别名、20px 尺寸；渲染函数不读取契约参数。"
+  },
+  {
+   "what": "Dialog 三按钮布局",
+   "why": "视觉说明只描述一个或两个按钮，契约另有 triple（三按钮，竖排）变体，三按钮的使用规则未说明；渲染函数也不读取契约参数。"
+  },
+  {
+   "what": "Dialog 内容区内边距 token",
+   "why": "视觉说明写内容区使用 `--padding-dialog-content`（24px），实现 CSS 使用 `--padding-modal-content-x` 与 space-4/space-5 组合。"
+  },
+  {
+   "what": "FormField 标题字体",
+   "why": "视觉说明与扩展规范要求标题使用 body-m，契约 textRoles 为 label:subtitle-s，实现也标记 subtitle-s；标题间距文档为 `--gap-field-label`，实现用 `--space-3`。"
+  },
+  {
+   "what": "HoverCard 渲染参数",
+   "why": "渲染函数 hoverCard() 不读取契约中的 label、value 等参数；面板复用 Tooltip 的圆角和内边距 token。"
+  },
+  {
+   "what": "Label 外观",
+   "why": "扩展规范把 Label 定义为绑定控件的文字，实现却渲染为带 neutral-dark-05 底色、tag 高度和圆角的标签块，契约 iconSemantic 为 field/search；两者含义不一致。"
+  },
+  {
+   "what": "ListCard 变体轴",
+   "why": "契约 variants 为 default / selected / unread，而 specimens 使用 single-line / double-line / triple-line 加 trailing 类型；unread 的表现未说明。契约 textRoles 的 title:title-s 与视觉说明的 body-l 不一致。"
+  },
+  {
+   "what": "Menubar 表面",
+   "why": "契约 surface 字段为 white，specimens 同时有 gray 和 white，实现默认 gray；顶层触发器使用 16px 箭头，规范未说明。"
+  },
+  {
+   "what": "Dialog / AlertDialog 遮罩色",
+   "why": "视觉说明写 modal 遮罩使用 `--color-overlay`，实现 CSS 引用未定义的 `--color-overlay-scrim`（回退 rgb(0 0 0 / 30%)）；spec 按文档写 color-overlay。"
+  },
+  {
+   "what": "NativeSelect 值文字字号",
+   "why": "契约 textRoles 写 content:body-l，实现里 select 用 body-m，两处不一致。"
+  },
+  {
+   "what": "NumberSelector 设计说明",
+   "why": "源包视觉说明和扩展规范里没有数字选择器的段落，本条只依据契约与实现样式整理；映射表标为 missing-target。"
+  },
+  {
+   "what": "Pagination 页码项尺寸",
+   "why": "视觉说明写页码项 32px 见方，实现样式用 height-input（40px）作最小宽高。"
+  },
+  {
+   "what": "Pagination 调用参数",
+   "why": "实现 paginationState 不读取任何参数（固定 3 页示例），契约 props 列的 label/value 等含义不明。"
+  },
+  {
+   "what": "Popover 圆角",
+   "why": "契约 tokenRoles 写 radius.card，实现样式用 radius-tooltip。"
+  },
+  {
+   "what": "Popover 调用参数",
+   "why": "实现 popover() 不读取参数（固定“筛选条件”示例），契约 props 含义不明。"
+  },
+  {
+   "what": "Progress 轨道高度",
+   "why": "视觉说明写 8px 轨道，实现用 height-progress（size-1，4px）。"
+  },
+  {
+   "what": "Progress 语义变体",
+   "why": "契约列出 success/warning/danger/info 变体，但实现与样式都没有对应参数和颜色，含义不明。"
+  },
+  {
+   "what": "RadioGroup 调用参数",
+   "why": "实现只读取 value，组标题与选项写死在实现中；契约 props 的 label/disabled/state 未被使用。"
+  },
+  {
+   "what": "Search 宽度",
+   "why": "视觉说明给出 324×40 的根尺寸，契约 sizing 为 fill、实现宽度 100%，固定宽度是否只是设计稿尺寸不明。"
+  },
+  {
+   "what": "SegmentedButton 使用场景",
+   "why": "源包没有分段按钮的设计说明（映射表为 missing-target），何时用、与 Tabs 的区别未说明；本条按契约与实现样式整理。"
+  },
+  {
+   "what": "Select 触发器角色",
+   "why": "视觉说明要求 role=\"combobox\"，实现中 Select 的触发器为 role=\"button\"（只有 Combobox 用 combobox）。"
+  },
+  {
+   "what": "Select 值文字字号",
+   "why": "规范要求 40px Select 用 Body_L，实现中触发器的值标记为 body-m。"
+  },
+  {
+   "what": "SemiModal 标题区右侧内边距",
+   "why": "扩展规范写标题区左右 24px 内边距，契约 close 槽 trailingInset 为 16px（space/5），实现样式右侧也用 space-5。"
+  },
+  {
+   "what": "SemiModal 调用参数",
+   "why": "props 取自契约；实现 semiModal() 不读取参数，只渲染带尺寸 / 背景 / 模式切换的演示。"
+  },
+  {
+   "what": "Sidebar 选中项 Hover",
+   "why": "扩展规范要求选中项在 Hover / Pressed 时保持视觉稳定，实现样式在选中 Hover 时叠加 neutral-dark-05。"
+  },
+  {
+   "what": "Slider style-1 / style-2",
+   "why": "契约只给出变体名，源包没有说明两种样式各自的使用场景，只能从样式读出外观差异。"
+  },
+  {
+   "what": "Snackbar 阴影",
+   "why": "扩展规范、视觉说明和实现样式都用 shadow-1，契约 tokenRoles 写 shadow.3。"
+  },
+  {
+   "what": "Snackbar leftArea",
+   "why": "映射表源 Variant 为“左侧区域=1”，实现在有副标题时自动设为 2，该参数的设计含义源包未说明。"
+  },
+  {
+   "what": "SubTabs small 尺寸",
+   "why": "实现支持 size=small（28px、body-m），契约与文档只有 default 变体，small 的使用场景未说明。"
+  },
+  {
+   "what": "SubTabs 调用参数",
+   "why": "契约 props 列 tabs/value/onChange，实现只读取 size，页签内容写死。"
+  },
+  {
+   "what": "Switch 标签参数",
+   "why": "契约 props 含 label，实现中标签“自动同步”与说明“已开启”写死，不读取 label。"
+  },
+  {
+   "what": "Table 内边距",
+   "why": "视觉说明写外容器四周 padding-table（24px）、首列 16px 内缩；实现样式为左右 layout-main-detail-padding-x、上下 0，单元格左右 space-3。"
+  },
+  {
+   "what": "Tabs Filled 列表高度",
+   "why": "视觉说明写 Filled 列表 36px，实现样式用 height-tab-line（40px）。"
+  },
+  {
+   "what": "Tabs 文字字号",
+   "why": "视觉说明要求触发器所有状态用 body-m，实现标记为 body-l。"
+  },
+  {
+   "what": "Tabs 契约变体",
+   "why": "契约 variants 只有 default，文档的 Filled / Line / Vertical 变体在实现中只有 Filled；tabsState 不读取参数。"
+  },
+  {
+   "what": "TimePicker 图标",
+   "why": "扩展规范写 field/time 时钟图标，契约与实现用 field/clock。"
+  },
+  {
+   "what": "TimePicker “此刻”操作",
+   "why": "扩展规范要求 Ghost 清除 / 此刻 + Primary 确认，实现只有“清除”和“确定”。"
+  },
+  {
+   "what": "TimePicker 调用参数",
+   "why": "实现 timePicker() 不读取参数（固定 09:30 示例），契约 props 含义不明。"
+  },
+  {
+   "what": "Titlebar segmentRole / paneRole",
+   "why": "标题栏文档要求使用 segmentRole、paneRole 已移除并会被拒绝；实现 titlebarState 仍读取 paneRole 并把 main-detail/main-content 映射为 final-pane。"
+  },
+  {
+   "what": "Tooltip 实现关联",
+   "why": "规范要求触发器用 aria-describedby 关联提示，实现示例未设置；tooltipState 也不读取参数。"
+  },
+  {
+   "what": "TreeView 调用参数",
+   "why": "契约 props 列 nodes/selectedId/expandedIds/onSelect 等，实现 treeViewState 不读取参数，使用内置示例节点。"
+  },
+  {
+   "what": "Pattern A / C 最小窗口",
+   "why": "Pattern Contract 写 A 为 960×640、C 为 1024×720，而布局系统与交互规范统一写最小窗口 1100×720；不清楚 A/C 是否允许更小窗口。patterns.md 对照表按契约原样列出。"
+  },
+  {
+   "what": "二级栏滚动容器纵向内边距",
+   "why": "原生默认值一节写二级栏滚动容器四边 16px，其他各处（页面间距表、Pattern B、栏位行为）均为左右 16px、上 8px、下 0px；layouts.md 采用多数说法，原生默认值一节省略该句。"
+  },
+  {
+   "what": "主导航滚动体上内边距",
+   "why": "Pattern Contract 中 A/B 主导航 scrollBody blockStart 为 space/2，而栏位内边距矩阵写主导航内容四边 16px；B 的导航内容轴又写 space/4，与 A 的 space/5 不同。"
+  },
+  {
+   "what": "延续式二级页面标题字体",
+   "why": "导航与选择一节写返回按钮右侧为 Titlebar_L 标题，二级页面模式一节写 Title_S；patterns.md 按 Title_S 写。"
+  },
+  {
+   "what": "折叠侧边栏 64px 的状态",
+   "why": "应用壳层表把 --layout-sidebar-width-collapsed 标为 Proposed（提议），但主导航壳和交互规范把 240→64px 折叠当作正式行为。"
+  },
+  {
+   "what": "提议状态的布局间距",
+   "why": "--layout-section-gap / module-gap / toolbar-gap、--layout-card-min-width、最大窗口宽度为提议值，未进入 tokens.layout.css；源规范列为待确认，layouts.md 按'提议'原样标注。"
+  },
+  {
+   "what": "Pattern D 栏位构成",
+   "why": "契约 paneOrder 同时含 secondary-or-canvas 与 main-content 两个 fill 区域，文字为'主导航 | 二级栏 | 主画布 | 检查器'；叠加在 C 上时二级栏/画布与主内容如何分工没有说明。"
+  },
+  {
+   "what": "Pattern C 工作区内部行",
+   "why": "骨架图画出标签页、地址/搜索、工具栏、数据视图四行，但契约只声明 workspace-toolbar 插槽，没有地址栏、标签页的高度或插槽定义。"
+  },
+  {
+   "what": "Body_L / Body_M 行高",
+   "why": "表单与校验一节把 Body_L 写作 16/20、Body_M 写作 14/16，同一文件其他句子及按钮规范写 Body_L 16/22、Body_M 14/20；以 tokens 批次的字体样式为准。"
+  },
+  {
+   "what": "color-sidebar-accent-text",
+   "why": "源规范未说明用途；侧边栏未选中悬停态要求保持默认文字色，与该 token 的品牌色取值关系不明"
+  },
+  {
+   "what": "color-primary-level-unselected",
+   "why": "源规范只给出定义（引用 color-icon-subtle），未说明 primary-level 指哪一级元素"
+  },
+  {
+   "what": "height-progress",
+   "why": "取值冲突：tokens.size.css 为 var(--size-1)（4px），size.md 和 core-foundation-token-table.md 写作 --size-3 / size/08（8px）；按 css 取 4px"
+  },
+  {
+   "what": "icon-manual-fallback-stroke-width",
+   "why": "只在 token 定义中出现，源规范未说明\"manual fallback\"的使用场景"
+  },
+  {
+   "what": "6 个 Token 只在文档里定义",
+   "why": "colors.md 的 Border 一节列出了 border-width-* 和 opacity-input-disabled，但 packages/tokens 的 CSS 里没有这些变量，取不到值；已放入 other，值为空。"
+  }
+ ],
+ "notDone": [
+  "深色主题",
+  "布局与适配（网站不展示）",
+  "PatternC / PatternD 预览：v2 未生成"
+ ],
+ "notes": [
+  "阶段 3–4（组件、Pattern 的 spec.json 和预览）沿用了 v2 鸿蒙试跑中模型逐个读源文档写出的结果，只按 v3 结构重排、改名、补成可独立打开的预览；出处已重新对源文件逐条核验。",
+  "Token 部分（阶段 2）是这次按 v3 规则重新提取的：分组和页签来自源章节，值由脚本从源 CSS 解析。"
+ ],
+ "demoCss": [
+  {
+   "files": [
+    "apps/component-gallery/styles/canonical-shell.css",
+    "apps/component-gallery/styles/canonical-runtime.css",
+    "apps/component-gallery/styles/gallery.css",
+    "apps/component-gallery/styles/compact-adaptations.css"
+   ],
+   "why": "源包组件展示页（gallery）自己的样式：文件头分别写明「gallery 外壳」「framework gallery 的外壳」「Gallery-shell rules only」「HTML-only catalog additions」，含页面底色、拼板网格和说明标签，不是组件规范。同目录的 pattern-framework.css 文件头写明是「Pattern 基线样式」，属于规范，保留"
+  }
+ ]
+}

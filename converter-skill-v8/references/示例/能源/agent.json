@@ -1,0 +1,139 @@
+{
+  "id": "digital-power",
+  "name": "数字能源设计系统",
+  "shortName": "数字能源",
+  "short": "dp",
+  "dirName": "digital-power-design-system",
+  "cssFile": "energy.css",
+  "siteName": "能源",
+  "styleMode": "auto",
+  "version": "1.0.0-agent.1",
+  "domain": "能源行业 PC 桌面 B2B 产品（电站 / 充电站运营、设备与告警管理、单站管理）",
+  "summary": "能源行业设计规范 1.0：PC 桌面 B2B，仅浅色；强调色蓝 rgba(10, 89, 247, 1)（--dpdesign-color-accent）；浅灰页面底 + 白色圆角面板；壳层固定为顶部导航 48 + 侧边导航（收起 64 / 展开 240）；数据面板一律用表格区包裹表格。",
+  "skillDescription": "用数字能源设计系统（能源行业设计规范 1.0）生成或修改 PC 桌面 B2B 界面的 HTML 原型（电站/充电站总览、设备与告警列表、单站管理）。用户要做页面、列表、总览、详情，或改原型样式时使用；问数字能源的颜色、字号、组件用法时只查资料不生成。闲聊或与界面无关的请求不要使用。",
+  "intro": "数字能源设计系统 = 能源行业设计规范 1.0：面向能源行业 PC 桌面 B2B 产品，仅浅色、中文；强调色蓝 `--dpdesign-color-accent`（rgba(10, 89, 247, 1)）；浅灰页面底 `--dpdesign-bg-page-secondary` + 白色面板；壳层固定为顶部导航 48 + 侧边导航（收起 64 / 展开 240）。",
+  "askExamples": "强调色是多少、表格表头用哪个底色、什么时候用表格区",
+  "makeExamples": "做一个电站总览页、做一个告警列表、把查询按钮换成次要按钮",
+  "specialExamples": "要 React/TSX 单文件页面、贴 Pixso 链接转组件、更新 token 表",
+  "themeNote": "仅浅色",
+  "tokensKeepSourceHeader": true,
+  "tokenUsage": {
+    "dpdesign-radius-seed": "圆角基准（=8px）",
+    "dpdesign-radius-none": "直角",
+    "dpdesign-radius-xxs": "极小元素",
+    "dpdesign-radius-xs": "小控件（标签、小按钮）",
+    "dpdesign-radius-s": "中小控件",
+    "dpdesign-radius-m": "输入框、按钮、下拉框等常规控件",
+    "dpdesign-radius-l": "卡片、面板",
+    "dpdesign-radius-xl": "大容器",
+    "dpdesign-radius-circle": "完全圆角：头像、开关、胶囊",
+    "dpdesign-shadow-xs": "向左投影：右侧固定列、侧边浮层",
+    "dpdesign-shadow-s": "下拉面板、浮层菜单",
+    "dpdesign-shadow-m": "对话框、抽屉等更高层级",
+    "dpdesign-border-s": "常规描边宽度",
+    "dpdesign-border-m": "加粗描边宽度（选中、强调）",
+    "dpdesign-opacity-disable": "禁用态不透明度",
+    "dpdesign-size-mini": "小号控件高度",
+    "dpdesign-size-regular": "中号控件高度",
+    "dpdesign-size-large": "大号控件高度",
+    "dp-text-number-1": "指标数字、统计数值",
+    "dp-text-number-2": "指标数字、统计数值",
+    "dp-text-number-3": "指标数字、统计数值",
+    "dp-text-medium-1": "标题、强调文字（中粗）",
+    "dp-text-medium-2": "标题、强调文字（中粗）",
+    "dp-text-medium-3": "标题、强调文字（中粗）",
+    "dp-text-medium-4": "标题、强调文字（中粗）",
+    "dp-text-medium-5": "标题、强调文字（中粗）",
+    "dp-text-medium-6": "标题、强调文字（中粗）",
+    "dp-text-medium-7": "标题、强调文字（中粗）",
+    "dp-text-regular-1": "正文、说明、表格文字",
+    "dp-text-regular-2": "正文、说明、表格文字",
+    "dp-text-regular-3": "正文、说明、表格文字",
+    "dp-text-regular-4": "正文、说明、表格文字",
+    "dp-text-regular-5": "正文、说明、表格文字",
+    "dp-text-regular-6": "正文、说明、表格文字",
+    "dp-text-regular-7": "正文、说明、表格文字"
+  },
+  "tokenUsageDefault": {
+    "通用尺寸": "间距、内边距、尺寸档位"
+  },
+  "tokenNotesTop": [
+    "",
+    "源规范没有单独的「间距」章节：间距、内边距统一用「通用尺寸」`--dpdesign-size-*`（4px 一档）。",
+    ""
+  ],
+  "snippetPageCss": "body{padding:24px}section{margin:0 0 24px}h3{margin:0 0 8px;font-size:var(--dpdesign-text-regular-7-font-size);color:var(--dpdesign-color-secondary);font-weight:var(--dpdesign-text-regular-7-font-weight)}",
+  "blockGroups": [
+    "区块"
+  ],
+  "snippetH1Style": "font-size:var(--dpdesign-text-medium-3-font-size);line-height:var(--dpdesign-text-medium-3-line-height)",
+  "patternTemplates": [
+    {
+      "slug": "overview-page",
+      "from": "页面模式/OverviewPage",
+      "title": "总览页骨架",
+      "keepRows": 3,
+      "contentSlot": "app-shell-content",
+      "placeholderBg": "--dpdesign-bg-gray-regular",
+      "notes": {
+        "header": "顶部导航：产品名、站点切换、搜索、工具按钮、头像。图标来自源组件包，原样保留",
+        "nav": "侧边导航：只改菜单文字和选中项（aria-current / 选中类保持源写法）"
+      }
+    },
+    {
+      "slug": "list-page",
+      "from": "页面模式/ListPage",
+      "title": "列表管理页骨架",
+      "keepRows": 3,
+      "contentSlot": "app-shell-content",
+      "placeholderBg": "--dpdesign-bg-gray-regular",
+      "notes": {
+        "header": "顶部导航：产品名、站点切换、搜索、工具按钮、头像。图标来自源组件包，原样保留",
+        "nav": "侧边导航：只改菜单文字和选中项（aria-current / 选中类保持源写法）"
+      },
+      "replace": [
+        [
+          "var(--dpdesign-accent1-regular)",
+          "var(--dpdesign-bg-accent1-regular)",
+          "源样例引用了未定义的 --dpdesign-accent1-regular（源 station-basic-data.ts:86），换成同色 Token *（推断）*"
+        ]
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "standalone-react-page",
+      "by": "source-skill",
+      "skill": "energy-design",
+      "level": "L3",
+      "when": "用户明确要用能源真实组件库生成 React/TSX 单文件页面（.shadcn.html），或点名 energy-design",
+      "source": "energy-design-system/energy-design/SKILL.md（name: energy-design）",
+      "requires": "把源包的 energy-design/ 目录安装到 ~/.config/octo/skill/energy-design/；自包含，不需要源仓库",
+      "note": "源 Skill 自己的流程：锁定目标 → Route → Layout → Resources → 合并模板生成 {page-name}.shadcn.html → validate-source-fast.mjs 校验；写到 Artifact Folder 并返回 text/link"
+    },
+    {
+      "id": "component-and-token-maintenance",
+      "by": "source-skill",
+      "skill": "energy-skill-dispatcher",
+      "level": "L3",
+      "when": "在能源组件库源仓库里转换 Pixso 组件、组装页面/区块源码、治理 token、校验与发布组件包",
+      "source": "energy-design-system/skills/SKILL.md（name: energy-skill-dispatcher；子流程 convert-component / assemble-page / govern-tokens / verify-package）",
+      "requires": "能源组件库源仓库作为工作目录；convert-component 需要 Pixso MCP；安装到 ~/.config/octo/skill/energy-skill-dispatcher/",
+      "note": "产物是源仓库里的 React 组件、spec、测试和登记文件，不是 HTML 原型"
+    }
+  ],
+  "source": {
+    "spec": "energy-design-system（能源行业设计规范 1.0，React 组件库 + Storybook）",
+    "converter": "规范转化 Skill v5（阶段 8 导出 Agent 版）",
+    "human": "../能源-预览站/index.html"
+  },
+  "octoNote": "包目录名 digital-power-design-system 与源 Skill（energy-design、energy-skill-dispatcher）不重名",
+  "extraRules": [
+    "壳层只用骨架里的一个应用外壳，不要自己拼顶部导航和侧边导航；数据表格一律放在表格区（`data-slot=\"table-section\"`）里，不要裸放表格。",
+    "设计需要但没有的图标按钮，用 `<span data-slot=\"page-pending\">` 占位（骨架里有例子）。",
+    "不要补设计没有定义的变体组合（各组件 README 的「设计缺口」列出了哪些没有定义）。"
+  ],
+  "dataRules": [
+    "数字用 `zh-CN` 千分位，日期统一 `YYYY-MM-DD`。"
+  ]
+}

@@ -1,0 +1,4 @@
+.dp-root{margin:0;min-width:0;font-family:var(--dpdesign-text-regular-6-font-family);font-size:var(--dpdesign-text-regular-6-font-size);line-height:var(--dpdesign-text-regular-6-line-height);color:var(--dpdesign-color-primary);background:var(--dpdesign-bg-page-secondary)}
+.dp-root button{cursor:pointer}
+.dp-root button:disabled{cursor:not-allowed}
+.dp-root [hidden]{display:none !important}

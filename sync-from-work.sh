@@ -3,7 +3,7 @@
 set -e
 SRC="${SRC:-/Users/oo/Downloads/设计系统AI化/01_内网迁移包（主线）/work}"
 DST="$(cd "$(dirname "$0")" && pwd)"
-for d in admin-console ds-server docker-deploy; do
+for d in admin-console ds-server docker-deploy converter-skill-v8; do
   rsync -a --delete \
     --exclude node_modules --exclude .git --exclude .DS_Store \
     --exclude 'dist' --exclude 'dist-*' --exclude out \

@@ -1,0 +1,158 @@
+{
+ "name": "Input",
+ "title": "输入框",
+ "group": "录入类",
+ "source": "组件规范/录入类/输入框.md",
+ "src": [
+  "c424",
+  "c425"
+ ],
+ "summary": "录入文字、数字、符号或指定格式的文本数据。",
+ "summarySrc": [
+  "c426"
+ ],
+ "parts": [
+  {
+   "text": "输入容器、输入文字／占位提示；可选标签、必填标记、前后置内容、清除按钮、计数和校验说明。",
+   "src": [
+    "c427"
+   ]
+  }
+ ],
+ "variants": [
+  {
+   "text": "基础、填充、下划线、组合输入框、多行文本框。",
+   "src": [
+    "c428"
+   ]
+  }
+ ],
+ "states": [
+  {
+   "text": "默认、悬停、激活、输入中、已输入、禁用、错误；只读场景遵循表单规则。",
+   "src": [
+    "c435"
+   ]
+  }
+ ],
+ "visual": [
+  {
+   "text": "左右内容间距 12px（含边框）；圆角 `radius-size-normal`。",
+   "src": [
+    "c436"
+   ],
+   "tokens": [
+    "radius-size-normal"
+   ]
+  },
+  {
+   "text": "普通输入框不使用浮层投影。",
+   "src": [
+    "c437"
+   ]
+  }
+ ],
+ "rules": {
+  "use": [
+   {
+    "text": "单行内容用单行输入框；段落内容用多行文本框，多行默认显示 4 行，可调整宽高，超出后滚动。",
+    "src": [
+     "c429"
+    ]
+   },
+   {
+    "text": "必填标记置于标签前；标签说明字段含义，占位文字说明预期输入或格式。",
+    "src": [
+     "c430"
+    ]
+   },
+   {
+    "text": "输入后可显示清除图标，一次清空当前输入。",
+    "src": [
+     "c431"
+    ]
+   },
+   {
+    "text": "格式、长度和字符不符合要求时及时反馈；错误说明允许换行。空间受限而截断时，悬停可查看完整信息。",
+    "src": [
+     "c432"
+    ]
+   },
+   {
+    "text": "字数实时计数；超过最大字数后仍可继续输入，以 `color-error` 计数提示超限。",
+    "src": [
+     "c433"
+    ],
+    "tokens": [
+     "color-error"
+    ]
+   },
+   {
+    "text": "组合输入框只组合紧密关联的条件、分段输入或操作，例如区号与号码、验证码与发送按钮。",
+    "src": [
+     "c434"
+    ]
+   }
+  ],
+  "dont": [
+   {
+    "text": "不要用占位文字替代字段标签。",
+    "src": [
+     "c438"
+    ]
+   },
+   {
+    "text": "不要在超出字数时直接截断用户输入；使用超限提示。",
+    "src": [
+     "c439"
+    ]
+   },
+   {
+    "text": "不要只显示“错误”而不说明修正要求。",
+    "src": [
+     "c440"
+    ]
+   },
+   {
+    "text": "不要将无关输入项强行合并为一个控件。",
+    "src": [
+     "c441"
+    ]
+   }
+  ]
+ },
+ "tokens": {
+  "used": [
+   "radius-size-normal"
+  ]
+ },
+ "preview": {
+  "file": "输入框-Input.html",
+  "method": "model-rebuild",
+  "note": "模型按本组件文档的结构、类型和视觉参数重建；只引用源 Token，文档未给参数的部位用通用 Token。",
+  "tokens": [
+   "border-width-medium",
+   "border-width-normal",
+   "color-border",
+   "color-border-disabled",
+   "color-border-focus",
+   "color-border-hover",
+   "color-brand-disabled",
+   "color-brand-hover",
+   "color-error",
+   "color-fill",
+   "color-fill-disabled-subtle",
+   "color-fill-subtle",
+   "color-hover",
+   "color-icon-secondary",
+   "color-text-disabled",
+   "color-text-inverse",
+   "color-text-placeholder",
+   "color-text-secondary",
+   "font-line-height-small",
+   "font-size-small",
+   "radius-size-normal",
+   "space-size-8"
+  ]
+ }
+}

@@ -1,0 +1,67 @@
+{
+  "id": "gts",
+  "name": "GTS 设计系统",
+  "shortName": "GTS",
+  "short": "gts",
+  "dirName": "gts-design-system",
+  "cssFile": "gts.css",
+  "siteName": "GTS",
+  "styleMode": "auto",
+  "version": "2.3.0-agent.2",
+  "domain": "GTS PC 端软件（Console、作业、数据页面、Portal）",
+  "summary": "GTS PC 端界面：中性色为主体，系统高亮蓝 #0067D1 表达交互、选中和焦点；默认浅色；4px 间距基数；1440px 参考画布。",
+  "skillDescription": "用 GTS 设计系统生成或修改 PC 端软件界面的 HTML 原型（Console、作业、数据页面、Portal）。用户要做页面、弹窗、表单、列表、详情、仪表盘，或改原型样式时使用；问 GTS 的颜色、字号、组件用法时只查资料不生成。闲聊或与界面无关的请求不要使用。",
+  "intro": "GTS 是 PC 端企业软件的设计语言：中性色为主体，系统高亮蓝 `color-brand`（#0067D1）表达主要交互、选中和焦点；默认浅色；4px 间距基数；1440px 参考画布。",
+  "askExamples": "主色是多少、斑马纹用哪个 token、什么时候用抽屉",
+  "makeExamples": "做一个告警列表页、设计一个详情页、把按钮换成红色",
+  "specialExamples": "贴 Pixso 链接要求还原、写 PRD",
+  "themeNote": "浅色主题",
+  "tokenUsage": {
+    "space-size-4": "图标与文字、紧凑元素之间",
+    "space-size-8": "标签与控件、相关元素之间",
+    "space-size-12": "紧凑模式内容边距",
+    "space-size-20": "卡片/弹窗内边距；栅格内容左右边距",
+    "space-size-24": "模块之间、横向选项之间",
+    "space-size-32": "大区块之间",
+    "font-size-big": "页面大标题 / 指标数字",
+    "font-size-big1": "大号指标数字",
+    "font-size-big2": "展示型数字",
+    "font-size-big3": "展示型数字（更大）"
+  },
+  "tokenUsageDefault": {
+    "spacing": "通用间距档位"
+  },
+  "sceneGroups": [
+    "常用场景"
+  ],
+  "tokenHeading": "family-label",
+  "paletteHeader": "色阶（05 → 最深）",
+  "snippetH1Style": "font-size:var(--font-size-medium);line-height:var(--font-line-height-medium)",
+  "paletteNote": "基础色板不直接用于界面控件，界面优先用下方语义 Token；仅图表、分类标记、插画等没有语义 Token 时取用。*（推断）*",
+  "fontFamilyVars": [
+    "font-family-zh",
+    "font-family-en",
+    "font-family-numeric"
+  ],
+  "tokenNotesBottom": [
+    "注意：图表配色有 default 和 accessible 两套同名 `color-chart-*`，tokens.css 里是 default 一套；需要无障碍配色时在页面里覆盖这几个变量。"
+  ],
+  "snippetPageCss": "body{margin:0;padding:24px}section{margin:0 0 24px}h3{margin:0 0 8px;font-size:var(--font-size-small);color:var(--color-text-secondary);font-weight:var(--font-weight-normal)}",
+  "workflows": [
+    {
+      "id": "(示例) pixso-to-component",
+      "by": "source-skill",
+      "skill": "<源 Skill 名称>",
+      "level": "L3",
+      "when": "带 pixso.cn 链接且有 item-id，要求还原组件",
+      "note": "GTS 没有源 Skill，此条仅示意格式，插件渲染规则时会跳过"
+    }
+  ],
+  "source": {
+    "spec": "gts设计规范（Markdown）",
+    "converter": "规范转化 Skill v5（阶段 8 导出 Agent 版）",
+    "human": "../GTS-预览站/index.html"
+  },
+  "extraRules": [],
+  "dataRules": []
+}

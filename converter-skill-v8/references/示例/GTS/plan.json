@@ -1,0 +1,346 @@
+{
+ "name": "GTS 设计系统",
+ "note": "阶段1由模型阅读盘点结果后填写。GTS 只有 Markdown，没有 CSS：Token 名和值都取自 样式Token/设计系统.md 的表格（浅色列）。",
+ "tokenSource": "md",
+ "tokenMd": "样式Token/设计系统.md",
+ "logoColor": "#0067D1",
+ "typeSample": "GTS 设计语言 Aa 123",
+ "color": {
+  "palette": {
+   "heading": "1.3 公司数字色板",
+   "nameCol": "基础 Token",
+   "valueCol": "色值",
+   "families": [
+    [
+     "rose",
+     "玫红"
+    ],
+    [
+     "red",
+     "红"
+    ],
+    [
+     "orange",
+     "橙"
+    ],
+    [
+     "yellow",
+     "黄"
+    ],
+    [
+     "green",
+     "绿"
+    ],
+    [
+     "mint",
+     "薄荷"
+    ],
+    [
+     "cyan",
+     "青"
+    ],
+    [
+     "blue",
+     "蓝"
+    ],
+    [
+     "indigo",
+     "靛"
+    ],
+    [
+     "purple",
+     "紫"
+    ],
+    [
+     "pink",
+     "粉"
+    ],
+    [
+     "brand",
+     "品牌"
+    ],
+    [
+     "gray",
+     "灰"
+    ]
+   ]
+  },
+  "semantic": [
+   {
+    "heading": "高亮色",
+    "valueCol": "Light",
+    "darkCol": "Dark",
+    "descCol": "用途"
+   },
+   {
+    "heading": "文本与链接",
+    "valueCol": "Light",
+    "darkCol": "Dark",
+    "descCol": "用途"
+   },
+   {
+    "heading": "图标色",
+    "valueCol": "Light",
+    "darkCol": "Dark",
+    "descCol": "用途"
+   },
+   {
+    "heading": "边框色",
+    "valueCol": "Light",
+    "darkCol": "Dark",
+    "descCol": "用途"
+   },
+   {
+    "heading": "背景色",
+    "valueCol": "Light",
+    "darkCol": "Dark",
+    "descCol": "用途"
+   },
+   {
+    "heading": "填充与表格",
+    "valueCol": "Light",
+    "darkCol": "Dark",
+    "descCol": "用途"
+   },
+   {
+    "heading": "功能色",
+    "valueCol": "Light",
+    "darkCol": "Dark",
+    "descCol": "用途",
+    "subtree": true
+   },
+   {
+    "heading": "业务告警状态色",
+    "valueCol": "Light",
+    "darkCol": "Dark",
+    "descCol": "用途"
+   },
+   {
+    "heading": "1.4 公司辅助色",
+    "label": "公司辅助色",
+    "valueCol": "色值",
+    "descCol": "类别／色名"
+   },
+   {
+    "heading": "default 与 accessible 方案",
+    "table": 0,
+    "label": "图表配色 default",
+    "valueCol": "Light",
+    "darkCol": "Dark",
+    "descCol": "用途"
+   },
+   {
+    "heading": "default 与 accessible 方案",
+    "table": 1,
+    "label": "图表配色 accessible",
+    "valueCol": "Light",
+    "darkCol": "Dark",
+    "descCol": "用途",
+    "variantOf": "图表配色 default"
+   },
+   {
+    "heading": "1.6 StarCode 代码配色",
+    "label": "StarCode 代码配色",
+    "valueCol": "浅色代码区",
+    "darkCol": "深色代码区",
+    "descCol": "语义／Highlight.js 类名"
+   }
+  ]
+ },
+ "spacing": [
+  {
+   "heading": "2.2 间距参数",
+   "tab": "间距参数",
+   "valueCol": "常规",
+   "unit": "px",
+   "alt": [
+    "紧凑",
+    "紧凑"
+   ]
+  },
+  {
+   "heading": "2.3 常用场景",
+   "tab": "常用场景",
+   "usage": true,
+   "nameCol": "场景",
+   "valueCol": "间距",
+   "refCol": "Token",
+   "unit": "px"
+  }
+ ],
+ "radius": [
+  {
+   "heading": "3.1 圆角参数",
+   "tab": "圆角参数",
+   "valueCol": "半径",
+   "descCol": "适用场景",
+   "unit": "px"
+  }
+ ],
+ "typography": {
+  "families": {
+   "heading": "字体参数",
+   "valueCol": "字体",
+   "descCol": "适用内容"
+  },
+  "styles": {
+   "heading": "5.2 字号与行高",
+   "tab": "字号与行高",
+   "sizeCol": "字号",
+   "lhTokenCol": "行高 Token",
+   "lhCol": "行高",
+   "descCol": "文字角色",
+   "unit": "px"
+  },
+  "weights": {
+   "heading": "5.3 字重",
+   "tab": "字重",
+   "valueCol": "字重",
+   "descCol": "用途"
+  }
+ },
+ "shadow": {
+  "heading": "6.2 阴影参数",
+  "usageHeading": "6.3 组件应用",
+  "usageCol": "适用场景",
+  "levelCol": "层级",
+  "x": "X",
+  "y": "Y",
+  "blur": "模糊",
+  "spread": "扩展",
+  "alpha": "Light alpha",
+  "darkAlpha": "Dark alpha",
+  "rgb": "0, 0, 0"
+ },
+ "other": [
+  {
+   "heading": "4.1 宽度",
+   "id": "border-width",
+   "label": "边框宽度",
+   "valueCol": "浅色主题",
+   "darkCol": "深色主题",
+   "descCol": "用途"
+  },
+  {
+   "heading": "4.2 类型",
+   "id": "border-style",
+   "label": "边框类型",
+   "valueCol": "CSS 值",
+   "descCol": "形态"
+  },
+  {
+   "heading": "7.2 材质档位与 Token",
+   "table": 1,
+   "id": "frost",
+   "label": "毛玻璃",
+   "valueCol": "参数",
+   "descCol": "用途",
+   "series": true
+  }
+ ],
+ "nonTokenTables": [
+  [
+   "快速索引",
+   0
+  ],
+  [
+   "7.2 材质档位与 Token",
+   0
+  ],
+  [
+   "7.7 实现与调用约定",
+   0
+  ]
+ ],
+ "componentDir": "组件规范",
+ "componentIndex": "组件规范/组件索引.md",
+ "componentGroups": [
+  "通用类",
+  "导航类",
+  "录入类",
+  "展示类",
+  "反馈类"
+ ],
+ "componentSections": {
+  "用途": "summary",
+  "结构": "parts",
+  "类型": "variants",
+  "规则": "use",
+  "交互状态": "states",
+  "视觉参数": "visual",
+  "不要": "dont"
+ },
+ "patternShortNames": {},
+ "sourceIssues": [
+  {
+   "what": "两个组件英文名都叫 Dropdown",
+   "why": "组件索引里「下拉菜单 Dropdown」和「级联选择器 Dropdown」同名，组件规则也写明“按完整中文名称区分”。英文名照抄；级联选择器的目录名加了中文后缀：录入类/Dropdown-级联选择器/。"
+  },
+  {
+   "what": "color-chart-1～6 有两套值",
+   "why": "§1.5 的 default 方案和 accessible 方案用同一组 Token 名、不同色值（源规范说明按 chartPalette 整组切换）。两套都收录为两个分组；tokens.css 只写 default，避免同名覆盖。"
+  },
+  {
+   "what": "更新契约说的列名和实际表格不一致",
+   "why": "00索引的设计师更新契约写 token 表是「Token | 用途 | 引用 | 解析值」四列，实际 §1.2 表格是「Token | 用途 | Light | Dark」。按实际表格提取。"
+  },
+  {
+   "what": "快速索引里写的 border-focus 不存在",
+   "why": "设计系统.md 快速索引“状态对位”一行写的是 `border-focus`，参数表里实际是 `color-border-focus`。快速索引不作为 Token 定义，未收录。"
+  },
+  {
+   "what": "毛玻璃只给了系列名",
+   "why": "§7.2 用 `--frost-blur-*`、`--frost-surface-*` 等系列名加一段参数说明，没有逐个展开的 Token 名。原样放进 other（网站不展示），不自行展开成具体变量。"
+  },
+  {
+   "what": "索引引用的深色主题文件不在包里",
+   "why": "00索引列出 dark-theme-intake.md、dark-theme-llm-prompt.md（已存档），压缩包里没有这两个文件。"
+  },
+  {
+   "what": "字号表没有配对字重",
+   "why": "§5.2 只给字号与行高成对，没有说每级用哪个字重；网站字号预览统一按 400 显示，token.json 里 fontWeight 为空。"
+  }
+ ],
+ "notDone": [
+  "深色主题：源规范有 Dark 列，已存进 token.json 的 dark 字段，网站不展示",
+  "布局与适配（页面布局、响应式等设计规范只进 Design.md 摘要）",
+  "Pattern：源规范没有页面模式"
+ ],
+ "notes": [
+  "GTS 只有 Markdown，没有 CSS：Token 名和值都由脚本从 设计系统.md 的表格读取（颜色取 Light 列，`#RRGGBB / N%` 按源规范要求转成 rgba，原写法保留在 raw）。",
+  "tokens.css 由 token.json 生成，只用于组件预览渲染。",
+  "组件 spec.json 由脚本逐节读取组件文档生成，每条带出处；英文名取自组件索引。",
+  "组件预览源规范里没有，是模型按每个组件文档的结构、类型和视觉参数重建的，只引用源 Token（spec.json 的 preview.method = model-rebuild，并列出用到的 Token）。文档没给参数的部位用通用 Token，例如面板背景用 color-bg-4。"
+ ],
+ "preview": {
+  "method": "模型按组件文档的「类型」「交互状态」逐个重建（只用源 Token）",
+  "root": "",
+  "modules": [],
+  "frameCss": ".cap{display:none!important}.pv-item{gap:0}"
+ },
+ "tokenInventory": [
+  {
+   "files": "样式Token/设计系统.md",
+   "pattern": "^\\|\\s*`([\\w-]+)`\\s*\\|"
+  }
+ ],
+ "componentInventory": {
+  "scan": [
+   {
+    "files": "组件规范/组件索引.md",
+    "pattern": "^\\|\\s*\\[\\S+\\s+([A-Za-z][A-Za-z ]*)\\]\\(<"
+   }
+  ],
+  "how": "组件规范/组件索引.md 表格里的组件链接"
+ },
+ "tokenInventoryExclude": [
+  {
+   "names": [
+    "card",
+    "control",
+    "overlay"
+   ],
+   "why": "「7.2 材质档位与 Token」表第一列是材质档位名，不是 Token（plan.nonTokenTables 同样排除了这张表）"
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+
+/* ==== 补充：让片段能直接用于可交互原型（模型补写，推断） ==== */
+/* 输入类片段里可直接放真实 <input>，获焦样式随之生效 */
+.gts-input>input,.gts-input>textarea{border:0;outline:0;background:transparent;font:inherit;color:inherit;flex:1;min-width:0;padding:0;height:100%}
+.gts-input>input::placeholder,.gts-input>textarea::placeholder{color:var(--color-text-placeholder)}
+.gts-input:not(.gts-disabled):hover{border-color:var(--color-border-hover)}
+.gts-input:focus-within{border:var(--border-width-medium) solid var(--color-border-focus);padding:0 10px}
+.gts-root .gts-input:focus-within :focus-visible{outline:0}
+.gts-root [hidden]{display:none!important}
+.gts-root a.gts-lk,.gts-root a.gts-nv{text-decoration:none}
+button.gts-pg,button.gts-tb,button.gts-nv,a.gts-nv{border:0;background:none;font:inherit;color:inherit;text-decoration:none}
+
+/* ==== 补充：页面骨架（模型按《页面布局》补写；具体高度为推断） ==== */
+/* 结构：.gts-app > .gts-topnav + .gts-body > .gts-sidenav + .gts-main */
+.gts-app{min-height:100vh;display:flex;flex-direction:column;background:var(--color-bg-1)}
+.gts-topnav{height:48px;flex:none;display:flex;align-items:center;gap:var(--space-size-40);padding:0 var(--space-size-20);background:var(--color-bg-2);box-shadow:var(--shadow-1);position:relative;z-index:2}
+.gts-topnav .gts-brand{font-size:var(--font-size-normal1);line-height:var(--font-line-height-normal1);font-weight:var(--font-weight-bold);white-space:nowrap}
+.gts-topnav .gts-tools{margin-left:auto;display:flex;align-items:center;gap:var(--space-size-16);color:var(--color-icon-secondary)}
+.gts-body{flex:1;display:flex;min-height:0}
+.gts-sidenav{width:240px;flex:none;padding:var(--space-size-8);background:var(--color-bg-2);box-shadow:var(--shadow-2-left);display:flex;flex-direction:column;gap:var(--space-size-4)}
+.gts-sidenav.gts-collapsed{width:48px}
+.gts-main{flex:1;min-width:0;padding:var(--space-size-20);display:flex;flex-direction:column;gap:var(--space-size-16)}
+.gts-page-head{display:flex;flex-direction:column;gap:var(--space-size-8)}
+.gts-page-title{margin:0;font-size:var(--font-size-medium);line-height:var(--font-line-height-medium);font-weight:var(--font-weight-bold)}
+.gts-section{background:var(--color-bg-2);border-radius:var(--radius-size-medium);padding:var(--space-size-20);display:flex;flex-direction:column;gap:var(--space-size-16)}
+.gts-section-title{margin:0;font-size:var(--font-size-normal1);line-height:var(--font-line-height-normal1);font-weight:var(--font-weight-bold)}
+.gts-grid{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:var(--space-size-16)}
+
+/* ==== 补充：表格（按 Table 组件规范的 Token 补写） ==== */
+.gts-toolbar{display:flex;align-items:center;gap:var(--space-size-16);flex-wrap:wrap}
+.gts-toolbar .gts-right{margin-left:auto;display:flex;align-items:center;gap:var(--space-size-16)}
+.gts-table-wrap{overflow-x:auto}
+.gts-table{width:100%;border-collapse:collapse;font-size:var(--font-size-normal);line-height:var(--font-line-height-normal)}
+.gts-table th{background:var(--color-table-header);font-weight:var(--font-weight-bold);text-align:left;padding:5px 12px;white-space:nowrap}
+.gts-table td{padding:5px 12px;border-bottom:var(--border-width-normal) solid var(--color-border-separator-subtle);white-space:nowrap}
+.gts-table.gts-zebra tbody tr:nth-child(even){background:var(--color-table-zebra)}
+.gts-table tbody tr:hover{background:var(--color-hover)}
+.gts-table tbody tr.gts-sel{background:var(--color-select)}
+.gts-table .gts-num{text-align:right;font-family:var(--font-family-numeric),var(--font-family-zh),sans-serif}
+.gts-table .gts-ops{display:flex;gap:var(--space-size-16)}
+.gts-table-foot{display:flex;align-items:center;justify-content:flex-end;gap:var(--space-size-16)}
+
+/* ==== 补充：表单行、描述列表、空态 ==== */
+.gts-form{display:flex;flex-direction:column;gap:var(--space-size-20)}
+.gts-field{display:flex;flex-direction:column;gap:var(--space-size-8)}
+.gts-field>label .gts-req{color:var(--color-error);margin-right:var(--space-size-4)}
+.gts-form.gts-inline .gts-field{flex-direction:row;align-items:center}
+.gts-form.gts-inline .gts-field>label{width:120px;flex:none;text-align:right;color:var(--color-text-secondary)}
+.gts-desc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-size-16) var(--space-size-24)}
+.gts-desc dt{color:var(--color-text-secondary)}
+.gts-desc dd{margin:var(--space-size-4) 0 0}
+.gts-empty{display:flex;flex-direction:column;align-items:center;gap:var(--space-size-8);padding:var(--space-size-40) 0;color:var(--color-text-secondary)}
+.gts-kpi{display:flex;flex-direction:column;gap:var(--space-size-4)}
+.gts-kpi .gts-kpi-value{font-family:var(--font-family-numeric),var(--font-family-zh),sans-serif;font-size:var(--font-size-big);line-height:var(--font-line-height-big);font-weight:var(--font-weight-bold)}

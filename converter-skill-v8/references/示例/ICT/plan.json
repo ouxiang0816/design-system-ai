@@ -1,0 +1,214 @@
+{
+ "name": "ICT领域PC端设计规范",
+ "note": "源包是一份规范 skill（ict-ui-skill 1.1.0，ICT 基础设施通用 UI 规范 3.1.1）。Token 写在 references/design_system.md 的「1. Tailwind Token 使用契约」：颜色是 JSON 代码块，其余是「- `名称`: `值`」列表；没有 CSS，也没有 Markdown 表格，现有三种配方都不适用，Token 提取用本次新写的 _trace/scripts/s2_tokens_ict.py。组件文档只有使用规则，没有尺寸、颜色和状态参数，预览按用户选择「用 Token 画示意预览」，推定的数值逐条记在 notes。",
+ "tokenSource": "md-list",
+ "tokenMd": "references/design_system.md",
+ "remBase": {
+  "file": "references/accessibility_responsive.md",
+  "quote": "默认 `1rem = 16px`"
+ },
+ "fontFamily": {
+  "name": "HarmonyOS Sans SC",
+  "token": null,
+  "stack": "\"HarmonyOS Sans SC\", sans-serif",
+  "quote": "中文主字体使用 HarmonyOS Sans SC；运行环境未加载时使用系统 fallback。",
+  "desc": "中文主字体；运行环境未加载时使用系统 fallback"
+ },
+ "typeUses": [
+  [
+   "text-lg",
+   "卡片标题必须使用 `text-lg`"
+  ],
+  [
+   "text-md",
+   "表格内容必须使用 `text-md`"
+  ]
+ ],
+ "typeUseLabels": [
+  "卡片标题",
+  "表格内容"
+ ],
+ "logoColor": "#0067D1",
+ "typeSample": "ICT 基础设施 UI Aa 123",
+ "componentDir": "references/components",
+ "componentIndex": "references/components/index.md",
+ "componentGroups": [],
+ "componentSections": {
+  "用途": "summary",
+  "结构": "parts",
+  "Props": "variants",
+  "类型": "variants",
+  "状态": "states",
+  "交互": "states",
+  "尺寸": "visual",
+  "常见用法": "use",
+  "规则": "use",
+  "布局": "use",
+  "文案": "use",
+  "Do": "use",
+  "内容": "use",
+  "容器": "use",
+  "列宽": "use",
+  "操作": "use",
+  "校验": "use",
+  "使用": "use",
+  "Don't": "dont"
+ },
+ "patternShortNames": {},
+ "sourceIssues": [
+  {
+   "what": "`rounded-full` 被引用但没有定义",
+   "why": "design_system.md 的圆角使用规则写「Switch、进度条、胶囊型标签等需要完全圆角时使用 `rounded-full`」，但 Radius 列表里只有 rounded-sm / md / lg / xl / badge / action / container / overlay，没有 rounded-full。Token 不补；开关、徽标的示意预览按 foundations.md「`999px`：胶囊、开关、进度条和完全圆角元素」写 999px。"
+  },
+  {
+   "what": "圆角等级里的 0px、999px 没有对应 Token",
+   "why": "foundations.md 列了 0 / 2 / 4 / 6 / 8 / 999px 六级圆角，Radius Token 只覆盖 2 / 4 / 6 / 8px。按 Token 列表原样收录，不补。"
+  },
+  {
+   "what": "复选框圆角前后矛盾",
+   "why": "foundations.md 圆角等级写「`4px`：默认操作、输入框、复选框、小组件、标签」，同一章的使用原则又写「复选框、小输入框使用小圆角」（小圆角是 2px）。示意预览用了 rounded-sm（2px），需要规范方确认。"
+  },
+  {
+   "what": "按钮尺寸名称对不上",
+   "why": "button.md 的尺寸是 `lg | md | sm`，accessibility_responsive.md 的密度表写的是「小按钮高度 2rem」「大按钮高度 2.25rem」，没说和 lg / md / sm 怎么对应；sm 的高度也没给。"
+  },
+  {
+   "what": "字重只有名称没有数值",
+   "why": "源规范只说正文用 Regular、标题和关键指标用 Medium，没有 font-weight Token 或数值，所以字体栏目的字重为空（显示 400）；示意预览里 Medium 按 500 画。"
+  },
+  {
+   "what": "阴影层级和阴影 Token 没有对应关系",
+   "why": "foundations.md 给了 Level 0–4 的用途，design_system.md 给了 shadow-sm / md / lg / xl 四个值，但没写哪一级用哪个 Token（只有 Level 1 写了 shadow-sm 或 shadow-card）。阴影栏目不标层级。"
+  },
+  {
+   "what": "深色模式只有原则没有取值",
+   "why": "foundations.md 写了深色背景上使用 inverse Token 等原则，但颜色 JSON 只有一套值，没有深色值。"
+  }
+ ],
+ "notDone": [
+  "响应式、断点与 REM 密度、无障碍、国际化（accessibility_responsive.md）：v3 不做布局与适配；其中输入框、按钮、导航的高度用在了示意预览里。",
+  "品牌气质、插画、3D、AI 与科技感表达（brand_guide.md）：没有 Token，只在概览里概括了设计原则。",
+  "图表（Charts）没有画预览：图表由图表组件按数据生成，源规范没有图表的外观定义（颜色、坐标轴、图例）。图表在网站上不显示，说明见 data/components/Charts/spec.json。",
+  "Pattern：源规范没有页面模式。"
+ ],
+ "notes": [
+  "源包是一份规范 skill，Token 写在 design_system.md 的 JSON 代码块和列表里，现有三种配方都不适用。本次在 `_trace/scripts/` 新写了 s2_tokens_ict.py（Token）、s3_components_ict.py（组件说明）、s6_check_ict.py（校验）、s8_report_ict.py（报告）、ict_recipes.py（示意预览），skill 本身的脚本没有改。",
+  "间距的 rem 值按源文档「默认 `1rem = 16px`」换算成 px 显示，原写法保留在 raw；字号的「12px / 1.6」里 1.6 是行高倍数，行高按 字号 × 倍数 换算成 px，原写法保留在 raw。",
+  "颜色 JSON 在源文档里是一整块，没有分组，网站上作为「颜色 Colors」一个分组显示；Border Color、Outline 是源文档单独的小节，各自一组。Outline 里的 outline-focus（1px）、outline-offset-gap（2px）是尺寸，放进 other（网站不展示）。",
+  "字体家族源文档没有 Token 名，只写了「中文主字体使用 HarmonyOS Sans SC」，所以 token 为空。",
+  "组件文档的小标题不统一（用途、类型、规则、常见用法、布局、文案、Do、Don't 等），已按 componentSections 归到网站的「是什么 / 类型 / 使用规则 / 不要」等栏位，原文逐条保留并带出处。",
+  "**以下组件预览是示意图**：组件文档没有尺寸、颜色和状态参数，按用户选择用源 Token 画。颜色、圆角、阴影、间距、字号只引用源 Token；下列数值或配色是推定的，不是源规范给的：",
+  "推定 · 按钮：lg 用「大按钮高度」2.25rem（36px），md 用「小按钮高度」2rem（32px），源规范没写这两个名字和 lg / md 的对应关系，是推定的；sm 源规范没给高度，推定 24px。按钮左右内边距用 gutter（16px）、图标与文字间距用 inline（8px）也是推定。",
+  "推定 · 按钮配色：filled + primary 用 primary / on-primary，danger 用 error / on-error，default 用 surface-variant / on-surface；outlined 用对应颜色的描边和文字；text、link 只有文字色。禁用态整体降低不透明度、加载态加转圈图标。这些都是按 Token 语义推定的，源规范没给按钮的状态配色。",
+  "推定 · 输入框：高度 2rem（32px）、外壳 border-base、圆角 4px 来自源规范；悬停边框加深为 on-surface-variant、禁用底色 surface、只读用 border-divider 边框，是推定的；聚焦用 border-selected、错误用 border-error 有源规范依据（「品牌焦点样式」「错误边框」），成功 / 警告边框用 success / warning 是推定。",
+  "推定 · 开关：圆角用 foundations.md 的 999px，尺寸 28×16、开为 primary、关为 surface-dim 是推定的。复选框、单选框 16px 大小和选中配色是推定的。",
+  "推定 · 页签、分页、侧边导航、顶部导航的选中样式（primary 文字、primary-container 底色、2px 指示条）是推定的；侧边导航宽度 15.5rem / 3rem、顶部导航高度 3rem 来自源规范。",
+  "推定 · 标签高 24px、分类标签用 accent-1 一组颜色、可选标签的选中样式是推定的；状态标签用语义 container / on-container 有源规范依据。",
+  "推定 · 公告提示（Alert）用语义 container 底色和 on-container 文字有源规范依据；圆角 4px、内边距 stack（12px）是推定的。",
+  "推定 · 抽屉、对话框的遮罩颜色（inverse-surface 半透明）、抽屉阴影 shadow-lg 是推定的；对话框用 shadow-modal、圆角 rounded-overlay、按钮靠右来自源规范。",
+  "推定 · 表格表头底色 surface-variant、行高 40px 是推定的；表格放在 surface-container-highest 容器里、内容 text-md、分割线 border-divider、行内操作用 link 按钮来自源规范。",
+  "推定 · 徽标的红底白字（error / on-error）、圆点 8px 是推定的；99+ 写法来自源规范。时间轴节点的颜色（已完成 success、进行中 primary、未开始 on-surface-variant）是推定的。"
+ ],
+ "guesses": [
+  "按钮：lg 用「大按钮高度」2.25rem（36px），md 用「小按钮高度」2rem（32px），源规范没写这两个名字和 lg / md 的对应关系，是推定的；sm 源规范没给高度，推定 24px。按钮左右内边距用 gutter（16px）、图标与文字间距用 inline（8px）也是推定。",
+  "按钮配色：filled + primary 用 primary / on-primary，danger 用 error / on-error，default 用 surface-variant / on-surface；outlined 用对应颜色的描边和文字；text、link 只有文字色。禁用态整体降低不透明度、加载态加转圈图标。这些都是按 Token 语义推定的，源规范没给按钮的状态配色。",
+  "输入框：高度 2rem（32px）、外壳 border-base、圆角 4px 来自源规范；悬停边框加深为 on-surface-variant、禁用底色 surface、只读用 border-divider 边框，是推定的；聚焦用 border-selected、错误用 border-error 有源规范依据（「品牌焦点样式」「错误边框」），成功 / 警告边框用 success / warning 是推定。",
+  "开关：圆角用 foundations.md 的 999px，尺寸 28×16、开为 primary、关为 surface-dim 是推定的。复选框、单选框 16px 大小和选中配色是推定的。",
+  "页签、分页、侧边导航、顶部导航的选中样式（primary 文字、primary-container 底色、2px 指示条）是推定的；侧边导航宽度 15.5rem / 3rem、顶部导航高度 3rem 来自源规范。",
+  "标签高 24px、分类标签用 accent-1 一组颜色、可选标签的选中样式是推定的；状态标签用语义 container / on-container 有源规范依据。",
+  "公告提示（Alert）用语义 container 底色和 on-container 文字有源规范依据；圆角 4px、内边距 stack（12px）是推定的。",
+  "抽屉、对话框的遮罩颜色（inverse-surface 半透明）、抽屉阴影 shadow-lg 是推定的；对话框用 shadow-modal、圆角 rounded-overlay、按钮靠右来自源规范。",
+  "表格表头底色 surface-variant、行高 40px 是推定的；表格放在 surface-container-highest 容器里、内容 text-md、分割线 border-divider、行内操作用 link 按钮来自源规范。",
+  "徽标的红底白字（error / on-error）、圆点 8px 是推定的；99+ 写法来自源规范。时间轴节点的颜色（已完成 success、进行中 primary、未开始 on-surface-variant）是推定的。"
+ ],
+ "preview": {
+  "method": "示意预览：组件文档没有外观参数，按用户选择用源 Token 画示意图（推定的数值见报告「说明」）",
+  "root": "",
+  "modules": [],
+  "frameCss": ".cap{display:none!important}.pv-item{gap:0}"
+ },
+ "tokenLists": {
+  "color": [
+   {
+    "heading": "Colors",
+    "id": "colors",
+    "label": "颜色 Colors"
+   },
+   {
+    "heading": "Border Color",
+    "id": "border-color",
+    "label": "边框色 Border Color"
+   },
+   {
+    "heading": "Outline",
+    "id": "outline",
+    "label": "描边 Outline",
+    "nonColorTo": {
+     "id": "outline-width",
+     "label": "描边宽度 Outline"
+    }
+   }
+  ],
+  "spacing": [
+   {
+    "heading": "Spacing",
+    "id": "spacing",
+    "label": "间距 Spacing"
+   }
+  ],
+  "radius": [
+   {
+    "heading": "Radius",
+    "id": "radius",
+    "label": "圆角 Radius"
+   }
+  ],
+  "shadow": [
+   {
+    "heading": "Shadow",
+    "id": "shadow",
+    "label": "阴影 Shadow"
+   }
+  ],
+  "typography": [
+   {
+    "heading": "Font Size",
+    "id": "styles",
+    "label": "字号 Font Size"
+   }
+  ]
+ },
+ "tokenRange": [
+  "## 1.",
+  "## 2."
+ ],
+ "missingFields": {
+  "summary": "用途",
+  "variants": "类型",
+  "states": "状态",
+  "visual": "尺寸"
+ },
+ "previewNote": "示意预览：组件文档没有尺寸、颜色和状态参数，按用户选择用源 Token 画示意图；源规范没给的数值（如按钮高度以外的内边距）是推定的，逐条记在转化报告「说明」里。",
+ "tokenInventory": [
+  {
+   "files": "references/design_system.md",
+   "from": "## 1.",
+   "to": "## 2.",
+   "pattern": "^\\s*\"([\\w-]+)\"\\s*:\\s*\""
+  },
+  {
+   "files": "references/design_system.md",
+   "from": "## 1.",
+   "to": "## 2.",
+   "pattern": "^-\\s+`([\\w-]+)`\\s*:\\s"
+  }
+ ],
+ "componentInventory": {
+  "scan": [
+   {
+    "files": "references/components/index.md",
+    "pattern": "\\[([A-Za-z][A-Za-z ]*?)\\s+[^\\x00-\\x7f]\\S*\\]\\(\\./"
+   }
+  ]
+ }
+}

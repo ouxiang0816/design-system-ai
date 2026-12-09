@@ -1,0 +1,244 @@
+{
+ "name": "能源行业设计规范",
+ "note": "阶段1由模型阅读盘点结果后填写。能源规范是 React 组件库：Token 值在 src/styles/tokens.css（按章节注释分节），中文名称在 tokens.manifest.ts；组件规格在 src/components-specs/*/spec.md 与 components.json；预览取自源包自带的 storybook-static。v3 现有两种配方都不适用，本次脚本为能源专用，放在 _trace/scripts/。",
+ "tokenSource": "css+manifest",
+ "tokenCss": "energy-design-system/src/styles/tokens.css",
+ "tokenManifest": "energy-design-system/src/styles/tokens.manifest.ts",
+ "tokenSections": {
+  "color": [
+   [
+    "背景色",
+    "bg"
+   ],
+   [
+    "控件色",
+    "control"
+   ],
+   [
+    "内容色",
+    "content"
+   ]
+  ],
+  "spacing": [],
+  "radius": [
+   [
+    "圆角",
+    "radius"
+   ]
+  ],
+  "shadow": [
+   [
+    "阴影",
+    "shadow"
+   ]
+  ],
+  "typography": "字体",
+  "other": [
+   [
+    "描边",
+    "border"
+   ],
+   [
+    "通用尺寸",
+    "size"
+   ],
+   [
+    "不透明度",
+    "opacity"
+   ]
+  ]
+ },
+ "logoColor": "#0A59F7",
+ "typeSample": "能源行业设计规范 Aa 123",
+ "componentRegistry": "energy-design-system/src/components-specs/components.json",
+ "blockRegistry": "energy-design-system/src/blocks-specs/blocks.json",
+ "pageRegistry": "energy-design-system/src/pages-specs/pages.json",
+ "patternRegistry": "energy-design-system/src/patterns-specs/patterns.json",
+ "storybook": "energy-design-system/storybook-static",
+ "componentGroups": [
+  "基础",
+  "导航",
+  "通用",
+  "容器",
+  "录入"
+ ],
+ "patternGroups": [
+  "页面模式",
+  "区块",
+  "页面"
+ ],
+ "previewStories": {
+  "avatar": [
+   "基础-头像--sizes",
+   "基础-头像--both-states"
+  ],
+  "breadcrumb": [
+   "导航-面包屑--variant-matrix"
+  ],
+  "button": [
+   "通用-按钮--variant-matrix"
+  ],
+  "card": [
+   "容器-卡片--variant-matrix"
+  ],
+  "checkbox": [
+   "基础-复选框--contents",
+   "基础-复选框--disabled"
+  ],
+  "descriptions": [
+   "通用-描述列表--variant-matrix"
+  ],
+  "divider": [
+   "基础-分隔线--types",
+   "基础-分隔线--sizes"
+  ],
+  "dropdown": [
+   "导航-下拉菜单--variants",
+   "导航-下拉菜单--states"
+  ],
+  "form": [
+   "录入-表单--variant-matrix"
+  ],
+  "input": [
+   "录入-输入框--sizes",
+   "录入-输入框--states"
+  ],
+  "link": [
+   "基础-文字链接--variants",
+   "基础-文字链接--disabled"
+  ],
+  "menu": [
+   "导航-侧边导航--library-sample"
+  ],
+  "navbar": [
+   "导航-顶部导航--brands"
+  ],
+  "page-title": [
+   "导航-页面标题--variant-matrix"
+  ],
+  "pagination": [
+   "导航-分页器--variant-matrix"
+  ],
+  "radio": [
+   "基础-单选框--variant-matrix"
+  ],
+  "search": [
+   "基础-搜索框--states"
+  ],
+  "select": [
+   "录入-选择器--variant-matrix"
+  ],
+  "switch": [
+   "基础-开关--both-sizes",
+   "基础-开关--disabled"
+  ],
+  "table": [
+   "基础-table--basic"
+  ],
+  "tabs": [
+   "导航-页签--types"
+  ],
+  "tag": [
+   "基础-tag--defined-variant-matrix"
+  ],
+  "app-shell": [
+   "区块-应用外壳--default"
+  ],
+  "page-header": [
+   "区块-页面头部--full"
+  ],
+  "stat-card-row": [
+   "区块-指标卡行--three-cards"
+  ],
+  "table-section": [
+   "区块-表格区--default"
+  ],
+  "station-basic": [
+   "页面-单站基本信息--default"
+  ],
+  "station-overview": [
+   "页面-电站概览--default"
+  ]
+ },
+ "nonComponentStories": [
+  "基础/Token 对照表"
+ ],
+ "patternShortNames": {},
+ "sourceIssues": [
+  {
+   "what": "没有单独的「间距」章节",
+   "why": "官方 token 表的 9 个章节里没有间距；间距类数值（4px、8px、16px…）在「通用尺寸」（29 条）里。按源章节，「通用尺寸」放入 other（网站不展示），间距栏目为空并注明。是否把「通用尺寸」作为间距展示，待用户决定。"
+  },
+  {
+   "what": "页面数据引用了不存在的 Token",
+   "why": "src/pages/station-basic/station-basic-data.ts 第 86 行写了 var(--dpdesign-accent1-regular)，token 表里没有这个变量（只有 --dpdesign-bg-accent1-regular）。预览原样保留，没有修正。"
+  },
+  {
+   "what": "字体变量名是源包自行派生的",
+   "why": "tokens.css 注释写明「CSS 变量名为本项目派生：官方表此条只给 LESS」。17 级文字样式的 token 写官方 LESS 名（如 @dp-text-number-1），对应的 5 个 CSS 变量记在 refs 里。"
+  },
+  {
+   "what": "内容色里 10 个色值用百分比 alpha",
+   "why": "如 --dpdesign-red-50: rgba(244, 49, 70, 100%)，其余色值都用小数。value 换算为小数，源写法保留在 raw。"
+  },
+  {
+   "what": "深色模式说法不一致",
+   "why": "references/package-manifest.yaml 写 dark_mode: true，docs/ui-boundaries.md 写「DEC-001：仅 PC web 亮色」，源包里也没有深色 Token 值。按实际 Token 只做亮色。"
+  },
+  {
+   "what": "Table、Tag 没有中文名",
+   "why": "Storybook 标题和组件规格里都只有英文名，网站中文名位置显示英文。"
+  },
+  {
+   "what": "组件规格大多没有「用途」说明",
+   "why": "22 个组件里只有 Table、Tag、分隔线、开关、描述列表写了「用途」或「一句话」小节，其余 spec.md 以几何、Token 绑定和验证记录为主，用途留空。"
+  },
+  {
+   "what": "22 个组件的验证状态都是 degraded，两种页面模式待确认",
+   "why": "components.json 中 verification_status 全部为 degraded（多为「视觉比对待人工确认」）；patterns.json 的总览页、列表管理页 confirmation 为 PENDING_OWNER。原样记录在 spec.json 的 status / pattern 字段。"
+  }
+ ],
+ "notDone": [
+  "深色主题：源规范只有亮色 Token",
+  "布局与适配（150% 缩放、宽表格横向滚动等边界说明只进 design.md 摘要）",
+  "Storybook 里的「基础/Token 对照表」是 Token 演示页，不是组件，未转化"
+ ],
+ "notes": [
+  "能源规范是 React 组件库，v3 Skill 原有的 Markdown 配方和鸿蒙配方都不适用。本次新写了能源配方（s2_tokens_energy、capture_stories.js、s3_components_energy、s6_check_energy、s8_report_energy），已收进 Skill；Skill 的网站另外补了两处显示：源规范没有某类 Token 时显示「本栏为空」，Pattern 有源规范分类时按分类排列。",
+  "Token 值逐字取自 src/styles/tokens.css，中文名称（desc）取自 tokens.manifest.ts 的 label；token.css 是源 CSS 原样。",
+  "组件和区块、页面的预览取自源包自带 storybook-static 渲染出的 story（静态 DOM 快照 + 源包 Storybook 样式），每个组件选 1–3 个只展示外观的 story（不选带 Pixso 节点号、NOT_DEFINED 等开发核对信息的 story），选择记在 plan.previewStories；悬停等交互在快照里不可操作。",
+  "组件分组取 Storybook 标题里的分类（基础、导航、通用、容器、录入）。Pattern 分三类：页面模式（源 patterns.json 与 energy-design/references/patterns/ 的两份说明，预览用各自的样例页面）、区块、页面。",
+  "组件、区块、页面、页面模式的说明（是什么、何时使用、属性、组成、状态、尺寸规格、Token 绑定、设计缺口）由模型逐份读源 spec.md 写成中文，原稿在 _trace/specs.src/，每条带源文原句，脚本定位到行号写成出处并核对。源文档里的转换过程、验证记录、开发决策编号不写进说明。",
+  "用到的 Token（spec.json 的 tokens.used）取自 tokens.manifest.ts 的 consumedBy，即 Pixso 设计稿里组件绑定的 Token。"
+ ],
+ "packageRoot": "energy-design-system/",
+ "pagePatternGroup": "页面模式",
+ "preview": {
+  "method": "用源包 Storybook 的 Playground story，按组合传入参数出图；悬停、按下、聚焦由源样式定格",
+  "root": "",
+  "modules": [],
+  "frameCss": ""
+ },
+ "tokenInventory": [
+  {
+   "files": "energy-design-system/src/styles/tokens.manifest.ts",
+   "pattern": "variable:\\s*\"(--[\\w-]+)\""
+  }
+ ],
+ "componentInventory": {
+  "scan": [
+   {
+    "files": "energy-design-system/src/components-specs/components.json",
+    "pattern": "^\\s{6}\"name\":\\s*\"([^\"]+)\""
+   }
+  ]
+ },
+ "undefinedVarsInSource": [
+  {
+   "names": [
+    "dpdesign-accent1-regular"
+   ],
+   "why": "源包的页面样例（单站基本信息、列表管理页）引用了 --dpdesign-accent1-regular，源 tokens.css 和 manifest 里都没有这个变量（有 --dpdesign-bg-accent1-regular），预览里这处颜色显示不出来"
+  }
+ ]
+}
