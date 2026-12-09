@@ -4,11 +4,14 @@
 # 每次运行都把它复制到 $BASE_DIR/admin-web/，容器挂载那份（升级前端 = 换新的 dist-server 后重跑本脚本）。
 . "$(dirname "$0")/common.sh"
 DIST="${ADMIN_WEB_DIST:-$HERE/../2-底座/admin-console/dist-server}"
+PORTAL="${PORTAL_DIST:-$HERE/../2-底座/admin-console/dist-portal}"   # 设计系统页 /ds/（npm run build:portal 的产物）
 TPL="$HERE/../2-底座/admin-console/deploy/nginx/default.conf.template"
 [ -f "$DIST/index.html" ] || { echo "找不到管理台静态文件 $DIST/index.html（前端目录里 npm run build:server 产出）" >&2; exit 1; }
+[ -f "$PORTAL/portal.html" ] || { echo "找不到设计系统页静态文件 $PORTAL/portal.html（前端目录里 npm run build:portal 产出）" >&2; exit 1; }
 [ -f "$TPL" ] || { echo "找不到 nginx 配置 $TPL" >&2; exit 1; }
 WEB="$BASE_DIR/admin-web"
 rm -rf "${WEB:?}/html.new" && mkdir -p "$WEB/templates" && cp -R "$DIST" "$WEB/html.new"
+rm -rf "${WEB:?}/ds.new" && cp -R "$PORTAL" "$WEB/ds.new" && rm -rf "${WEB:?}/ds" && mv "$WEB/ds.new" "$WEB/ds"
 rm -rf "${WEB:?}/html" && mv "$WEB/html.new" "$WEB/html"
 cp "$TPL" "$WEB/templates/default.conf.template"
 # nginx 的工作进程不是 root：放开读权限
@@ -18,6 +21,7 @@ docker run -d --name ds-admin-web --network "$NET" --restart unless-stopped \
   -e DS_SERVER_URL=http://ds-server:4390 \
   -e CLIENT_MAX_BODY_SIZE="${CLIENT_MAX_BODY_SIZE:-512m}" \
   -v "$WEB/html:/usr/share/nginx/html/admin:ro" \
+  -v "$WEB/ds:/usr/share/nginx/html/ds:ro" \
   -v "$WEB/templates:/etc/nginx/templates:ro" \
   -p "${BIND_ADDR:-127.0.0.1}:$ADMIN_PORT:80" \
   "$NGINX_IMAGE" >/dev/null

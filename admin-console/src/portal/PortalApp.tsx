@@ -156,13 +156,16 @@ export default function PortalApp() {
     const onMessage = (event: MessageEvent) => {
       const data = event.data as { type?: string; id?: string; name?: string }
       if (data?.type === "dsm:agent-edit" && data.id) {
-        if (!open?.canManage) return
+        if (!open?.canManage) { toast("你不是这个设计系统的管理员，不能编辑"); return }
         const sent = postToHost({
           type: "octo:open-agent-session",
           agent: ADMIN_AGENT,
           skill: ADMIN_SKILL,
           key: `design-system:${data.id}`,
           title: `编辑设计系统：${data.name ?? data.id}`,
+          // 会话右侧打开本机草稿的网站预览（in=session：不显示返回列表和「用 Agent 编辑」），Agent 校验提交后网站自己刷新
+          preview: { url: `${new URL(siteUrl(open, { local: true }), location.href).href}&in=session`, title: `${open.name}（草稿预览）`, pinned: true },
+          prompt: `我要修改设计系统「${data.name ?? data.id}」（id：${data.id}）。请先拉取本机草稿，告诉我现在的状态（是否有未发布的改动、基于哪个版本），然后问我要改什么。`,
           metadata: { designSystem: data.id, designSystemName: data.name ?? data.id },
         })
         if (!sent) toast("用 Agent 编辑需要在 Octo 客户端里使用")
@@ -194,7 +197,10 @@ export default function PortalApp() {
     toast(`「${item.name}」不是由规范转化 Skill 生成的设计系统，暂不支持在这里查看和管理。`)
   }
 
-  if (open) return <Detail item={open} />
+  const noticeBar = notice && (
+    <div className="fixed top-6 left-1/2 z-50 -translate-x-1/2 rounded-lg px-4 py-2 text-[13px] text-white shadow-lg" style={{ background: "#1F2329" }}>{notice}</div>
+  )
+  if (open) return <>{<Detail item={open} />}{noticeBar}</>
 
   const grid = { gridTemplateColumns: "repeat(auto-fill, minmax(216px, 1fr))" }
   return (
@@ -224,9 +230,7 @@ export default function PortalApp() {
           </div>
         )}
       </div>
-      {notice && (
-        <div className="fixed top-6 left-1/2 z-50 -translate-x-1/2 rounded-lg px-4 py-2 text-[13px] text-white shadow-lg" style={{ background: "#1F2329" }}>{notice}</div>
-      )}
+      {noticeBar}
     </div>
   )
 }

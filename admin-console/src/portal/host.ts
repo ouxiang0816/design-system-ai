@@ -18,6 +18,8 @@ export type OpenAgentSession = {
   title: string
   skill?: string
   prompt?: string
+  /** 进入会话时宿主在右侧打开的预览页 */
+  preview?: { url: string; title: string; pinned?: boolean }
   metadata?: Record<string, string>
 }
 /** 请宿主在侧边打开一个链接（预览页等） */

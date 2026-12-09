@@ -203,7 +203,11 @@ const need = () => {
 }
 export const initUserChannel = () => need().initUserChannel()
 export const getUserInfo = () => need().getUserInfo()
-export const getUiplusToken = () => need().getUiplusToken()
+// 联调用（本机没有内网单点登录）：页面地址带 ?token=<测试令牌> 时记在内存里，宿主没给令牌时用它。
+// 不用 Cookie：Octo 里是跨站 iframe，SameSite Cookie 带不过去。正式环境不带这个参数，不受影响。
+let devToken = ""
+export const setDevToken = (t: string) => { devToken = t }
+export const getUiplusToken = () => need().getUiplusToken() || devToken
 export const ensureUserInfo = (timeoutMs?: number) => need().ensureUserInfo(timeoutMs)
 export const refreshUserInfo = () => need().refreshUserInfo()
 export const subscribeUserInfo = (cb: (u: UserInfo) => void) => need().subscribeUserInfo(cb)
