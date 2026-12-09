@@ -214,8 +214,38 @@ export function validateComponent(c: Component, file: string, ctx: Context): Res
   if (c.styles.mode !== "vendored" && !(ctx.system?.styleMode === "vendored"))
     for (const m of interactionClasses(c, [...c.styles.rules, ...(ctx.baseRules ?? [])]).missing)
       out.push(issue("INTERACTION_NO_CLASS", "warning", file, "/states", `「${m.label}」状态没有用状态类表达（只改了行内样式，或和默认一样），生成的页面上鼠标操作时不会有这个效果`, "把这个状态和默认的差异写成状态类（如 .xxx.hover），构建会自动生成真实的 :hover / :active"))
+  // 可点的组件（按钮、页签、复选框、单选、开关、链接、菜单项…）规范里没有悬停 / 按下：只提示，不阻断，不补造样式值。
+  // 生成页面时由 Skill 的「交付前自查与补全」按统一写法兜底，这里列出来请设计师补进规范。
+  const lacking = interactionGaps(c, rendered.map((x) => x.html), [...c.styles.rules, ...(ctx.baseRules ?? [])])
+  if (lacking.length)
+    out.push(issue("INTERACTION_STATE_MISSING", "warning", file, "/states", `可点击组件「${c.name}」规范里没有${lacking.join("、")}状态，生成页面时会用 Skill 的统一兜底写法（不是设计系统的样式）`, `建议设计师在规范里补上${lacking.join("、")}状态的样式`))
   const waived = new Map((c.waivers ?? []).map((w) => [w.code, w.why]))
   return finish(dedupe(out).map((i) => (i.level === "error" && i.code !== "UNSAFE_HTML" && waived.has(i.code) ? { ...i, level: "warning" as const, message: `${i.message}（已豁免：${waived.get(i.code)}）` } : i)))
+}
+
+/**
+ * 通用的「能点」判断，只看组件自己（根元素），不因为里面放了按钮就算（对话框、表格、表单不算）：
+ * 组件名是常见的可点组件，或根元素是可点的标签 / role，或作用在根元素上的样式有 cursor:pointer。
+ */
+const CLICKABLE_ROOT = /^\s*<(button|a|select|summary|label)[\s>]|^\s*<input[^>]*type="(checkbox|radio|button|submit)"|^\s*<[a-zA-Z][\w-]*[^>]*\srole="(button|tab|checkbox|radio|switch|menuitem|option|link)"/i
+const CLICKABLE_NAME = /^(button|btn|tabs?|checkbox|radio|switch|toggle|link|menu|menu-?item|pagination|segmented|dropdown|select|chip)$/i
+export function interactionGaps(c: Component, htmls: string[], rules: StyleRule[]): string[] {
+  if (c.styles.mode === "vendored") return []
+  const used = new Set(htmls.flatMap((h) => [...classesInHtml(h)]))
+  const roots = new Set(htmls.flatMap((h) => rootClassesOf(h)))
+  const usesRule = (r: StyleRule) => { const k = [...classesOf(r.selector)]; return k.length > 0 && k.every((x) => used.has(x)) }
+  // 规则的最后一段（被选中的元素）落在根元素的类上
+  const onRoot = (r: StyleRule) => splitList(r.selector).some((part) => { const last = part.trim().split(/[\s>+~]+/).pop() ?? ""; const k = [...classesOf(last)]; return k.length > 0 && k.every((x) => roots.has(x)) })
+  const clickable = CLICKABLE_NAME.test(c.id) || CLICKABLE_NAME.test(c.enName ?? "") || htmls.some((h) => CLICKABLE_ROOT.test(h))
+    || rules.some((r) => usesRule(r) && onRoot(r) && r.declarations.some((d) => d.prop === "cursor" && d.value.trim() === "pointer"))
+  if (!clickable) return []
+  const has = (kind: "hover" | "active", words: string[]) =>
+    c.states.values.some((s) => s.interaction === kind || words.includes(s.value))
+    || rules.some((r) => usesRule(r) && new RegExp(`:${kind}\\b`).test(r.selector))
+  const gaps: string[] = []
+  if (!has("hover", ["hover"])) gaps.push("悬停")
+  if (!has("active", ["active", "pressed"])) gaps.push("按下")
+  return gaps
 }
 
 export const rootClassesOf = (html: string) => (/^\s*<[a-zA-Z][\w-]*[^>]*?\sclass="([^"]*)"/.exec(html)?.[1] ?? "").split(/\s+/).filter(Boolean)

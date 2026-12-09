@@ -215,9 +215,17 @@ export function twinSelector(sel: string, pseudo: Record<string, string>, disabl
       const start = Math.max(...[" ", ">", "+", "~"].map((c) => part.lastIndexOf(c, m.index))) + 1
       const ends = [" ", ">", "+", "~"].map((c) => part.indexOf(c, m.index)).filter((i) => i >= 0)
       const end = ends.length ? Math.min(...ends) : part.length
-      const rest = part.slice(start, m.index) + part.slice(m.index + m[0].length, end)
+      // the same frozen class repeated right next to it (`.t.hov.hov`, written twice for weight) is one state, not two classes;
+      // only the simple selectors glued to this one count (stop at a combinator, a comma or a bracket: `:not(:has(.x.focus))` is another compound)
+      const after = m.index + m[0].length
+      const stops = [" ", ">", "+", "~", "(", ")", ","].map((c) => part.indexOf(c, after)).filter((i) => i >= 0)
+      const glued = stops.length ? Math.min(...stops) : part.length
+      const repeats = new RegExp(re.source, "g")
+      const rest = part.slice(start, m.index) + part.slice(after, glued).replace(repeats, "") + part.slice(glued, end)
       if (!/[\w\]*]/.test(rest.replace(/:[\w-]+(\([^)]*\))?/g, ""))) continue
-      return [part.slice(0, m.index) + notDisabled + ps + part.slice(m.index + m[0].length)]
+      // every repeat becomes the pseudo-class too (`:hover:hover` weighs what `.hov.hov` weighed), so no frozen class is left behind
+      const tail = part.slice(after, glued).replace(repeats, ps)
+      return [part.slice(0, m.index) + notDisabled + ps + tail + part.slice(glued)]
     }
     return []
   })

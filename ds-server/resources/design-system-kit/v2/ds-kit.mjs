@@ -20,34 +20,35 @@ var __toESM = (mod, isNodeMode, target) => {
       return cached;
   }
   target = mod != null ? __create(__getProtoOf(mod)) : {};
-  const to = isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", { value: mod, enumerable: true }) : target;
-  if (mod && typeof mod === "object" || typeof mod === "function") {
-    for (let key of __getOwnPropNames(mod))
-      if (!__hasOwnProp.call(to, key))
-        __defProp(to, key, {
-          get: __accessProp.bind(mod, key),
-          enumerable: true
-        });
-  }
+  const to = isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target;
+  for (let key of __getOwnPropNames(mod))
+    if (!__hasOwnProp.call(to, key))
+      __defProp(to, key, {
+        get: __accessProp.bind(mod, key),
+        enumerable: true
+      });
   if (canCache)
     cache.set(mod, to);
   return to;
 };
 var __commonJS = (cb, mod) => () => (mod || cb((mod = { exports: {} }).exports, mod), mod.exports);
-var __esm = (fn, res, err) => () => {
-  if (fn)
-    try {
-      res = fn(fn = 0);
-    } catch (e) {
-      err = [e];
-    }
-  if (err)
-    throw err[0];
-  return res;
+var __returnValue = (v) => v;
+function __exportSetter(name, newValue) {
+  this[name] = __returnValue.bind(null, newValue);
+}
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, {
+      get: all[name],
+      enumerable: true,
+      configurable: true,
+      set: __exportSetter.bind(all, name)
+    });
 };
+var __esm = (fn, res) => () => (fn && (res = fn(fn = 0)), res);
 var __require = /* @__PURE__ */ createRequire(import.meta.url);
 // node_modules/ajv/dist/compile/codegen/code.js
-var require_code = __commonJS(function(exports) {
+var require_code = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.regexpCode = exports.getEsmExportName = exports.getProperty = exports.safeStringify = exports.stringify = exports.strConcat = exports.addCodeArg = exports.str = exports._ = exports.nil = exports._Code = exports.Name = exports.IDENTIFIER = exports._CodeOrName = undefined;
 
@@ -201,7 +202,7 @@ var require_code = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/codegen/scope.js
-var require_scope = __commonJS(function(exports) {
+var require_scope = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.ValueScope = exports.ValueScopeName = exports.Scope = exports.varKinds = exports.UsedValueState = undefined;
   var code_1 = require_code();
@@ -213,9 +214,9 @@ var require_scope = __commonJS(function(exports) {
     }
   }
   var UsedValueState;
-  (function(UsedValueState) {
-    UsedValueState[UsedValueState["Started"] = 0] = "Started";
-    UsedValueState[UsedValueState["Completed"] = 1] = "Completed";
+  (function(UsedValueState2) {
+    UsedValueState2[UsedValueState2["Started"] = 0] = "Started";
+    UsedValueState2[UsedValueState2["Completed"] = 1] = "Completed";
   })(UsedValueState || (exports.UsedValueState = UsedValueState = {}));
   exports.varKinds = {
     const: new code_1.Name("const"),
@@ -347,7 +348,7 @@ var require_scope = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/codegen/index.js
-var require_codegen = __commonJS(function(exports) {
+var require_codegen = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.or = exports.and = exports.not = exports.CodeGen = exports.operators = exports.varKinds = exports.ValueScopeName = exports.ValueScope = exports.Scope = exports.Name = exports.regexpCode = exports.stringify = exports.getProperty = exports.nil = exports.strConcat = exports.str = exports._ = undefined;
   var code_1 = require_code();
@@ -1057,7 +1058,7 @@ var require_codegen = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/util.js
-var require_util = __commonJS(function(exports) {
+var require_util = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.checkStrictMode = exports.getErrorPath = exports.Type = exports.useFunc = exports.setEvaluated = exports.evaluatedPropsToName = exports.mergeEvaluated = exports.eachItem = exports.unescapeJsonPointer = exports.escapeJsonPointer = exports.escapeFragment = exports.unescapeFragment = exports.schemaRefOrVal = exports.schemaHasRulesButRef = exports.schemaHasRules = exports.checkUnknownRules = exports.alwaysValidSchema = exports.toHash = undefined;
   var codegen_1 = require_codegen();
@@ -1197,9 +1198,9 @@ var require_util = __commonJS(function(exports) {
   }
   exports.useFunc = useFunc;
   var Type;
-  (function(Type) {
-    Type[Type["Num"] = 0] = "Num";
-    Type[Type["Str"] = 1] = "Str";
+  (function(Type2) {
+    Type2[Type2["Num"] = 0] = "Num";
+    Type2[Type2["Str"] = 1] = "Str";
   })(Type || (exports.Type = Type = {}));
   function getErrorPath(dataProp, dataPropType, jsPropertySyntax) {
     if (dataProp instanceof codegen_1.Name) {
@@ -1221,7 +1222,7 @@ var require_util = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/names.js
-var require_names = __commonJS(function(exports) {
+var require_names = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var names = {
@@ -1246,7 +1247,7 @@ var require_names = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/errors.js
-var require_errors = __commonJS(function(exports) {
+var require_errors = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.extendErrors = exports.resetErrorsCount = exports.reportExtraError = exports.reportError = exports.keyword$DataError = exports.keywordError = undefined;
   var codegen_1 = require_codegen();
@@ -1364,7 +1365,7 @@ var require_errors = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/validate/boolSchema.js
-var require_boolSchema = __commonJS(function(exports) {
+var require_boolSchema = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.boolOrEmptySchema = exports.topBoolOrEmptySchema = undefined;
   var errors_1 = require_errors();
@@ -1412,7 +1413,7 @@ var require_boolSchema = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/rules.js
-var require_rules = __commonJS(function(exports) {
+var require_rules = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.getRules = exports.isJSONType = undefined;
   var _jsonTypes = ["string", "number", "integer", "boolean", "null", "object", "array"];
@@ -1440,7 +1441,7 @@ var require_rules = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/validate/applicability.js
-var require_applicability = __commonJS(function(exports) {
+var require_applicability = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.shouldUseRule = exports.shouldUseGroup = exports.schemaHasRulesForType = undefined;
   function schemaHasRulesForType({ schema, self }, type) {
@@ -1460,7 +1461,7 @@ var require_applicability = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/validate/dataType.js
-var require_dataType = __commonJS(function(exports) {
+var require_dataType = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.reportTypeError = exports.checkDataTypes = exports.checkDataType = exports.coerceAndCheckDataType = exports.getJSONTypes = exports.getSchemaTypes = exports.DataType = undefined;
   var rules_1 = require_rules();
@@ -1469,9 +1470,9 @@ var require_dataType = __commonJS(function(exports) {
   var codegen_1 = require_codegen();
   var util_1 = require_util();
   var DataType;
-  (function(DataType) {
-    DataType[DataType["Correct"] = 0] = "Correct";
-    DataType[DataType["Wrong"] = 1] = "Wrong";
+  (function(DataType2) {
+    DataType2[DataType2["Correct"] = 0] = "Correct";
+    DataType2[DataType2["Wrong"] = 1] = "Wrong";
   })(DataType || (exports.DataType = DataType = {}));
   function getSchemaTypes(schema) {
     const types = getJSONTypes(schema.type);
@@ -1641,7 +1642,7 @@ var require_dataType = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/validate/defaults.js
-var require_defaults = __commonJS(function(exports) {
+var require_defaults = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.assignDefaults = undefined;
   var codegen_1 = require_codegen();
@@ -1675,7 +1676,7 @@ var require_defaults = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/code.js
-var require_code2 = __commonJS(function(exports) {
+var require_code2 = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.validateUnion = exports.validateArray = exports.usePattern = exports.callValidateCode = exports.schemaProperties = exports.allSchemaProperties = exports.noPropertyInData = exports.propertyInData = exports.isOwnProperty = exports.hasPropFunc = exports.reportMissingProp = exports.checkMissingProp = exports.checkReportMissingProp = undefined;
   var codegen_1 = require_codegen();
@@ -1804,7 +1805,7 @@ var require_code2 = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/validate/keyword.js
-var require_keyword = __commonJS(function(exports) {
+var require_keyword = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.validateKeywordUsage = exports.validSchemaType = exports.funcKeywordCode = exports.macroKeywordCode = undefined;
   var codegen_1 = require_codegen();
@@ -1867,8 +1868,8 @@ var require_keyword = __commonJS(function(exports) {
       gen.assign(valid, (0, codegen_1._)`${_await}${(0, code_1.callValidateCode)(cxt, validateRef, passCxt, passSchema)}`, def.modifying);
     }
     function reportErrs(errors) {
-      var _a;
-      gen.if((0, codegen_1.not)((_a = def.valid) !== null && _a !== undefined ? _a : valid), errors);
+      var _a2;
+      gen.if((0, codegen_1.not)((_a2 = def.valid) !== null && _a2 !== undefined ? _a2 : valid), errors);
     }
   }
   exports.funcKeywordCode = funcKeywordCode;
@@ -1919,7 +1920,7 @@ var require_keyword = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/validate/subschema.js
-var require_subschema = __commonJS(function(exports) {
+var require_subschema = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.extendSubschemaMode = exports.extendSubschemaData = exports.getSubschema = undefined;
   var codegen_1 = require_codegen();
@@ -1999,7 +2000,7 @@ var require_subschema = __commonJS(function(exports) {
 });
 
 // node_modules/fast-deep-equal/index.js
-var require_fast_deep_equal = __commonJS(function(exports, module) {
+var require_fast_deep_equal = __commonJS((exports, module) => {
   module.exports = function equal(a, b) {
     if (a === b)
       return true;
@@ -2041,7 +2042,7 @@ var require_fast_deep_equal = __commonJS(function(exports, module) {
 });
 
 // node_modules/json-schema-traverse/index.js
-var require_json_schema_traverse = __commonJS(function(exports, module) {
+var require_json_schema_traverse = __commonJS((exports, module) => {
   var traverse = module.exports = function(schema, opts, cb) {
     if (typeof opts == "function") {
       cb = opts;
@@ -2124,7 +2125,7 @@ var require_json_schema_traverse = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv/dist/compile/resolve.js
-var require_resolve = __commonJS(function(exports) {
+var require_resolve = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.getSchemaRefs = exports.resolveUrl = exports.normalizeId = exports._getFullPath = exports.getFullPath = exports.inlineRef = undefined;
   var util_1 = require_util();
@@ -2277,7 +2278,7 @@ var require_resolve = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/validate/index.js
-var require_validate = __commonJS(function(exports) {
+var require_validate = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.getData = exports.KeywordCxt = exports.validateFunctionCode = undefined;
   var boolSchema_1 = require_boolSchema();
@@ -2782,7 +2783,7 @@ var require_validate = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/runtime/validation_error.js
-var require_validation_error = __commonJS(function(exports) {
+var require_validation_error = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
 
   class ValidationError extends Error {
@@ -2796,7 +2797,7 @@ var require_validation_error = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/ref_error.js
-var require_ref_error = __commonJS(function(exports) {
+var require_ref_error = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var resolve_1 = require_resolve();
 
@@ -2811,7 +2812,7 @@ var require_ref_error = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/compile/index.js
-var require_compile = __commonJS(function(exports) {
+var require_compile = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.resolveSchema = exports.getCompilingSchema = exports.resolveRef = exports.compileSchema = exports.SchemaEnv = undefined;
   var codegen_1 = require_codegen();
@@ -3032,7 +3033,7 @@ var require_compile = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/refs/data.json
-var require_data = __commonJS(function(exports, module) {
+var require_data = __commonJS((exports, module) => {
   module.exports = {
     $id: "https://raw.githubusercontent.com/ajv-validator/ajv/master/lib/refs/data.json#",
     description: "Meta-schema for $data reference (JSON AnySchema extension proposal)",
@@ -3049,7 +3050,7 @@ var require_data = __commonJS(function(exports, module) {
 });
 
 // node_modules/fast-uri/lib/utils.js
-var require_utils = __commonJS(function(exports, module) {
+var require_utils = __commonJS((exports, module) => {
   var isUUID = RegExp.prototype.test.bind(/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu);
   var isIPv4 = RegExp.prototype.test.bind(/^(?:(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)$/u);
   var isPort = RegExp.prototype.test.bind(/^\d*$/u);
@@ -3598,7 +3599,7 @@ var require_utils = __commonJS(function(exports, module) {
 });
 
 // node_modules/fast-uri/lib/schemes.js
-var require_schemes = __commonJS(function(exports, module) {
+var require_schemes = __commonJS((exports, module) => {
   var { isUUID } = require_utils();
   var URN_REG = /^([\da-z][\d\-a-z]{0,31}):((?:[\w!$'()*+,\-./:;=@]|%[\da-f]{2})+)$/iu;
   var supportedSchemeNames = [
@@ -3773,7 +3774,7 @@ var require_schemes = __commonJS(function(exports, module) {
 });
 
 // node_modules/fast-uri/index.js
-var require_fast_uri = __commonJS(function(exports, module) {
+var require_fast_uri = __commonJS((exports, module) => {
   var { normalizeIPv6, removeDotSegments, removeDotSegmentsRelative, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, serializePathEncoding, normalizeQueryFragmentEncoding, encodeQuery, encodeFragment, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils();
   var { SCHEMES, getSchemeHandler } = require_schemes();
   var VALID_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*$/u;
@@ -4198,7 +4199,7 @@ var require_fast_uri = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv/dist/runtime/uri.js
-var require_uri = __commonJS(function(exports) {
+var require_uri = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var uri = require_fast_uri();
   uri.code = 'require("ajv/dist/runtime/uri").default';
@@ -4206,7 +4207,7 @@ var require_uri = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/core.js
-var require_core = __commonJS(function(exports) {
+var require_core = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = undefined;
   var validate_1 = require_validate();
@@ -4799,7 +4800,7 @@ var require_core = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/core/id.js
-var require_id = __commonJS(function(exports) {
+var require_id = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var def = {
     keyword: "id",
@@ -4811,7 +4812,7 @@ var require_id = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/core/ref.js
-var require_ref = __commonJS(function(exports) {
+var require_ref = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.callRef = exports.getValidate = undefined;
   var ref_error_1 = require_ref_error();
@@ -4930,7 +4931,7 @@ var require_ref = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/core/index.js
-var require_core2 = __commonJS(function(exports) {
+var require_core2 = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var id_1 = require_id();
   var ref_1 = require_ref();
@@ -4948,7 +4949,7 @@ var require_core2 = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/limitNumber.js
-var require_limitNumber = __commonJS(function(exports) {
+var require_limitNumber = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var ops = codegen_1.operators;
@@ -4977,7 +4978,7 @@ var require_limitNumber = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/multipleOf.js
-var require_multipleOf = __commonJS(function(exports) {
+var require_multipleOf = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var error = {
@@ -5002,7 +5003,7 @@ var require_multipleOf = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/runtime/ucs2length.js
-var require_ucs2length = __commonJS(function(exports) {
+var require_ucs2length = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   function ucs2length(str) {
     const len = str.length;
@@ -5025,7 +5026,7 @@ var require_ucs2length = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/limitLength.js
-var require_limitLength = __commonJS(function(exports) {
+var require_limitLength = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var util_1 = require_util();
@@ -5054,7 +5055,7 @@ var require_limitLength = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/pattern.js
-var require_pattern = __commonJS(function(exports) {
+var require_pattern = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var code_1 = require_code2();
   var util_1 = require_util();
@@ -5088,7 +5089,7 @@ var require_pattern = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/limitProperties.js
-var require_limitProperties = __commonJS(function(exports) {
+var require_limitProperties = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var error = {
@@ -5114,7 +5115,7 @@ var require_limitProperties = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/required.js
-var require_required = __commonJS(function(exports) {
+var require_required = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var code_1 = require_code2();
   var codegen_1 = require_codegen();
@@ -5193,7 +5194,7 @@ var require_required = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/limitItems.js
-var require_limitItems = __commonJS(function(exports) {
+var require_limitItems = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var error = {
@@ -5219,7 +5220,7 @@ var require_limitItems = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/runtime/equal.js
-var require_equal = __commonJS(function(exports) {
+var require_equal = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var equal = require_fast_deep_equal();
   equal.code = 'require("ajv/dist/runtime/equal").default';
@@ -5227,7 +5228,7 @@ var require_equal = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/uniqueItems.js
-var require_uniqueItems = __commonJS(function(exports) {
+var require_uniqueItems = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var dataType_1 = require_dataType();
   var codegen_1 = require_codegen();
@@ -5291,7 +5292,7 @@ var require_uniqueItems = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/const.js
-var require_const = __commonJS(function(exports) {
+var require_const = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var util_1 = require_util();
@@ -5317,7 +5318,7 @@ var require_const = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/enum.js
-var require_enum = __commonJS(function(exports) {
+var require_enum = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var util_1 = require_util();
@@ -5363,7 +5364,7 @@ var require_enum = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/index.js
-var require_validation = __commonJS(function(exports) {
+var require_validation = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var limitNumber_1 = require_limitNumber();
   var multipleOf_1 = require_multipleOf();
@@ -5393,7 +5394,7 @@ var require_validation = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/additionalItems.js
-var require_additionalItems = __commonJS(function(exports) {
+var require_additionalItems = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.validateAdditionalItems = undefined;
   var codegen_1 = require_codegen();
@@ -5443,7 +5444,7 @@ var require_additionalItems = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/items.js
-var require_items = __commonJS(function(exports) {
+var require_items = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.validateTuple = undefined;
   var codegen_1 = require_codegen();
@@ -5497,7 +5498,7 @@ var require_items = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/prefixItems.js
-var require_prefixItems = __commonJS(function(exports) {
+var require_prefixItems = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var items_1 = require_items();
   var def = {
@@ -5511,7 +5512,7 @@ var require_prefixItems = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/items2020.js
-var require_items2020 = __commonJS(function(exports) {
+var require_items2020 = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var util_1 = require_util();
@@ -5543,7 +5544,7 @@ var require_items2020 = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/contains.js
-var require_contains = __commonJS(function(exports) {
+var require_contains = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var util_1 = require_util();
@@ -5634,7 +5635,7 @@ var require_contains = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/dependencies.js
-var require_dependencies = __commonJS(function(exports) {
+var require_dependencies = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.validateSchemaDeps = exports.validatePropertyDeps = exports.error = undefined;
   var codegen_1 = require_codegen();
@@ -5719,7 +5720,7 @@ var require_dependencies = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/propertyNames.js
-var require_propertyNames = __commonJS(function(exports) {
+var require_propertyNames = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var util_1 = require_util();
@@ -5759,7 +5760,7 @@ var require_propertyNames = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js
-var require_additionalProperties = __commonJS(function(exports) {
+var require_additionalProperties = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var code_1 = require_code2();
   var codegen_1 = require_codegen();
@@ -5862,7 +5863,7 @@ var require_additionalProperties = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/properties.js
-var require_properties = __commonJS(function(exports) {
+var require_properties = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var validate_1 = require_validate();
   var code_1 = require_code2();
@@ -5917,7 +5918,7 @@ var require_properties = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/patternProperties.js
-var require_patternProperties = __commonJS(function(exports) {
+var require_patternProperties = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var code_1 = require_code2();
   var codegen_1 = require_codegen();
@@ -5988,7 +5989,7 @@ var require_patternProperties = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/not.js
-var require_not = __commonJS(function(exports) {
+var require_not = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var util_1 = require_util();
   var def = {
@@ -6016,7 +6017,7 @@ var require_not = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/anyOf.js
-var require_anyOf = __commonJS(function(exports) {
+var require_anyOf = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var code_1 = require_code2();
   var def = {
@@ -6030,7 +6031,7 @@ var require_anyOf = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/oneOf.js
-var require_oneOf = __commonJS(function(exports) {
+var require_oneOf = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var util_1 = require_util();
@@ -6085,7 +6086,7 @@ var require_oneOf = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/allOf.js
-var require_allOf = __commonJS(function(exports) {
+var require_allOf = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var util_1 = require_util();
   var def = {
@@ -6109,7 +6110,7 @@ var require_allOf = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/if.js
-var require_if = __commonJS(function(exports) {
+var require_if = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var util_1 = require_util();
@@ -6175,7 +6176,7 @@ var require_if = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/thenElse.js
-var require_thenElse = __commonJS(function(exports) {
+var require_thenElse = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var util_1 = require_util();
   var def = {
@@ -6190,7 +6191,7 @@ var require_thenElse = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/index.js
-var require_applicator = __commonJS(function(exports) {
+var require_applicator = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var additionalItems_1 = require_additionalItems();
   var prefixItems_1 = require_prefixItems();
@@ -6233,7 +6234,7 @@ var require_applicator = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/dynamic/dynamicAnchor.js
-var require_dynamicAnchor = __commonJS(function(exports) {
+var require_dynamicAnchor = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.dynamicAnchor = undefined;
   var codegen_1 = require_codegen();
@@ -6265,7 +6266,7 @@ var require_dynamicAnchor = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/dynamic/dynamicRef.js
-var require_dynamicRef = __commonJS(function(exports) {
+var require_dynamicRef = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.dynamicRef = undefined;
   var codegen_1 = require_codegen();
@@ -6308,7 +6309,7 @@ var require_dynamicRef = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/dynamic/recursiveAnchor.js
-var require_recursiveAnchor = __commonJS(function(exports) {
+var require_recursiveAnchor = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var dynamicAnchor_1 = require_dynamicAnchor();
   var util_1 = require_util();
@@ -6326,7 +6327,7 @@ var require_recursiveAnchor = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/dynamic/recursiveRef.js
-var require_recursiveRef = __commonJS(function(exports) {
+var require_recursiveRef = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var dynamicRef_1 = require_dynamicRef();
   var def = {
@@ -6338,7 +6339,7 @@ var require_recursiveRef = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/dynamic/index.js
-var require_dynamic = __commonJS(function(exports) {
+var require_dynamic = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var dynamicAnchor_1 = require_dynamicAnchor();
   var dynamicRef_1 = require_dynamicRef();
@@ -6349,7 +6350,7 @@ var require_dynamic = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/dependentRequired.js
-var require_dependentRequired = __commonJS(function(exports) {
+var require_dependentRequired = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var dependencies_1 = require_dependencies();
   var def = {
@@ -6363,7 +6364,7 @@ var require_dependentRequired = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/applicator/dependentSchemas.js
-var require_dependentSchemas = __commonJS(function(exports) {
+var require_dependentSchemas = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var dependencies_1 = require_dependencies();
   var def = {
@@ -6376,7 +6377,7 @@ var require_dependentSchemas = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/validation/limitContains.js
-var require_limitContains = __commonJS(function(exports) {
+var require_limitContains = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var util_1 = require_util();
   var def = {
@@ -6393,7 +6394,7 @@ var require_limitContains = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/next.js
-var require_next = __commonJS(function(exports) {
+var require_next = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var dependentRequired_1 = require_dependentRequired();
   var dependentSchemas_1 = require_dependentSchemas();
@@ -6403,7 +6404,7 @@ var require_next = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/unevaluated/unevaluatedProperties.js
-var require_unevaluatedProperties = __commonJS(function(exports) {
+var require_unevaluatedProperties = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var util_1 = require_util();
@@ -6466,7 +6467,7 @@ var require_unevaluatedProperties = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/unevaluated/unevaluatedItems.js
-var require_unevaluatedItems = __commonJS(function(exports) {
+var require_unevaluatedItems = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var util_1 = require_util();
@@ -6507,7 +6508,7 @@ var require_unevaluatedItems = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/unevaluated/index.js
-var require_unevaluated = __commonJS(function(exports) {
+var require_unevaluated = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var unevaluatedProperties_1 = require_unevaluatedProperties();
   var unevaluatedItems_1 = require_unevaluatedItems();
@@ -6516,7 +6517,7 @@ var require_unevaluated = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/format/format.js
-var require_format = __commonJS(function(exports) {
+var require_format = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var error = {
@@ -6603,7 +6604,7 @@ var require_format = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/format/index.js
-var require_format2 = __commonJS(function(exports) {
+var require_format2 = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var format_1 = require_format();
   var format = [format_1.default];
@@ -6611,7 +6612,7 @@ var require_format2 = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/metadata.js
-var require_metadata = __commonJS(function(exports) {
+var require_metadata = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.contentVocabulary = exports.metadataVocabulary = undefined;
   exports.metadataVocabulary = [
@@ -6631,7 +6632,7 @@ var require_metadata = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/draft2020.js
-var require_draft2020 = __commonJS(function(exports) {
+var require_draft2020 = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var core_1 = require_core2();
   var validation_1 = require_validation();
@@ -6656,18 +6657,18 @@ var require_draft2020 = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/discriminator/types.js
-var require_types = __commonJS(function(exports) {
+var require_types = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.DiscrError = undefined;
   var DiscrError;
-  (function(DiscrError) {
-    DiscrError["Tag"] = "tag";
-    DiscrError["Mapping"] = "mapping";
+  (function(DiscrError2) {
+    DiscrError2["Tag"] = "tag";
+    DiscrError2["Mapping"] = "mapping";
   })(DiscrError || (exports.DiscrError = DiscrError = {}));
 });
 
 // node_modules/ajv/dist/vocabularies/discriminator/index.js
-var require_discriminator = __commonJS(function(exports) {
+var require_discriminator = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var codegen_1 = require_codegen();
   var types_1 = require_types();
@@ -6769,7 +6770,7 @@ var require_discriminator = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/refs/json-schema-2020-12/schema.json
-var require_schema = __commonJS(function(exports, module) {
+var require_schema = __commonJS((exports, module) => {
   module.exports = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://json-schema.org/draft/2020-12/schema",
@@ -6827,7 +6828,7 @@ var require_schema = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv/dist/refs/json-schema-2020-12/meta/applicator.json
-var require_applicator2 = __commonJS(function(exports, module) {
+var require_applicator2 = __commonJS((exports, module) => {
   module.exports = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://json-schema.org/draft/2020-12/meta/applicator",
@@ -6878,7 +6879,7 @@ var require_applicator2 = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv/dist/refs/json-schema-2020-12/meta/unevaluated.json
-var require_unevaluated2 = __commonJS(function(exports, module) {
+var require_unevaluated2 = __commonJS((exports, module) => {
   module.exports = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://json-schema.org/draft/2020-12/meta/unevaluated",
@@ -6896,7 +6897,7 @@ var require_unevaluated2 = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv/dist/refs/json-schema-2020-12/meta/content.json
-var require_content = __commonJS(function(exports, module) {
+var require_content = __commonJS((exports, module) => {
   module.exports = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://json-schema.org/draft/2020-12/meta/content",
@@ -6915,7 +6916,7 @@ var require_content = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv/dist/refs/json-schema-2020-12/meta/core.json
-var require_core3 = __commonJS(function(exports, module) {
+var require_core3 = __commonJS((exports, module) => {
   module.exports = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://json-schema.org/draft/2020-12/meta/core",
@@ -6969,7 +6970,7 @@ var require_core3 = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv/dist/refs/json-schema-2020-12/meta/format-annotation.json
-var require_format_annotation = __commonJS(function(exports, module) {
+var require_format_annotation = __commonJS((exports, module) => {
   module.exports = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://json-schema.org/draft/2020-12/meta/format-annotation",
@@ -6986,7 +6987,7 @@ var require_format_annotation = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv/dist/refs/json-schema-2020-12/meta/meta-data.json
-var require_meta_data = __commonJS(function(exports, module) {
+var require_meta_data = __commonJS((exports, module) => {
   module.exports = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://json-schema.org/draft/2020-12/meta/meta-data",
@@ -7025,7 +7026,7 @@ var require_meta_data = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv/dist/refs/json-schema-2020-12/meta/validation.json
-var require_validation2 = __commonJS(function(exports, module) {
+var require_validation2 = __commonJS((exports, module) => {
   module.exports = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://json-schema.org/draft/2020-12/meta/validation",
@@ -7118,7 +7119,7 @@ var require_validation2 = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv/dist/refs/json-schema-2020-12/index.js
-var require_json_schema_2020_12 = __commonJS(function(exports) {
+var require_json_schema_2020_12 = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var metaSchema = require_schema();
   var applicator = require_applicator2();
@@ -7149,7 +7150,7 @@ var require_json_schema_2020_12 = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/2020.js
-var require__2020 = __commonJS(function(exports, module) {
+var require_2020 = __commonJS((exports, module) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.MissingRefError = exports.ValidationError = exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = exports.Ajv2020 = undefined;
   var core_1 = require_core();
@@ -7224,7 +7225,7 @@ var require__2020 = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv-formats/dist/formats.js
-var require_formats = __commonJS(function(exports) {
+var require_formats = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.formatNames = exports.fastFormats = exports.fullFormats = undefined;
   function fmtDef(validate, compare) {
@@ -7401,7 +7402,7 @@ var require_formats = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/vocabularies/draft7.js
-var require_draft7 = __commonJS(function(exports) {
+var require_draft7 = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var core_1 = require_core2();
   var validation_1 = require_validation();
@@ -7420,7 +7421,7 @@ var require_draft7 = __commonJS(function(exports) {
 });
 
 // node_modules/ajv/dist/refs/json-schema-draft-07.json
-var require_json_schema_draft_07 = __commonJS(function(exports, module) {
+var require_json_schema_draft_07 = __commonJS((exports, module) => {
   module.exports = {
     $schema: "http://json-schema.org/draft-07/schema#",
     $id: "http://json-schema.org/draft-07/schema#",
@@ -7575,7 +7576,7 @@ var require_json_schema_draft_07 = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv/dist/ajv.js
-var require_ajv = __commonJS(function(exports, module) {
+var require_ajv = __commonJS((exports, module) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.MissingRefError = exports.ValidationError = exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = exports.Ajv = undefined;
   var core_1 = require_core();
@@ -7643,7 +7644,7 @@ var require_ajv = __commonJS(function(exports, module) {
 });
 
 // node_modules/ajv-formats/dist/limit.js
-var require_limit = __commonJS(function(exports) {
+var require_limit = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.formatLimitDefinition = undefined;
   var ajv_1 = require_ajv();
@@ -7712,7 +7713,7 @@ var require_limit = __commonJS(function(exports) {
 });
 
 // node_modules/ajv-formats/dist/index.js
-var require_dist = __commonJS(function(exports, module) {
+var require_dist = __commonJS((exports, module) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   var formats_1 = require_formats();
   var limit_1 = require_limit();
@@ -7790,7 +7791,7 @@ function schemaIssues(kind, data, file) {
 var import__2020, import_ajv_formats, FORMATS, ajv;
 var init_schemas = __esm(() => {
   init_paths();
-  import__2020 = __toESM(require__2020(), 1);
+  import__2020 = __toESM(require_2020(), 1);
   import_ajv_formats = __toESM(require_dist(), 1);
   FORMATS = {
     "octo-design-system/1": "system",
@@ -7809,7 +7810,7 @@ var init_schemas = __esm(() => {
   };
   ajv = new import__2020.default({ allErrors: true, strict: false });
   import_ajv_formats.default(ajv);
-  for (const f of readdirSync(SCHEMA_DIR).filter((f) => f.endsWith(".schema.json"))) {
+  for (const f of readdirSync(SCHEMA_DIR).filter((f2) => f2.endsWith(".schema.json"))) {
     ajv.addSchema(JSON.parse(readFileSync(path2.join(SCHEMA_DIR, f), "utf8")));
   }
 });
@@ -7952,16 +7953,16 @@ function resolve(tokens, name, seen = []) {
 function cycles(tokens) {
   const found = [];
   const state = {};
-  const visit = (n, path) => {
+  const visit = (n, path4) => {
     if (state[n] === 2 || !tokens[n])
       return;
     if (state[n] === 1) {
-      found.push([...path.slice(path.indexOf(n)), n]);
+      found.push([...path4.slice(path4.indexOf(n)), n]);
       return;
     }
     state[n] = 1;
     for (const r of refsIn(tokens[n].$value))
-      visit(r, [...path, n]);
+      visit(r, [...path4, n]);
     state[n] = 2;
   };
   for (const n of Object.keys(tokens))
@@ -8049,14 +8050,14 @@ function renderNodes(nodes, ctx) {
     if ("text" in n)
       return n.text;
     if ("section" in n) {
-      const v = lookup(ctx, n.section);
+      const v2 = lookup(ctx, n.section);
       if (n.inverted)
-        return isEmpty(v) ? renderNodes(n.children, ctx) : "";
-      if (isEmpty(v))
+        return isEmpty(v2) ? renderNodes(n.children, ctx) : "";
+      if (isEmpty(v2))
         return "";
-      if (Array.isArray(v))
-        return v.map((item) => renderNodes(n.children, [...ctx, item])).join("");
-      return renderNodes(n.children, typeof v === "object" ? [...ctx, v] : ctx);
+      if (Array.isArray(v2))
+        return v2.map((item) => renderNodes(n.children, [...ctx, item])).join("");
+      return renderNodes(n.children, typeof v2 === "object" ? [...ctx, v2] : ctx);
     }
     const v = lookup(ctx, n.name);
     if (v === undefined || v === null)
@@ -8185,16 +8186,16 @@ function unframe(html, rootClass) {
   const chain = [];
   let cur = html.trim();
   for (;; ) {
-    const m = OPEN.exec(cur);
-    if (!m || VOID_TAGS.has(m[1].toLowerCase()) || topLevelElements(cur) !== 1 || !cur.endsWith(`</${m[1]}>`))
+    const m2 = OPEN.exec(cur);
+    if (!m2 || VOID_TAGS.has(m2[1].toLowerCase()) || topLevelElements(cur) !== 1 || !cur.endsWith(`</${m2[1]}>`))
       break;
-    const attrs = [...m[2].matchAll(/([^\s=>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g)];
+    const attrs = [...m2[2].matchAll(/([^\s=>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g)];
     if (attrs.some((a) => a[1] !== "class"))
       break;
     const classes = (attrs[0]?.[2] ?? attrs[0]?.[3] ?? "").split(/\s+/).filter(Boolean);
-    if (classes.some((k) => !k.startsWith("pv-") && k !== rootClass))
+    if (classes.some((k2) => !k2.startsWith("pv-") && k2 !== rootClass))
       break;
-    const inner = cur.slice(m[0].length, cur.length - `</${m[1]}>`.length).trim();
+    const inner = cur.slice(m2[0].length, cur.length - `</${m2[1]}>`.length).trim();
     if (!inner.startsWith("<") || topLevelElements(inner) !== 1)
       break;
     chain.push({ inner, classes });
@@ -8255,19 +8256,24 @@ function twinSelector(sel, pseudo, disabled = ["disabled", "dis"]) {
       const start = Math.max(...[" ", ">", "+", "~"].map((c) => part.lastIndexOf(c, m.index))) + 1;
       const ends = [" ", ">", "+", "~"].map((c) => part.indexOf(c, m.index)).filter((i) => i >= 0);
       const end = ends.length ? Math.min(...ends) : part.length;
-      const rest = part.slice(start, m.index) + part.slice(m.index + m[0].length, end);
+      const after = m.index + m[0].length;
+      const stops = [" ", ">", "+", "~", "(", ")", ","].map((c) => part.indexOf(c, after)).filter((i) => i >= 0);
+      const glued = stops.length ? Math.min(...stops) : part.length;
+      const repeats = new RegExp(re.source, "g");
+      const rest = part.slice(start, m.index) + part.slice(after, glued).replace(repeats, "") + part.slice(glued, end);
       if (!/[\w\]*]/.test(rest.replace(/:[\w-]+(\([^)]*\))?/g, "")))
         continue;
-      return [part.slice(0, m.index) + notDisabled + ps + part.slice(m.index + m[0].length)];
+      const tail = part.slice(after, glued).replace(repeats, ps);
+      return [part.slice(0, m.index) + notDisabled + ps + tail + part.slice(glued)];
     }
     return [];
   });
   return parts.length ? parts.join(",") : undefined;
 }
 function interactionClasses(c, rules = c.styles.rules) {
-  const combos = renderCombos(c, { attrs: false });
+  const combos2 = renderCombos(c, { attrs: false });
   const sk = c.states.key;
-  const defaults = combos.filter((x) => x.when[sk] === c.states.default);
+  const defaults = combos2.filter((x) => x.when[sk] === c.states.default);
   const inDefault = new Set(defaults.flatMap((x) => [...classesIn(x.html)]));
   const found = new Map;
   const blocked = new Map;
@@ -8277,7 +8283,7 @@ function interactionClasses(c, rules = c.styles.rules) {
     if (!ps)
       continue;
     let hit = false;
-    for (const h of combos.filter((x) => x.when[sk] === s.value)) {
+    for (const h of combos2.filter((x) => x.when[sk] === s.value)) {
       const d = defaults.find((x) => Object.entries(h.when).every(([k, v]) => k === sk || x.when[k] === v));
       if (!d)
         continue;
@@ -8583,8 +8589,36 @@ function validateComponent(c, file, ctx) {
   if (c.styles.mode !== "vendored" && !(ctx.system?.styleMode === "vendored"))
     for (const m of interactionClasses(c, [...c.styles.rules, ...ctx.baseRules ?? []]).missing)
       out.push(issue("INTERACTION_NO_CLASS", "warning", file, "/states", `「${m.label}」状态没有用状态类表达（只改了行内样式，或和默认一样），生成的页面上鼠标操作时不会有这个效果`, "把这个状态和默认的差异写成状态类（如 .xxx.hover），构建会自动生成真实的 :hover / :active"));
+  const lacking = interactionGaps(c, rendered.map((x) => x.html), [...c.styles.rules, ...ctx.baseRules ?? []]);
+  if (lacking.length)
+    out.push(issue("INTERACTION_STATE_MISSING", "warning", file, "/states", `可点击组件「${c.name}」规范里没有${lacking.join("、")}状态，生成页面时会用 Skill 的统一兜底写法（不是设计系统的样式）`, `建议设计师在规范里补上${lacking.join("、")}状态的样式`));
   const waived = new Map((c.waivers ?? []).map((w) => [w.code, w.why]));
   return finish(dedupe(out).map((i) => i.level === "error" && i.code !== "UNSAFE_HTML" && waived.has(i.code) ? { ...i, level: "warning", message: `${i.message}（已豁免：${waived.get(i.code)}）` } : i));
+}
+function interactionGaps(c, htmls, rules) {
+  if (c.styles.mode === "vendored")
+    return [];
+  const used = new Set(htmls.flatMap((h) => [...classesInHtml(h)]));
+  const roots = new Set(htmls.flatMap((h) => rootClassesOf(h)));
+  const usesRule = (r) => {
+    const k = [...classesOf(r.selector)];
+    return k.length > 0 && k.every((x) => used.has(x));
+  };
+  const onRoot = (r) => splitList(r.selector).some((part) => {
+    const last = part.trim().split(/[\s>+~]+/).pop() ?? "";
+    const k = [...classesOf(last)];
+    return k.length > 0 && k.every((x) => roots.has(x));
+  });
+  const clickable = CLICKABLE_NAME.test(c.id) || CLICKABLE_NAME.test(c.enName ?? "") || htmls.some((h) => CLICKABLE_ROOT.test(h)) || rules.some((r) => usesRule(r) && onRoot(r) && r.declarations.some((d) => d.prop === "cursor" && d.value.trim() === "pointer"));
+  if (!clickable)
+    return [];
+  const has = (kind, words) => c.states.values.some((s) => s.interaction === kind || words.includes(s.value)) || rules.some((r) => usesRule(r) && new RegExp(`:${kind}\\b`).test(r.selector));
+  const gaps = [];
+  if (!has("hover", ["hover"]))
+    gaps.push("悬停");
+  if (!has("active", ["active", "pressed"]))
+    gaps.push("按下");
+  return gaps;
 }
 function identityIssues(src) {
   const out = [];
@@ -8845,11 +8879,11 @@ function validateSource(srcOrDir) {
       out.push(...textIssues("system.json", `/texts/${k}`, v, ctx.tokens));
   return finish(dedupe(out));
 }
-var issue = (code, level, file, path, message, hint) => ({ code, level, file, path, message, ...hint ? { hint } : {} }), finish = (all) => {
+var issue = (code, level, file, path4, message, hint) => ({ code, level, file, path: path4, message, ...hint ? { hint } : {} }), finish = (all) => {
   const errors = all.filter((i) => i.level === "error");
   const warnings = all.filter((i) => i.level === "warning");
   return { ok: errors.length === 0, errors, warnings };
-}, UNSAFE, PAGE_SEL, PAGE_PROP, rootClassesOf = (html) => (/^\s*<[a-zA-Z][\w-]*[^>]*?\sclass="([^"]*)"/.exec(html)?.[1] ?? "").split(/\s+/).filter(Boolean), dedupe = (xs) => [...new Map(xs.map((x) => [`${x.file}|${x.code}|${x.path}|${x.message}`, x])).values()];
+}, UNSAFE, PAGE_SEL, PAGE_PROP, CLICKABLE_ROOT, CLICKABLE_NAME, rootClassesOf = (html) => (/^\s*<[a-zA-Z][\w-]*[^>]*?\sclass="([^"]*)"/.exec(html)?.[1] ?? "").split(/\s+/).filter(Boolean), dedupe = (xs) => [...new Map(xs.map((x) => [`${x.file}|${x.code}|${x.path}|${x.message}`, x])).values()];
 var init_validate = __esm(() => {
   init_schemas();
   init_tokens();
@@ -8868,6 +8902,8 @@ var init_validate = __esm(() => {
   ];
   PAGE_SEL = /^(html|body)([:\[][^\s>+~]*)?$/;
   PAGE_PROP = /^(background(-color|-image)?|(min-|max-)?(height|width)|margin|padding|overflow(-[xy])?)$/;
+  CLICKABLE_ROOT = /^\s*<(button|a|select|summary|label)[\s>]|^\s*<input[^>]*type="(checkbox|radio|button|submit)"|^\s*<[a-zA-Z][\w-]*[^>]*\srole="(button|tab|checkbox|radio|switch|menuitem|option|link)"/i;
+  CLICKABLE_NAME = /^(button|btn|tabs?|checkbox|radio|switch|toggle|link|menu|menu-?item|pagination|segmented|dropdown|select|chip)$/i;
 });
 
 // src/core/pattern.ts
@@ -9046,11 +9082,11 @@ async function loadChromium() {
   try {
     return (await import("playwright-core")).chromium;
   } catch {}
-  const { createRequire } = await import("node:module");
+  const { createRequire: createRequire2 } = await import("node:module");
   for (const base of [import.meta.url, path4.join(process.cwd(), "noop.js")])
     for (const name of ["playwright", "playwright-core"])
       try {
-        return createRequire(base)(name).chromium;
+        return createRequire2(base)(name).chromium;
       } catch {}
   return;
 }
@@ -9085,10 +9121,10 @@ async function renderChecks(src, components, browser) {
           if (!el)
             return { w: 0, h: 0, stage: 0, overflow: false };
           const pad = 32;
-          const base = stage.clientWidth - pad;
+          const base2 = stage.clientWidth - pad;
           stage.style.width = "min-content";
-          const own = Math.ceil(el.getBoundingClientRect().width);
-          stage.style.width = `${Math.max(base, own)}px`;
+          const own2 = Math.ceil(el.getBoundingClientRect().width);
+          stage.style.width = `${Math.max(base2, own2)}px`;
           const b = el.getBoundingClientRect();
           return { w: b.width, h: b.height, stage: stage.clientWidth - pad, overflow: stage.scrollWidth > stage.clientWidth + 1 };
         });
@@ -9230,7 +9266,7 @@ function tokenView(src) {
     const fam = list.filter(([, t]) => t.$type === "fontFamily");
     for (const [n, t] of fam) {
       const stack = tokenText(resolve(doc.tokens, n));
-      families.push({ name: n, token: n, stack, names: stack.split(",").map((s) => s.trim().replace(/^"|"$/g, "")), desc: t.description ?? "", ref: refOf(t.$value) ?? null, src: t.meta?.src ?? [] });
+      families.push({ name: n, token: n, stack, names: stack.split(",").map((s2) => s2.trim().replace(/^"|"$/g, "")), desc: t.description ?? "", ref: refOf(t.$value) ?? null, src: t.meta?.src ?? [] });
     }
     const rest = list.filter(([, t]) => t.$type !== "fontFamily");
     if (!rest.length)
@@ -9454,7 +9490,7 @@ function build(src, opts) {
   const agentCss = [
     ...vendored ? [`${src.vendoredCss.trim()}
 `] : [],
-    rulesCss((src.styles?.rules ?? []).map((r) => r.selector.trim() === "body" ? { ...r, selector: "body,.root" } : r), { prefix, twinOf: ((t) => (i) => t.get(i))(baseTwins(src.styles?.rules ?? [], comps.map((x) => x.item)).twins) }),
+    rulesCss((src.styles?.rules ?? []).map((r) => r.selector.trim() === "body" ? { ...r, selector: "body,.root" } : r), { prefix, twinOf: ((t2) => (i) => t2.get(i))(baseTwins(src.styles?.rules ?? [], comps.map((x) => x.item)).twins) }),
     keyframesCss(src.styles?.keyframes),
     ...comps.map((x) => rulesCss(aliasRules(x.item.styles.rules, classAliases(x.item, opts.version)), x.item.styles.mode === "vendored" ? {} : ((r) => ({ prefix, pseudo: r.map, important: r.important }))(interactionClasses(x.item, [...x.item.styles.rules, ...src.styles?.rules ?? []])))),
     ...pats.map((x) => rulesCss(x.item.styles?.rules ?? [], { prefix }))
@@ -9711,18 +9747,18 @@ var init_write = __esm(() => {
 // src/store/diff.ts
 function diffPaths(a, b, max = 30, base = "") {
   const out = [];
-  const walk = (x, y, p) => {
+  const walk3 = (x, y, p) => {
     if (out.length >= max || JSON.stringify(x) === JSON.stringify(y))
       return;
     if (x && y && typeof x === "object" && typeof y === "object" && Array.isArray(x) === Array.isArray(y)) {
       for (const k of [...new Set([...Object.keys(x), ...Object.keys(y)])])
-        walk(x[k], y[k], p ? `${p}.${k}` : k);
+        walk3(x[k], y[k], p ? `${p}.${k}` : k);
       return;
     }
     const clip = (v) => v === undefined ? undefined : typeof v === "string" ? v.length > 300 ? v.slice(0, 300) + "…" : v : JSON.stringify(v).length > 300 ? JSON.stringify(v).slice(0, 300) + "…" : v;
     out.push({ path: p || "（整体）", before: clip(x), after: clip(y) });
   };
-  walk(a, b, base);
+  walk3(a, b, base);
   return out;
 }
 
@@ -9892,16 +9928,16 @@ function zipFiles(files) {
 }
 function readTree(dir, prefix = "") {
   const out = new Map;
-  const walk = (rel) => {
+  const walk3 = (rel) => {
     for (const name of readdirSync5(path9.join(dir, rel))) {
       const r = rel ? `${rel}/${name}` : name;
       if (statSync3(path9.join(dir, r)).isDirectory())
-        walk(r);
+        walk3(r);
       else
         out.set(prefix ? `${prefix}/${r}` : r, readFileSync6(path9.join(dir, r)));
     }
   };
-  walk("");
+  walk3("");
   return out;
 }
 var CRC_TABLE, DOS_TIME = 0, DOS_DATE, zipDir = (dir, top = "") => zipFiles(readTree(dir, top));
@@ -10129,7 +10165,7 @@ class Store {
     const existing = this.locate(id, kind, key);
     const files = {};
     const remove = [];
-    const json = (v) => JSON.stringify(v, null, 2) + `
+    const json2 = (v) => JSON.stringify(v, null, 2) + `
 `;
     if (kind === "guide") {
       if (!existing)
@@ -10149,7 +10185,7 @@ class Store {
         throw new DsError("SCHEMA_INVALID", "缺少 category");
       const sub = kind === "component" ? "components" : "patterns";
       const rel = `${sub}/${c.category}/${key}/${kind}.json`;
-      files[rel] = json(content);
+      files[rel] = json2(content);
       if (existing && existing !== rel)
         remove.push(existing);
       const idxRel = `${sub}/index.json`;
@@ -10163,11 +10199,11 @@ class Store {
           idx.categories.push(cat = { id: c.category, label: c.category, order: idx.categories.length + 1, items: [] });
         cat.items.push(key);
         idx.categories = idx.categories.filter((x) => x.items.length);
-        files[idxRel] = json(idx);
+        files[idxRel] = json2(idx);
       }
       return { files, remove, created: !existing, target: { type: kind, uid: c.uid, id: key } };
     }
-    files[existing] = json(content);
+    files[existing] = json2(content);
     return { files, remove, created: false, target: { type: kind === "index" ? "index" : kind, id: key } };
   }
   validate(id, candidate) {
@@ -10265,7 +10301,7 @@ class Store {
     draft.revision = rev;
     draft.changes.push({ rev, at: now(), by: this.by, kind: acceptedId ? "accept" : p.created ? "create" : "update", target: p.target, summary: summary ?? `${p.created ? "新增" : "修改"} ${kind}${key ? ` ${key}` : ""}` });
     if (acceptedId)
-      draft.pending = draft.pending.filter((p) => p.id !== acceptedId);
+      draft.pending = draft.pending.filter((p2) => p2.id !== acceptedId);
     draft.needsFix = needsFixOf(this.sourceDir(id), result.errors);
     writeJson(path11.join(this.dir(id), "draft.json"), draft);
     return { ...result, written: true, revision: rev };
@@ -10303,16 +10339,16 @@ class Store {
   }
   sourceFiles(dir, exts) {
     const out = [];
-    const walk = (d) => {
+    const walk3 = (d) => {
       for (const e of readdirSync7(path11.join(dir, d), { withFileTypes: true })) {
         const r = d ? `${d}/${e.name}` : e.name;
         if (e.isDirectory())
-          walk(r);
+          walk3(r);
         else if (exts.some((x) => e.name.endsWith(x)))
           out.push(r);
       }
     };
-    walk("");
+    walk3("");
     return out;
   }
   async renameToken(id, from, to, expectedRevision) {
@@ -10353,7 +10389,7 @@ class Store {
     return this.withSystem(id, () => {
       const comp = this.getSource(id, "component", componentId);
       const c = comp.content;
-      const has = (rules, cls) => rules.some((r) => new RegExp(`\\.${cls.replace(/[-]/g, "\\-")}(?![\\w-])`).test(r.selector));
+      const has = (rules, cls2) => rules.some((r) => new RegExp(`\\.${cls2.replace(/[-]/g, "\\-")}(?![\\w-])`).test(r.selector));
       if (!has(c.styles.rules, from))
         throw new DsError("NOT_FOUND", `组件 ${componentId} 的样式里没有类 ${from}`, 404);
       const src = loadSource(this.sourceDir(id));
@@ -11105,10 +11141,10 @@ function align(skel, list) {
   };
   const n = skel.length, m = list.length;
   const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
-  for (let i = n - 1;i >= 0; i--)
-    for (let j = m - 1;j >= 0; j--) {
-      const s = score(skel[i].proto, list[j]);
-      dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1], s ? dp[i + 1][j + 1] + s : 0);
+  for (let i2 = n - 1;i2 >= 0; i2--)
+    for (let j2 = m - 1;j2 >= 0; j2--) {
+      const s = score(skel[i2].proto, list[j2]);
+      dp[i2][j2] = Math.max(dp[i2 + 1][j2], dp[i2][j2 + 1], s ? dp[i2 + 1][j2 + 1] + s : 0);
     }
   const out = [];
   let i = 0, j = 0;
@@ -11166,20 +11202,20 @@ function mergeLists(lists, values, names, ctx) {
         tpl += escapeHtml(defined[0]);
         continue;
       }
-      const k = name(`${ctx}Text`);
-      set(k, (ci) => vs[ci]);
-      tpl += `{{${k}}}`;
+      const k2 = name(`${ctx}Text`);
+      set(k2, (ci) => vs[ci]);
+      tpl += `{{${k2}}}`;
       continue;
     }
     if (!isEl(it.proto)) {
-      const body = `<!--${it.proto.comment}-->`;
+      const body3 = `<!--${it.proto.comment}-->`;
       if (all) {
-        tpl += body;
+        tpl += body3;
         continue;
       }
-      const k = name(`show${cap(ctx)}Note`);
-      set(k, (ci) => it.members.has(ci));
-      tpl += `{{#${k}}}${body}{{/${k}}}`;
+      const k2 = name(`show${cap(ctx)}Note`);
+      set(k2, (ci) => it.members.has(ci));
+      tpl += `{{#${k2}}}${body3}{{/${k2}}}`;
       continue;
     }
     const els = new Map([...it.members].map(([ci, n]) => [ci, n]));
@@ -11201,41 +11237,41 @@ function mergeLists(lists, values, names, ctx) {
         while (n < first.length && lists2.every(([, l]) => l[n] === first[n]))
           n++;
         const common = first.slice(0, n);
-        const k = name(`${base}Class`);
-        const byCi = new Map(lists2.map(([ci, l]) => [ci, l.slice(common.length).join(" ")]));
-        set(k, (ci) => byCi.get(ci));
-        open += ` class="${[...common, `{{${k}}}`].join(" ")}"`;
+        const k3 = name(`${base}Class`);
+        const byCi2 = new Map(lists2.map(([ci, l]) => [ci, l.slice(common.length).join(" ")]));
+        set(k3, (ci) => byCi2.get(ci));
+        open += ` class="${[...common, `{{${k3}}}`].join(" ")}"`;
         continue;
       }
       if (an !== "value" && strs.every((v) => v === null || v === undefined || v === "")) {
-        const k = name(`${base}${cap(camel(an))}`);
-        const byCi = new Map(vals.map(([ci, a]) => [ci, !!a]));
-        set(k, (ci) => byCi.get(ci) ?? false);
-        open += `{{#${k}}} ${an}{{/${k}}}`;
+        const k3 = name(`${base}${cap(camel(an))}`);
+        const byCi2 = new Map(vals.map(([ci, a]) => [ci, !!a]));
+        set(k3, (ci) => byCi2.get(ci) ?? false);
+        open += `{{#${k3}}} ${an}{{/${k3}}}`;
         continue;
       }
-      const k = name(`${base}${cap(camel(an))}`);
+      const k2 = name(`${base}${cap(camel(an))}`);
       const byCi = new Map(vals.map(([ci, a]) => [ci, a?.[1] ?? ""]));
-      set(k, (ci) => byCi.get(ci) ?? "");
+      set(k2, (ci) => byCi.get(ci) ?? "");
       if (has) {
-        open += ` ${an}="{{${k}}}"`;
+        open += ` ${an}="{{${k2}}}"`;
         continue;
       }
-      const on = name(`has${cap(k)}`);
-      const present = new Map(vals.map(([ci, a]) => [ci, !!a]));
-      set(on, (ci) => present.get(ci) ?? false);
-      open += `{{#${on}}} ${an}="{{${k}}}"{{/${on}}}`;
+      const on = name(`has${cap(k2)}`);
+      const present2 = new Map(vals.map(([ci, a]) => [ci, !!a]));
+      set(on, (ci) => present2.get(ci) ?? false);
+      open += `{{#${on}}} ${an}="{{${k2}}}"{{/${on}}}`;
     }
     const self = it.proto.self;
     const inner = self || VOID.has(it.proto.tag) ? "" : mergeLists(lists.map((_l, ci) => els.get(ci)?.children), values, names, base);
-    const body = self ? `${open}/>` : VOID.has(it.proto.tag) ? `${open}>` : `${open}>${inner}</${it.proto.tag}>`;
+    const body2 = self ? `${open}/>` : VOID.has(it.proto.tag) ? `${open}>` : `${open}>${inner}</${it.proto.tag}>`;
     if (all) {
-      tpl += body;
+      tpl += body2;
       continue;
     }
     const k = name(`show${cap(base)}`);
     set(k, (ci) => it.members.has(ci));
-    tpl += `{{#${k}}}${body}{{/${k}}}`;
+    tpl += `{{#${k}}}${body2}{{/${k}}}`;
   }
   return tpl;
 }
@@ -11256,7 +11292,7 @@ function factor(rows, axes) {
       const map = new Map;
       for (const val of new Set(defined.map((r) => r.when[a]))) {
         const counts = new Map;
-        for (const r of defined.filter((r) => r.when[a] === val))
+        for (const r of defined.filter((r2) => r2.when[a] === val))
           counts.set(JSON.stringify(r.v[k]), (counts.get(JSON.stringify(r.v[k])) ?? 0) + 1);
         map.set(val, JSON.parse([...counts].sort((x, y) => y[1] - x[1])[0][0]));
       }
@@ -11303,15 +11339,21 @@ var init_unify = __esm(() => {
 });
 
 // src/mcp/server.ts
+var exports_server = {};
+__export(exports_server, {
+  serveMcp: () => serveMcp,
+  createTools: () => createTools,
+  adminRemote: () => adminRemote
+});
 import { spawnSync as spawnSync4 } from "node:child_process";
 import { copyFileSync as copyFileSync2, existsSync as existsSync13, mkdirSync as mkdirSync8, readFileSync as readFileSync15, readdirSync as readdirSync12 } from "node:fs";
 import path18 from "node:path";
 import { createInterface } from "node:readline";
-async function remoteCall(method, p, body) {
+async function remoteCall(method, p, body2) {
   const base = process.env.DS_DSM_URL, token = process.env.DS_DSM_TOKEN;
   if (!base || !token)
     throw new DsError("UNAVAILABLE", "管理工具需要 Octo 桌面端转发到设计系统后台；请重启 Octo 后再试");
-  const res = await fetch(`${base}${p}`, { method, headers: { "content-type": "application/json", "x-dsm-token": token }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await fetch(`${base}${p}`, { method, headers: { "content-type": "application/json", "x-dsm-token": token }, body: body2 === undefined ? undefined : JSON.stringify(body2) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const first = data.errors?.[0];
@@ -11341,15 +11383,15 @@ function createTools(storeRoot, opts = {}) {
     const root = path18.join(storeRoot, id, "releases", rid);
     return { rid, version: store.release(id, rid).version, agent: path18.join(root, "agent"), site: path18.join(root, "site") };
   };
-  const json = (p) => JSON.parse(read(p));
+  const json2 = (p) => JSON.parse(read(p));
   const components = (id) => {
     const r = current(id);
-    const ix = json(path18.join(r.site, "components/index.json"));
+    const ix = json2(path18.join(r.site, "components/index.json"));
     return ix.items.flatMap((p) => {
-      const spec = json(path18.join(r.site, "components", p));
+      const spec = json2(path18.join(r.site, "components", p));
       if (spec.status === "deprecated")
         return [];
-      const matrix = json(path18.join(r.site, "components", p.replace(/spec\.json$/, "preview.json")));
+      const matrix = json2(path18.join(r.site, "components", p.replace(/spec\.json$/, "preview.json")));
       return [{ id: spec.id, name: spec.title, enName: spec.name, category: spec.group, summary: spec.summary, pixso: !!spec.pixso, combos: Object.keys(matrix.combos) }];
     });
   };
@@ -11395,7 +11437,7 @@ ${md}`;
       inputSchema: { type: "object", properties: { ...SYSTEM, query: S("关键词，如「主色」「斑马纹」「32px」「brand」"), category: S("可选：color / typography / spacing / radius / shadow / other") }, required: ["query"] },
       run: (a) => {
         const r = current(sys(a));
-        const view = json(path18.join(r.site, "token.json"));
+        const view = json2(path18.join(r.site, "token.json"));
         const q = String(a.query).toLowerCase();
         const rows = [];
         for (const [cat, sec] of Object.entries(view)) {
@@ -11572,15 +11614,15 @@ ${report(r)}`;
         if (!base || !token)
           throw new DsError("UNAVAILABLE", "读取 Pixso 需要 Octo 桌面端；请让管理员在设计系统页的「编辑」里关联");
         const res = await fetch(`${base}/api/pixso/resolve`, { method: "POST", headers: { "content-type": "application/json", "x-dsm-token": token }, body: JSON.stringify({ url: a.url }) });
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok || !body.mapping)
-          throw new DsError("PIXSO", `读取 Pixso 组件失败：${body.error ?? res.status}（未连接 Pixso 时请管理员先在设计系统页连接）`);
+        const body2 = await res.json().catch(() => ({}));
+        if (!res.ok || !body2.mapping)
+          throw new DsError("PIXSO", `读取 Pixso 组件失败：${body2.error ?? res.status}（未连接 Pixso 时请管理员先在设计系统页连接）`);
         const comp = adminRemote() ? (await remoteCall("GET", `${adminPath(id, "source")}?${new URLSearchParams({ kind: "component", key: String(a.id) })}`)).content : store.getSource(id, "component", String(a.id)).content;
         const keep = comp.design?.pixso?.identityClass;
-        const next = { ...comp, design: { ...comp.design ?? {}, pixso: { ...body.mapping, ...keep ? { identityClass: keep } : {}, linkedAt: new Date().toISOString() } } };
-        const linkInput = { kind: "component", key: String(a.id), content: next, summary: `关联 Pixso：${comp.name} → ${body.mapping.designName ?? body.mapping.nodeId}` };
+        const next = { ...comp, design: { ...comp.design ?? {}, pixso: { ...body2.mapping, ...keep ? { identityClass: keep } : {}, linkedAt: new Date().toISOString() } } };
+        const linkInput = { kind: "component", key: String(a.id), content: next, summary: `关联 Pixso：${comp.name} → ${body2.mapping.designName ?? body2.mapping.nodeId}` };
         const r = adminRemote() ? await remoteCall("POST", adminPath(id, "propose"), linkInput) : await store.propose(id, linkInput);
-        return r.queued ? `已读取 Pixso 组件「${body.mapping.designName}」（${body.mapping.variantCount ?? "?"} 个变体），关联已提交，等待管理员确认（编号 ${r.pendingId}）` : `没有提交：
+        return r.queued ? `已读取 Pixso 组件「${body2.mapping.designName}」（${body2.mapping.variantCount ?? "?"} 个变体），关联已提交，等待管理员确认（编号 ${r.pendingId}）` : `没有提交：
 ${report(r)}`;
       }
     }
@@ -11662,7 +11704,7 @@ function serveMcp(storeRoot, opts = {}) {
           out({ jsonrpc: "2.0", id: msg.id, error: { code: -32601, message: `Method not found: ${msg.method}` } });
     }
   });
-  return new Promise((resolve) => rl.on("close", () => resolve()));
+  return new Promise((resolve2) => rl.on("close", () => resolve2()));
 }
 var S = (description) => ({ type: "string", description }), SYSTEM, adminRemote = () => process.env.DS_ADMIN_REMOTE === "1", adminPath = (id, op) => `/api/ws/${encodeURIComponent(id)}/admin/${op}`, CONTENT_DOC = "完整的新定义。token / component / pattern 传 JSON 对象（Token 对象、component.json、pattern.json 的内容），guide 传 Markdown 文本", readDefault = (storeRoot) => {
   try {
@@ -11679,6 +11721,17 @@ var init_server = __esm(() => {
 });
 
 // src/migrate/unify.ts
+var exports_unify = {};
+__export(exports_unify, {
+  unifyComponent: () => unifyComponent,
+  shapeCount: () => shapeCount,
+  serializeHtml: () => serializeHtml2,
+  parseHtml: () => parseHtml2,
+  isEl: () => isEl2,
+  inferTemplate: () => inferTemplate2,
+  factor: () => factor2,
+  canonical: () => canonical2
+});
 function parseHtml2(html) {
   const root = { tag: "#root", attrs: [], self: false, children: [] };
   const stack = [root];
@@ -11712,15 +11765,15 @@ function parseHtml2(html) {
 }
 function canonical2(nodes) {
   const out = [];
-  let text = "";
+  let text2 = "";
   const flush = () => {
-    if (text)
-      out.push(`T:${text}`);
-    text = "";
+    if (text2)
+      out.push(`T:${text2}`);
+    text2 = "";
   };
   for (const n of nodes) {
     if (isText2(n)) {
-      text += n.text;
+      text2 += n.text;
       continue;
     }
     flush();
@@ -11746,10 +11799,10 @@ function align2(skel, list) {
   };
   const n = skel.length, m = list.length;
   const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
-  for (let i = n - 1;i >= 0; i--)
-    for (let j = m - 1;j >= 0; j--) {
-      const s = score(skel[i].proto, list[j]);
-      dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1], s ? dp[i + 1][j + 1] + s : 0);
+  for (let i2 = n - 1;i2 >= 0; i2--)
+    for (let j2 = m - 1;j2 >= 0; j2--) {
+      const s = score(skel[i2].proto, list[j2]);
+      dp[i2][j2] = Math.max(dp[i2 + 1][j2], dp[i2][j2 + 1], s ? dp[i2 + 1][j2 + 1] + s : 0);
     }
   const out = [];
   let i = 0, j = 0;
@@ -11807,20 +11860,20 @@ function mergeLists2(lists, values, names, ctx) {
         tpl += escapeHtml(defined[0]);
         continue;
       }
-      const k = name(`${ctx}Text`);
-      set(k, (ci) => vs[ci]);
-      tpl += `{{${k}}}`;
+      const k2 = name(`${ctx}Text`);
+      set(k2, (ci) => vs[ci]);
+      tpl += `{{${k2}}}`;
       continue;
     }
     if (!isEl2(it.proto)) {
-      const body = `<!--${it.proto.comment}-->`;
+      const body3 = `<!--${it.proto.comment}-->`;
       if (all) {
-        tpl += body;
+        tpl += body3;
         continue;
       }
-      const k = name(`show${cap2(ctx)}Note`);
-      set(k, (ci) => it.members.has(ci));
-      tpl += `{{#${k}}}${body}{{/${k}}}`;
+      const k2 = name(`show${cap2(ctx)}Note`);
+      set(k2, (ci) => it.members.has(ci));
+      tpl += `{{#${k2}}}${body3}{{/${k2}}}`;
       continue;
     }
     const els = new Map([...it.members].map(([ci, n]) => [ci, n]));
@@ -11842,41 +11895,41 @@ function mergeLists2(lists, values, names, ctx) {
         while (n < first.length && lists2.every(([, l]) => l[n] === first[n]))
           n++;
         const common = first.slice(0, n);
-        const k = name(`${base}Class`);
-        const byCi = new Map(lists2.map(([ci, l]) => [ci, l.slice(common.length).join(" ")]));
-        set(k, (ci) => byCi.get(ci));
-        open += ` class="${[...common, `{{${k}}}`].join(" ")}"`;
+        const k3 = name(`${base}Class`);
+        const byCi2 = new Map(lists2.map(([ci, l]) => [ci, l.slice(common.length).join(" ")]));
+        set(k3, (ci) => byCi2.get(ci));
+        open += ` class="${[...common, `{{${k3}}}`].join(" ")}"`;
         continue;
       }
       if (an !== "value" && strs.every((v) => v === null || v === undefined || v === "")) {
-        const k = name(`${base}${cap2(camel2(an))}`);
-        const byCi = new Map(vals.map(([ci, a]) => [ci, !!a]));
-        set(k, (ci) => byCi.get(ci) ?? false);
-        open += `{{#${k}}} ${an}{{/${k}}}`;
+        const k3 = name(`${base}${cap2(camel2(an))}`);
+        const byCi2 = new Map(vals.map(([ci, a]) => [ci, !!a]));
+        set(k3, (ci) => byCi2.get(ci) ?? false);
+        open += `{{#${k3}}} ${an}{{/${k3}}}`;
         continue;
       }
-      const k = name(`${base}${cap2(camel2(an))}`);
+      const k2 = name(`${base}${cap2(camel2(an))}`);
       const byCi = new Map(vals.map(([ci, a]) => [ci, a?.[1] ?? ""]));
-      set(k, (ci) => byCi.get(ci) ?? "");
+      set(k2, (ci) => byCi.get(ci) ?? "");
       if (has) {
-        open += ` ${an}="{{${k}}}"`;
+        open += ` ${an}="{{${k2}}}"`;
         continue;
       }
-      const on = name(`has${cap2(k)}`);
-      const present = new Map(vals.map(([ci, a]) => [ci, !!a]));
-      set(on, (ci) => present.get(ci) ?? false);
-      open += `{{#${on}}} ${an}="{{${k}}}"{{/${on}}}`;
+      const on = name(`has${cap2(k2)}`);
+      const present2 = new Map(vals.map(([ci, a]) => [ci, !!a]));
+      set(on, (ci) => present2.get(ci) ?? false);
+      open += `{{#${on}}} ${an}="{{${k2}}}"{{/${on}}}`;
     }
     const self = it.proto.self;
     const inner = self || VOID2.has(it.proto.tag) ? "" : mergeLists2(lists.map((_l, ci) => els.get(ci)?.children), values, names, base);
-    const body = self ? `${open}/>` : VOID2.has(it.proto.tag) ? `${open}>` : `${open}>${inner}</${it.proto.tag}>`;
+    const body2 = self ? `${open}/>` : VOID2.has(it.proto.tag) ? `${open}>` : `${open}>${inner}</${it.proto.tag}>`;
     if (all) {
-      tpl += body;
+      tpl += body2;
       continue;
     }
     const k = name(`show${cap2(base)}`);
     set(k, (ci) => it.members.has(ci));
-    tpl += `{{#${k}}}${body}{{/${k}}}`;
+    tpl += `{{#${k}}}${body2}{{/${k}}}`;
   }
   return tpl;
 }
@@ -11897,7 +11950,7 @@ function factor2(rows, axes) {
       const map = new Map;
       for (const val of new Set(defined.map((r) => r.when[a]))) {
         const counts = new Map;
-        for (const r of defined.filter((r) => r.when[a] === val))
+        for (const r of defined.filter((r2) => r2.when[a] === val))
           counts.set(JSON.stringify(r.v[k]), (counts.get(JSON.stringify(r.v[k])) ?? 0) + 1);
         map.set(val, JSON.parse([...counts].sort((x, y) => y[1] - x[1])[0][0]));
       }
@@ -11921,6 +11974,20 @@ function inferTemplate2(trees, name) {
   const values = trees.map(() => ({}));
   const template = mergeLists2(trees, values, new Set(["slot"]), camel2(name));
   return { template, values: values.map((v) => v ?? {}) };
+}
+function serializeHtml2(nodes) {
+  return nodes.map((n) => {
+    if (isText2(n))
+      return escapeHtml(n.text);
+    if (!isEl2(n))
+      return `<!--${n.comment}-->`;
+    const attrs = n.attrs.map(([k, v]) => v === null ? ` ${k}` : ` ${k}="${escapeHtml(v)}"`).join("");
+    if (n.self)
+      return `<${n.tag}${attrs}/>`;
+    if (VOID2.has(n.tag))
+      return `<${n.tag}${attrs}>`;
+    return `<${n.tag}${attrs}>${serializeHtml2(n.children)}</${n.tag}>`;
+  }).join("");
 }
 function shapeCount(template) {
   const shapes = new Set([...template.matchAll(/\{\{#(shape\d+)\}\}/g)].map((m) => m[1])).size;
@@ -11961,20 +12028,26 @@ var init_unify2 = __esm(() => {
 });
 
 // src/core/frameCheck.ts
+var exports_frameCheck = {};
+__export(exports_frameCheck, {
+  previewFiles: () => previewFiles2,
+  checkFrames: () => checkFrames2,
+  HOSTILE_CSS: () => HOSTILE_CSS2
+});
 import { existsSync as existsSync14, readdirSync as readdirSync13, statSync as statSync8 } from "node:fs";
 import path19 from "node:path";
 function previewFiles2(inputs) {
   const out = [];
-  const walk = (p) => {
+  const walk3 = (p) => {
     if (!existsSync14(p))
       return;
     if (statSync8(p).isDirectory())
       for (const n of readdirSync13(p).sort())
-        walk(path19.join(p, n));
+        walk3(path19.join(p, n));
     else if (p.endsWith(".html"))
       out.push(path19.resolve(p));
   };
-  inputs.forEach(walk);
+  inputs.forEach(walk3);
   return out;
 }
 async function checkPage(page, file) {
@@ -11992,17 +12065,17 @@ async function checkPage(page, file) {
   }
   const r = await page.evaluate(() => {
     const d = window.dsPreview;
-    const combos = d.combos().map((k) => Object.fromEntries(k.split("&").map((kv) => [kv.slice(0, kv.indexOf("=")), kv.slice(kv.indexOf("=") + 1)])));
+    const combos2 = d.combos().map((k) => Object.fromEntries(k.split("&").map((kv) => [kv.slice(0, kv.indexOf("=")), kv.slice(kv.indexOf("=") + 1)])));
     const has = new Set(d.combos());
     const str = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)]));
-    const keyOf = (o, keys) => keys.map((k) => `${k}=${o[k]}`).join("&");
+    const keyOf = (o, keys2) => keys2.map((k) => `${k}=${o[k]}`).join("&");
     const keys = d.combos()[0]?.split("&").map((kv) => kv.slice(0, kv.indexOf("="))) ?? [];
     const f3 = [], f4 = [];
     const listedOk = () => {
       const cur = str(d.current()), last = d.axes().find((a) => a.state)?.key;
       for (const a of d.axes()) {
         const listed = a.options.map((o) => String(o.value)).sort();
-        const want = [...new Set(combos.filter((c) => a.key !== last || keys.every((k) => k === last || c[k] === cur[k])).map((c) => c[a.key]))].sort();
+        const want = [...new Set(combos2.filter((c) => a.key !== last || keys.every((k) => k === last || c[k] === cur[k])).map((c) => c[a.key]))].sort();
         if (JSON.stringify(listed) !== JSON.stringify(want))
           f3.push(`${keyOf(cur, keys)} 时「${a.key}」列出 ${listed.join("、") || "（无）"}，应为 ${want.join("、")}`);
       }
@@ -12090,7 +12163,7 @@ var init_frameCheck2 = __esm(() => {
 });
 
 // node_modules/pngjs/lib/chunkstream.js
-var require_chunkstream = __commonJS(function(exports, module) {
+var require_chunkstream = __commonJS((exports, module) => {
   var util = __require("util");
   var Stream = __require("stream");
   var ChunkStream = module.exports = function() {
@@ -12222,7 +12295,7 @@ var require_chunkstream = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/interlace.js
-var require_interlace = __commonJS(function(exports) {
+var require_interlace = __commonJS((exports) => {
   var imagePasses = [
     {
       x: [0],
@@ -12295,7 +12368,7 @@ var require_interlace = __commonJS(function(exports) {
 });
 
 // node_modules/pngjs/lib/paeth-predictor.js
-var require_paeth_predictor = __commonJS(function(exports, module) {
+var require_paeth_predictor = __commonJS((exports, module) => {
   module.exports = function paethPredictor(left, above, upLeft) {
     let paeth = left + above - upLeft;
     let pLeft = Math.abs(paeth - left);
@@ -12312,7 +12385,7 @@ var require_paeth_predictor = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/filter-parse.js
-var require_filter_parse = __commonJS(function(exports, module) {
+var require_filter_parse = __commonJS((exports, module) => {
   var interlaceUtils = require_interlace();
   var paethPredictor = require_paeth_predictor();
   function getByteWidth(width, bpp, depth) {
@@ -12447,7 +12520,7 @@ var require_filter_parse = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/filter-parse-async.js
-var require_filter_parse_async = __commonJS(function(exports, module) {
+var require_filter_parse_async = __commonJS((exports, module) => {
   var util = __require("util");
   var ChunkStream = require_chunkstream();
   var Filter = require_filter_parse();
@@ -12470,7 +12543,7 @@ var require_filter_parse_async = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/constants.js
-var require_constants = __commonJS(function(exports, module) {
+var require_constants = __commonJS((exports, module) => {
   module.exports = {
     PNG_SIGNATURE: [137, 80, 78, 71, 13, 10, 26, 10],
     TYPE_IHDR: 1229472850,
@@ -12497,7 +12570,7 @@ var require_constants = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/crc.js
-var require_crc = __commonJS(function(exports, module) {
+var require_crc = __commonJS((exports, module) => {
   var crcTable = [];
   (function() {
     for (let i = 0;i < 256; i++) {
@@ -12534,7 +12607,7 @@ var require_crc = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/parser.js
-var require_parser = __commonJS(function(exports, module) {
+var require_parser = __commonJS((exports, module) => {
   var constants = require_constants();
   var CrcCalculator = require_crc();
   var Parser = module.exports = function(options, dependencies) {
@@ -12751,7 +12824,7 @@ var require_parser = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/bitmapper.js
-var require_bitmapper = __commonJS(function(exports) {
+var require_bitmapper = __commonJS((exports) => {
   var interlaceUtils = require_interlace();
   var pixelBppMapper = [
     function() {},
@@ -12962,7 +13035,7 @@ var require_bitmapper = __commonJS(function(exports) {
 });
 
 // node_modules/pngjs/lib/format-normaliser.js
-var require_format_normaliser = __commonJS(function(exports, module) {
+var require_format_normaliser = __commonJS((exports, module) => {
   function dePalette(indata, outdata, width, height, palette) {
     let pxPos = 0;
     for (let y = 0;y < height; y++) {
@@ -13038,7 +13111,7 @@ var require_format_normaliser = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/parser-async.js
-var require_parser_async = __commonJS(function(exports, module) {
+var require_parser_async = __commonJS((exports, module) => {
   var util = __require("util");
   var zlib = __require("zlib");
   var ChunkStream = require_chunkstream();
@@ -13160,7 +13233,7 @@ var require_parser_async = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/bitpacker.js
-var require_bitpacker = __commonJS(function(exports, module) {
+var require_bitpacker = __commonJS((exports, module) => {
   var constants = require_constants();
   module.exports = function(dataIn, width, height, options) {
     let outHasAlpha = [constants.COLORTYPE_COLOR_ALPHA, constants.COLORTYPE_ALPHA].indexOf(options.colorType) !== -1;
@@ -13289,7 +13362,7 @@ var require_bitpacker = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/filter-pack.js
-var require_filter_pack = __commonJS(function(exports, module) {
+var require_filter_pack = __commonJS((exports, module) => {
   var paethPredictor = require_paeth_predictor();
   function filterNone(pxData, pxPos, byteWidth, rawData, rawPos) {
     for (let x = 0;x < byteWidth; x++) {
@@ -13428,7 +13501,7 @@ var require_filter_pack = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/packer.js
-var require_packer = __commonJS(function(exports, module) {
+var require_packer = __commonJS((exports, module) => {
   var constants = require_constants();
   var CrcStream = require_crc();
   var bitPacker = require_bitpacker();
@@ -13516,7 +13589,7 @@ var require_packer = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/packer-async.js
-var require_packer_async = __commonJS(function(exports, module) {
+var require_packer_async = __commonJS((exports, module) => {
   var util = __require("util");
   var Stream = __require("stream");
   var constants = require_constants();
@@ -13549,7 +13622,7 @@ var require_packer_async = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/sync-inflate.js
-var require_sync_inflate = __commonJS(function(exports, module) {
+var require_sync_inflate = __commonJS((exports, module) => {
   var assert = __require("assert").ok;
   var zlib = __require("zlib");
   var util = __require("util");
@@ -13668,7 +13741,7 @@ var require_sync_inflate = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/sync-reader.js
-var require_sync_reader = __commonJS(function(exports, module) {
+var require_sync_reader = __commonJS((exports, module) => {
   var SyncReader = module.exports = function(buffer) {
     this._buffer = buffer;
     this._reads = [];
@@ -13702,7 +13775,7 @@ var require_sync_reader = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/filter-parse-sync.js
-var require_filter_parse_sync = __commonJS(function(exports) {
+var require_filter_parse_sync = __commonJS((exports) => {
   var SyncReader = require_sync_reader();
   var Filter = require_filter_parse();
   exports.process = function(inBuffer, bitmapInfo) {
@@ -13722,7 +13795,7 @@ var require_filter_parse_sync = __commonJS(function(exports) {
 });
 
 // node_modules/pngjs/lib/parser-sync.js
-var require_parser_sync = __commonJS(function(exports, module) {
+var require_parser_sync = __commonJS((exports, module) => {
   var hasSyncZlib = true;
   var zlib = __require("zlib");
   var inflateSync = require_sync_inflate();
@@ -13760,8 +13833,8 @@ var require_parser_sync = __commonJS(function(exports, module) {
       gamma = _gamma_;
     }
     let inflateDataList = [];
-    function handleInflateData(inflatedData) {
-      inflateDataList.push(inflatedData);
+    function handleInflateData(inflatedData2) {
+      inflateDataList.push(inflatedData2);
     }
     let reader = new SyncReader(buffer);
     let parser = new Parser(options, {
@@ -13808,7 +13881,7 @@ var require_parser_sync = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/packer-sync.js
-var require_packer_sync = __commonJS(function(exports, module) {
+var require_packer_sync = __commonJS((exports, module) => {
   var hasSyncZlib = true;
   var zlib = __require("zlib");
   if (!zlib.deflateSync) {
@@ -13841,11 +13914,11 @@ var require_packer_sync = __commonJS(function(exports, module) {
 });
 
 // node_modules/pngjs/lib/png-sync.js
-var require_png_sync = __commonJS(function(exports) {
-  var parse = require_parser_sync();
+var require_png_sync = __commonJS((exports) => {
+  var parse2 = require_parser_sync();
   var pack = require_packer_sync();
   exports.read = function(buffer, options) {
-    return parse(buffer, options || {});
+    return parse2(buffer, options || {});
   };
   exports.write = function(png, options) {
     return pack(png, options);
@@ -13853,7 +13926,7 @@ var require_png_sync = __commonJS(function(exports) {
 });
 
 // node_modules/pngjs/lib/png.js
-var require_png = __commonJS(function(exports) {
+var require_png = __commonJS((exports) => {
   var util = __require("util");
   var Stream = __require("stream");
   var Parser = require_parser_async();
@@ -13977,7 +14050,7 @@ var require_png = __commonJS(function(exports) {
 });
 
 // node_modules/pixelmatch/index.js
-var require_pixelmatch = __commonJS(function(exports, module) {
+var require_pixelmatch = __commonJS((exports, module) => {
   module.exports = pixelmatch;
   var defaultOptions = {
     threshold: 0.1,
@@ -14171,6 +14244,10 @@ var init_core = __esm(() => {
 });
 
 // src/migrate/compare.ts
+var exports_compare = {};
+__export(exports_compare, {
+  compareV6: () => compareV6
+});
 import { mkdirSync as mkdirSync9, readFileSync as readFileSync16, writeFileSync as writeFileSync9 } from "node:fs";
 import path20 from "node:path";
 async function compareV6(LEGACY, SOURCE, BASELINE, REPORT) {
@@ -14218,6 +14295,12 @@ var init_compare = __esm(() => {
 });
 
 // src/migrate/storybook.ts
+var exports_storybook = {};
+__export(exports_storybook, {
+  migrateStorybook: () => migrateStorybook2,
+  isStorybookWorkDir: () => isStorybookWorkDir2
+});
+import { createHash as createHash6 } from "node:crypto";
 import { copyFileSync as copyFileSync3, existsSync as existsSync15, mkdirSync as mkdirSync10, readdirSync as readdirSync14, readFileSync as readFileSync17, writeFileSync as writeFileSync10 } from "node:fs";
 import path21 from "node:path";
 function isStorybookWorkDir2(LEGACY) {
@@ -14228,16 +14311,223 @@ function isStorybookWorkDir2(LEGACY) {
   const agent = existsSync15(path21.join(LEGACY, "_trace/agent.json")) ? JSON.parse(readFileSync17(path21.join(LEGACY, "_trace/agent.json"), "utf8")) : {};
   return agent.styleMode === "tailwind" || /tailwindcss/i.test(head);
 }
-var droppedVars2;
+function hostContent2(html, hostClass = "pv-host") {
+  const body2 = html.slice(Math.max(0, html.search(/<body[\s>]/)));
+  const find = (nodes2) => {
+    for (const n of nodes2) {
+      if (!isEl(n))
+        continue;
+      if ((n.attrs.find((a) => a[0] === "class")?.[1] ?? "").split(/\s+/).includes(hostClass))
+        return n;
+      const hit = find(n.children);
+      if (hit)
+        return hit;
+    }
+  };
+  const host = find(parseHtml(body2.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "")));
+  if (!host)
+    throw new Error(`预览里没有 .${hostClass}`);
+  const clean = (n) => {
+    if (!isEl(n))
+      return n;
+    const attrs = n.attrs.filter(([k]) => !k.startsWith("data-pv-")).map(([k, v]) => k === "class" && v !== null ? [k, v.split(/\s+/).filter((c) => c && !c.startsWith("pv-")).join(" ")] : [k, v]).map(([k, v]) => k === "style" && v ? [k, fixStyle2(v)] : [k, v]).filter(([k, v]) => !((k === "class" || k === "style") && v === ""));
+    const out = { ...n, attrs, children: n.children.map(clean) };
+    if (n.tag === "svg" && /\s(?:fill|stroke|stop-color)="(?:#|rgba?\()/i.test(serializeHtml([out])) && !out.attrs.some(([k]) => k === "data-ds-source"))
+      out.attrs = [...out.attrs, ["data-ds-source", null]];
+    return out;
+  };
+  const nodes = host.children.map(clean).filter((n) => !("text" in n) || n.text.trim());
+  const elements = nodes.filter(isEl);
+  if (elements.length === 1 && nodes.length === 1)
+    return nodes;
+  return [{ tag: "div", attrs: [["style", "display:contents"]], self: false, children: nodes }];
+}
+function migrateStorybook2(LEGACY, OUT) {
+  const read = (p) => JSON.parse(readFileSync17(path21.join(LEGACY, p), "utf8"));
+  const agent = existsSync15(path21.join(LEGACY, "_trace/agent.json")) ? read("_trace/agent.json") : {};
+  const cssFile = (agent.cssFile ?? "vendor.css").replace(/[^\w.-]/g, "") || "vendor.css";
+  mkdirSync10(path21.join(OUT, "assets"), { recursive: true });
+  copyFileSync3(path21.join(LEGACY, "data/preview.css"), path21.join(OUT, "assets", cssFile));
+  const sysFile = path21.join(OUT, "system.json");
+  const sys = JSON.parse(readFileSync17(sysFile, "utf8"));
+  sys.styleMode = "vendored";
+  sys.assets = { ...sys.assets ?? {}, vendoredCss: [cssFile] };
+  writeFileSync10(sysFile, JSON.stringify(sys, null, 2) + `
+`);
+  const tokenDoc = JSON.parse(readFileSync17(path21.join(OUT, "tokens.json"), "utf8"));
+  const vendored = readFileSync17(path21.join(OUT, "assets", cssFile), "utf8");
+  knownVars2 = new Set([
+    ...Object.entries(tokenDoc.tokens).flatMap(([n, t]) => typeof t.$value === "object" && t.$value ? [n, ...Object.keys(t.$value).map((k) => `${n}-${k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}`)] : [n]),
+    ...[...vendored.matchAll(/(?:^|[{;\s])--([\w-]+)\s*:/g)].map((m) => m[1])
+  ]);
+  droppedVars2.clear();
+  const ix = read("data/components/index.json");
+  const categories = new Map;
+  const report2 = [];
+  const written = [];
+  for (const item of ix.items) {
+    const dir = path21.dirname(item);
+    const spec = read(`data/components/${item}`);
+    const pv = read(`data/components/${dir}/preview.json`);
+    const id = kebab3(spec.name);
+    const variants = pv.variants ?? [];
+    const st = pv.states && "options" in pv.states ? pv.states : undefined;
+    const stateKey = st?.key ?? (variants.some((v) => v.key === "state") ? "status" : "state");
+    const props = variants.map((v) => ({
+      key: v.key,
+      label: v.label,
+      values: v.options.map((o) => ({ value: slug2(o.value), label: String(o.label) })),
+      default: slug2(pv.default[v.key] ?? v.options[0].value)
+    }));
+    const states = st ? { key: st.key, label: st.label, default: slug2(pv.default[st.key] ?? st.options[0].value), values: st.options.map((o) => ({ value: slug2(o.value), label: String(o.label) })) } : { key: stateKey, label: "状态", default: "default", values: [{ value: "default", label: "默认" }] };
+    const toWhen = (key) => {
+      const w = {};
+      for (const kv of key.split("&").filter(Boolean)) {
+        const [k, v] = kv.split("=");
+        w[k] = slug2(v);
+      }
+      if (!st)
+        w[stateKey] = "default";
+      return w;
+    };
+    const rows = Object.entries(pv.combos).map(([key, file2]) => ({ when: toWhen(key), nodes: hostContent2(readFileSync17(path21.join(LEGACY, "data/components", dir, file2), "utf8")) }));
+    const { template, values } = inferTemplate(rows.map((r) => r.nodes), id);
+    const axes = [...props.map((p) => p.key), states.key];
+    const f = factor(rows.map((r, i) => ({ when: r.when, v: values[i] })), axes);
+    const all = axes.reduce((acc, k) => acc.flatMap((w) => (k === states.key ? states.values : props.find((p) => p.key === k).values).map((v) => ({ ...w, [k]: v.value }))), [{}]);
+    const have = new Set(rows.map((r) => JSON.stringify(axes.map((k) => r.when[k]))));
+    const whyOf = (w) => {
+      const hit = Object.entries(pv.omitted ?? {}).find(([k]) => JSON.stringify(axes.map((a) => toWhen(k)[a])) === JSON.stringify(axes.map((a) => w[a])));
+      return hit?.[1].why ?? "源规范的预览没有画这个组合";
+    };
+    const exclude = all.filter((w) => !have.has(JSON.stringify(axes.map((k) => w[k])))).map((w) => ({ when: w, why: whyOf(w) }));
+    const summary = text2(spec.summary) || `${spec.title} ${spec.name}`;
+    const c = {
+      $schema: "octo-component/1",
+      uid: uid2(id),
+      id,
+      name: spec.title,
+      enName: spec.name,
+      category: spec.group,
+      status: "stable",
+      props,
+      states,
+      template,
+      ...Object.keys(f.data).length ? { data: f.data } : {},
+      propData: Object.fromEntries(props.map((p) => [p.key, Object.fromEntries(p.values.map((v) => [v.value, f.axisData[p.key]?.[v.value] ?? {}]))])),
+      stateData: Object.fromEntries(states.values.map((v) => [v.value, f.axisData[states.key]?.[v.value] ?? {}])),
+      ...f.overrides.length ? { overrides: f.overrides.map((o) => ({ when: o.when, data: o.data, why: "沿用源组件库的预览：这个组合和按维度推出的值不同" })) } : {},
+      ...exclude.length ? { exclude } : {},
+      styles: { mode: "vendored", rules: [] },
+      preview: { width: 1440 },
+      docs: { summary, use: (spec.use ?? []).map(text2).filter(Boolean), ...spec.dont?.length ? { dont: spec.dont.map(text2).filter(Boolean) } : {} },
+      meta: { importedFrom: `data/components/${dir}`, styleMode: "tailwind" }
+    };
+    const mismatch = rows.filter((r) => {
+      try {
+        return canonical(parseHtml(renderCombo(c, r.when, { attrs: false }).html)) !== canonical(r.nodes);
+      } catch {
+        return true;
+      }
+    }).map((r) => Object.values(r.when).join("/"));
+    const file = `components/${spec.group}/${id}/component.json`;
+    written.push({ file, c });
+    categories.set(spec.group, [...categories.get(spec.group) ?? [], id]);
+    report2.push({ component: id, combos: rows.length, excluded: exclude.length, templateChars: template.length, waived: [], errors: mismatch.length ? [`RENDER_MISMATCH ${mismatch.length} 个组合渲染结果和源预览不同：${mismatch.slice(0, 3).join("、")}`] : [] });
+  }
+  const write = (rel, data) => {
+    mkdirSync10(path21.dirname(path21.join(OUT, rel)), { recursive: true });
+    writeFileSync10(path21.join(OUT, rel), JSON.stringify(data, null, 2) + `
+`);
+  };
+  const index = { $schema: "octo-index/1", categories: ix.groups.filter((g) => categories.has(g)).map((g, i) => ({ id: g, label: g, order: i + 1, items: categories.get(g) })) };
+  write("components/index.json", index);
+  for (const w of written)
+    write(w.file, w.c);
+  const src = loadSource(OUT);
+  const ctx = contextOf(src);
+  for (const w of written) {
+    const r = validateComponent(w.c, w.file, ctx);
+    const codes = [...new Set(r.errors.map((e) => e.code))];
+    const waive = codes.filter((code) => WAIVE2[code]);
+    if (waive.length) {
+      w.c.waivers = waive.map((code) => ({ code, why: WAIVE2[code] }));
+      write(w.file, w.c);
+    }
+    const row = report2.find((x) => x.component === w.c.id);
+    row.waived = waive;
+    row.errors = [...row.errors, ...r.errors.filter((e) => !WAIVE2[e.code]).map((e) => `${e.code} ${e.message}`)];
+  }
+  const patterns = [];
+  if (existsSync15(path21.join(LEGACY, "data/patterns/index.json"))) {
+    const pix = read("data/patterns/index.json");
+    const cats = new Map;
+    for (const item of pix.items) {
+      const dir = path21.dirname(item);
+      const spec = read(`data/patterns/${item}`);
+      const page = readdirSync14(path21.join(LEGACY, "data/patterns", dir)).find((f) => f.endsWith(".html"));
+      if (!page)
+        continue;
+      const raw2 = readFileSync17(path21.join(LEGACY, "data/patterns", dir, page), "utf8");
+      const width = Number(/data-w="(\d+)"/.exec(raw2)?.[1] ?? 1440);
+      const html = serializeHtml(hostContent2(raw2, "pv-story"));
+      const id = kebab3(spec.name);
+      const pt = {
+        $schema: "octo-pattern/1",
+        uid: `pt_${createHash6("sha256").update(`pattern:${id}`).digest("hex").slice(0, 12)}`,
+        id,
+        name: spec.title,
+        category: spec.group,
+        status: "stable",
+        layout: { region: "page", tag: "div", children: [{ html }] },
+        contentArea: "page",
+        docs: {
+          summary: text2(spec.summary) || `${spec.title} ${spec.name}`,
+          ...spec.use?.length ? { useWhen: spec.use.map(text2).filter(Boolean) } : {},
+          ...spec.parts?.length ? { structure: spec.parts.map((x) => `${x.part ? `${x.part}：` : ""}${text2(x)}`).filter(Boolean) } : {}
+        },
+        preview: { width },
+        meta: { importedFrom: `data/patterns/${dir}`, styleMode: "tailwind" }
+      };
+      write(`patterns/${spec.group}/${id}/pattern.json`, pt);
+      cats.set(spec.group, [...cats.get(spec.group) ?? [], id]);
+      patterns.push({ pattern: id, chars: html.length });
+    }
+    write("patterns/index.json", { $schema: "octo-index/1", categories: pix.groups.filter((g) => cats.has(g)).map((g, i) => ({ id: g, label: g, order: i + 1, items: cats.get(g) })) });
+  }
+  knownVars2 = undefined;
+  const exceptions = [...droppedVars2].map(([v, n]) => ({ kind: "undefined-variable", detail: `源预览里 ${n} 处用了不存在的变量 --${v}，浏览器本就忽略这些声明；迁移时删去，显示不变` }));
+  return { styleMode: "vendored", cssFile, components: report2, patterns, exceptions };
+}
+var slug2 = (v) => String(v).replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "v", kebab3 = (s) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase(), text2 = (x) => (typeof x === "string" ? x : x?.t ?? "").trim(), uid2 = (id) => `cp_${createHash6("sha256").update(`component:${id}`).digest("hex").slice(0, 12)}`, knownVars2, droppedVars2, fixStyle2 = (style) => {
+  if (!knownVars2)
+    return style;
+  return style.split(";").filter((d) => {
+    const bad = [...d.matchAll(/var\(--([\w-]+)/g)].map((m) => m[1]).filter((v) => !v.startsWith("tw-") && !knownVars2.has(v));
+    for (const v of bad)
+      droppedVars2.set(v, (droppedVars2.get(v) ?? 0) + 1);
+    return !bad.length;
+  }).join(";").trim();
+}, WAIVE2;
 var init_storybook = __esm(() => {
   init_io();
   init_validate();
   init_unify();
   init_render();
   droppedVars2 = new Map;
+  WAIVE2 = {
+    PARADIGM_LITERAL_COLOR: "源组件库渲染出的行内颜色，原样保留（Tailwind 模式）",
+    PARADIGM_CLASS_UNDEFINED: "源组件库的标记类（如 group、peer）或运行时类，本身没有样式",
+    PARADIGM_STATES: "源规范的预览没有画这些状态，迁移不补造",
+    PARADIGM_DOCS: "源规范没有写用途 / 使用规则（转化报告已记录），待设计补充"
+  };
 });
 
 // src/migrate/compareStorybook.ts
+var exports_compareStorybook = {};
+__export(exports_compareStorybook, {
+  compareStorybook: () => compareStorybook
+});
 import { mkdirSync as mkdirSync11, readFileSync as readFileSync18, writeFileSync as writeFileSync11 } from "node:fs";
 import path22 from "node:path";
 function v6Combo(file) {
@@ -14256,8 +14546,8 @@ function v6Combo(file) {
     }
   };
   const strip = (n) => isEl(n) ? { ...n, attrs: n.attrs.filter(([k]) => !k.startsWith("data-pv-")).map(([k, v]) => [k, k === "class" && v ? v.split(/\s+/).filter((c) => !c.startsWith("pv-")).join(" ") : v]), children: n.children.map(strip) } : n;
-  const body = html.slice(Math.max(0, html.search(/<body[\s>]/))).replace(/<script[\s\S]*?<\/script>/g, "");
-  return { css, markup: serializeHtml((find(parseHtml(body)) ?? []).map(strip)) };
+  const body2 = html.slice(Math.max(0, html.search(/<body[\s>]/))).replace(/<script[\s\S]*?<\/script>/g, "");
+  return { css, markup: serializeHtml((find(parseHtml(body2)) ?? []).map(strip)) };
 }
 async function compareStorybook(LEGACY, SOURCE, REPORT) {
   const src = loadSource(SOURCE);
@@ -14286,7 +14576,7 @@ async function compareStorybook(LEGACY, SOURCE, REPORT) {
     for (const [key, file] of Object.entries(pv.combos)) {
       const when = Object.fromEntries(key.split("&").filter(Boolean).map((kv) => {
         const [k, v] = kv.split("=");
-        return [k, slug2(v)];
+        return [k, slug3(v)];
       }));
       const v6 = v6Combo(path22.join(LEGACY, "data/components", dir, file));
       const a = await shot(v6.css, v6.markup);
@@ -14307,7 +14597,7 @@ async function compareStorybook(LEGACY, SOURCE, REPORT) {
   const bad = results.filter((r) => r.status !== "same");
   return { components: src.components.length, combos: results.length, same: results.length - bad.length, bad };
 }
-var import_pngjs2, import_pixelmatch2, slug2 = (v) => String(v).replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "v";
+var import_pngjs2, import_pixelmatch2, slug3 = (v) => String(v).replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "v";
 var init_compareStorybook = __esm(() => {
   init_core();
   init_unify();
@@ -14506,11 +14796,11 @@ function startService(opts) {
       return sendJson(res, 401, errorBody("UNAUTHORIZED", "缺少或错误的 x-ds-token"));
     return handleServiceRequest(store, req, res);
   });
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve2, reject) => {
     server.once("error", reject);
     server.listen(opts.port ?? 0, "127.0.0.1", () => {
       const port = server.address().port;
-      resolve({ port, token, url: `http://127.0.0.1:${port}`, store, stop: () => new Promise((r) => server.close(() => r())) });
+      resolve2({ port, token, url: `http://127.0.0.1:${port}`, store, stop: () => new Promise((r) => server.close(() => r())) });
     });
   });
 }
@@ -14749,7 +15039,7 @@ function normalizeV6Tokens(v6) {
       }
     });
     const famGroup = (() => {
-      const i = groups.findIndex((g) => g.kind === "styles");
+      const i = groups.findIndex((g2) => g2.kind === "styles");
       const g = groups[Math.max(0, i)];
       return g ? /^[a-z0-9][a-z0-9-]*$/.test(g.id) ? `${fam}-${g.id}` : `${fam}-${Math.max(0, i) + 1}` : `${fam}-styles`;
     })();
@@ -15005,9 +15295,9 @@ var fixStyle = (style) => {
   }).join(";").trim();
 };
 function hostContent(html, hostClass = "pv-host") {
-  const body = html.slice(Math.max(0, html.search(/<body[\s>]/)));
-  const find = (nodes) => {
-    for (const n of nodes) {
+  const body2 = html.slice(Math.max(0, html.search(/<body[\s>]/)));
+  const find = (nodes2) => {
+    for (const n of nodes2) {
       if (!isEl(n))
         continue;
       if ((n.attrs.find((a) => a[0] === "class")?.[1] ?? "").split(/\s+/).includes(hostClass))
@@ -15017,7 +15307,7 @@ function hostContent(html, hostClass = "pv-host") {
         return hit;
     }
   };
-  const host = find(parseHtml(body.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "")));
+  const host = find(parseHtml(body2.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "")));
   if (!host)
     throw new Error(`预览里没有 .${hostClass}`);
   const clean = (n) => {
@@ -15089,7 +15379,7 @@ function migrateStorybook(LEGACY, OUT) {
         w[stateKey] = "default";
       return w;
     };
-    const rows = Object.entries(pv.combos).map(([key, file]) => ({ when: toWhen(key), nodes: hostContent(readFileSync13(path16.join(LEGACY, "data/components", dir, file), "utf8")) }));
+    const rows = Object.entries(pv.combos).map(([key, file2]) => ({ when: toWhen(key), nodes: hostContent(readFileSync13(path16.join(LEGACY, "data/components", dir, file2), "utf8")) }));
     const { template, values } = inferTemplate(rows.map((r) => r.nodes), id);
     const axes = [...props.map((p) => p.key), states.key];
     const f = factor(rows.map((r, i) => ({ when: r.when, v: values[i] })), axes);
@@ -15167,9 +15457,9 @@ function migrateStorybook(LEGACY, OUT) {
       const page = readdirSync10(path16.join(LEGACY, "data/patterns", dir)).find((f) => f.endsWith(".html"));
       if (!page)
         continue;
-      const raw = readFileSync13(path16.join(LEGACY, "data/patterns", dir, page), "utf8");
-      const width = Number(/data-w="(\d+)"/.exec(raw)?.[1] ?? 1440);
-      const html = serializeHtml(hostContent(raw, "pv-story"));
+      const raw2 = readFileSync13(path16.join(LEGACY, "data/patterns", dir, page), "utf8");
+      const width = Number(/data-w="(\d+)"/.exec(raw2)?.[1] ?? 1440);
+      const html = serializeHtml(hostContent(raw2, "pv-story"));
       const id = kebab2(spec.name);
       const pt = {
         $schema: "octo-pattern/1",
@@ -15222,11 +15512,11 @@ function extractInlineStates(input, baseRules = []) {
   const root = /^\.([A-Za-z_][\w-]*)/.exec(c.styles.rules[0]?.selector ?? "")?.[1] ?? c.id;
   for (const m of missing) {
     const s = c.states.values.find((v) => v.value === m.state);
-    const cls = STATE_CLASS[s.interaction ?? ""];
+    const cls2 = STATE_CLASS[s.interaction ?? ""];
     const def = input.stateData[input.states.default] ?? {};
     const cur = input.stateData[s.value] ?? {};
-    const keys = [...new Set([...Object.keys(def), ...Object.keys(cur)])].filter((k) => JSON.stringify(def[k]) !== JSON.stringify(cur[k]));
-    if (!cls) {
+    const keys = [...new Set([...Object.keys(def), ...Object.keys(cur)])].filter((k2) => JSON.stringify(def[k2]) !== JSON.stringify(cur[k2]));
+    if (!cls2) {
       skipped.push({ ...m, why: "不是悬停 / 按下 / 聚焦" });
       continue;
     }
@@ -15263,7 +15553,7 @@ function extractInlineStates(input, baseRules = []) {
     for (const [st, data] of Object.entries(c.stateData)) {
       if (isStyle(data[k]))
         data[k] = st === s.value ? styleOf(decls(data[k]).filter(([p]) => !props.has(p))) : strip(data[k]);
-      data[slot] = st === s.value ? cls : data[slot] ?? "";
+      data[slot] = st === s.value ? cls2 : data[slot] ?? "";
     }
     if (!isRoot && !own) {
       c.template = c.template.replace(new RegExp(`<${tag}(\\s[^>]*?)?\\sclass="([^"]*)"([^>]*?)\\sstyle="([^"{]*)"`, "g"), (all, a = "", klass, b, st) => statics.every((x) => klass.split(/\s+/).includes(x)) ? all.replace(`style="${st}"`, `style="${strip(st)}"`) : all);
@@ -15274,7 +15564,7 @@ function extractInlineStates(input, baseRules = []) {
       same.declarations.push(...defaults.filter((d) => !same.declarations.some((x) => x.prop === d.prop)));
     else
       c.styles.rules.push({ selector, declarations: defaults });
-    c.styles.rules.push({ selector: `${selector}.${cls}`, declarations: diff.map(([prop, value]) => ({ prop, value })) });
+    c.styles.rules.push({ selector: `${selector}.${cls2}`, declarations: diff.map(([prop, value]) => ({ prop, value })) });
     changed.push({ ...m, selector, props: [...props] });
   }
   return { component: c, changed, skipped };
@@ -15369,11 +15659,11 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     }
   })();
   function tokenizeValue(_prop, value) {
-    return value.replace(/(?<![\w.#-])(-?)(\d*\.?\d+)(px|rem|vh|vw)(?![\w-])/g, (m, neg, num, unit) => {
-      if (Number(num) === 0)
+    return value.replace(/(?<![\w.#-])(-?)(\d*\.?\d+)(px|rem|vh|vw)(?![\w-])/g, (m, neg, num2, unit) => {
+      if (Number(num2) === 0)
         return m;
       literalsKept++;
-      return unit === "rem" ? `${neg}${+(Number(num) * REM).toFixed(4)}px` : m;
+      return unit === "rem" ? `${neg}${+(Number(num2) * REM).toFixed(4)}px` : m;
     });
   }
   const tokenizeStyle = (style) => style.split(";").map((d) => d.trim()).filter(Boolean).map((d) => {
@@ -15382,25 +15672,25 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   }).join(";");
   const keyframes = [];
   const atRulesDropped = [];
-  function takeAtRules(text) {
+  function takeAtRules(text2) {
     let out = "", i = 0;
-    for (const m of text.matchAll(/@(-webkit-)?(keyframes|media|supports|container|layer)\b([^{]*)\{/g)) {
+    for (const m of text2.matchAll(/@(-webkit-)?(keyframes|media|supports|container|layer)\b([^{]*)\{/g)) {
       if (m.index < i)
         continue;
       let depth = 1, j = m.index + m[0].length;
-      for (;j < text.length && depth; j++)
-        depth += text[j] === "{" ? 1 : text[j] === "}" ? -1 : 0;
-      const inner = text.slice(m.index + m[0].length, j - 1);
+      for (;j < text2.length && depth; j++)
+        depth += text2[j] === "{" ? 1 : text2[j] === "}" ? -1 : 0;
+      const inner = text2.slice(m.index + m[0].length, j - 1);
       if (m[2] === "keyframes" && !m[1]) {
         const name = m[3].trim();
         if (!keyframes.some((k) => k.name === name))
           keyframes.push({ name, frames: [...inner.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((f) => ({ at: f[1].trim(), declarations: f[2].split(";").map((d) => d.trim()).filter(Boolean).map((d) => ({ prop: d.slice(0, d.indexOf(":")).trim(), value: d.slice(d.indexOf(":") + 1).trim() })) })) });
       } else if (!m[1])
         atRulesDropped.push(`@${m[2]}${m[3]}`.trim());
-      out += text.slice(i, m.index);
+      out += text2.slice(i, m.index);
       i = j;
     }
-    return out + text.slice(i);
+    return out + text2.slice(i);
   }
   const css = takeAtRules(readFileSync14(path17.join(LEGACY, "data/preview.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""));
   const v6Rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].flatMap((m, idx) => splitList(m[1]).map((sel) => ({ selector: sel.trim(), body: m[2], first: /\.([A-Za-z_][\w-]*)/.exec(sel)?.[1], joinable: idx })));
@@ -15417,11 +15707,11 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
       }).join(";");
   v6Rules.splice(0, v6Rules.length, ...v6Rules.filter((r) => r.body.trim()));
   const definedVars = new Set([...Object.keys(tokens), ...[...css.matchAll(/(?:^|[;{\s])--([\w-]+)\s*:/g)].map((m) => m[1])]);
-  const droppedVars = new Map;
+  const droppedVars2 = new Map;
   const usesUndefined = (d) => {
     const miss = [...d.matchAll(/var\(\s*--([\w-]+)\s*\)/g)].map((m) => m[1]).filter((v) => !definedVars.has(v));
     for (const v of miss)
-      droppedVars.set(v, (droppedVars.get(v) ?? 0) + 1);
+      droppedVars2.set(v, (droppedVars2.get(v) ?? 0) + 1);
     return miss.length > 0;
   };
   const toRule = (r) => ({
@@ -15474,8 +15764,8 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   });
   const IDENTITY = { button: "btn" };
   const ID_OVERRIDE = { "Dropdown-级联选择器": { id: "cascader", enName: "Cascader" } };
-  const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
-  const classesIn = (html) => new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/).filter(Boolean)));
+  const kebab3 = (s2) => s2.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+  const classesIn2 = (html) => new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/).filter(Boolean)));
   const htmlsOf = (d) => d.renders?.length ? d.renders.map((x) => x.html) : [d.html];
   const pvInMarkup = new Set(v6s.flatMap((d) => htmlsOf(d).flatMap((h) => [...h.matchAll(/\s(data-pv-[\w-]+)/g)].map((m) => m[1]))));
   let previewOnlyDropped = 0;
@@ -15488,10 +15778,10 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   }
   const usedBy = new Map;
   for (const d of v6s)
-    for (const c of new Set(htmlsOf(d).flatMap((h) => [...classesIn(h)])))
+    for (const c of new Set(htmlsOf(d).flatMap((h) => [...classesIn2(h)])))
       usedBy.set(c, new Set([...usedBy.get(c) ?? [], d.component]));
   const ownerOf = (r) => r.first && usedBy.get(r.first)?.size === 1 ? [...usedBy.get(r.first)][0] : undefined;
-  const join = (rs) => rs.reduce((acc, r) => {
+  const join2 = (rs) => rs.reduce((acc, r) => {
     const last = acc[acc.length - 1];
     if (last && last.body === r.body && last.joinable === r.joinable)
       last.selector += `,${r.selector}`;
@@ -15512,7 +15802,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     padding: ["padding-top", "padding-right", "padding-bottom", "padding-left", "padding-inline", "padding-block"],
     margin: ["margin-top", "margin-right", "margin-bottom", "margin-left", "margin-inline", "margin-block"]
   };
-  const propSet = (body) => new Set(body.split(";").map((d) => d.slice(0, d.indexOf(":")).trim()).filter(Boolean).flatMap((p) => [p, ...SHORTHAND[p] ?? []]));
+  const propSet = (body2) => new Set(body2.split(";").map((d) => d.slice(0, d.indexOf(":")).trim()).filter(Boolean).flatMap((p) => [p, ...SHORTHAND[p] ?? []]));
   const classlessKey = (sel) => !/\.[A-Za-z_][\w-]*[^\s>+~]*$/.test(sel.trim()) && /\[[^\]]+\][^\s>+~]*$/.test(sel.trim());
   const elemsOf = new Map;
   const markupOf = new Map;
@@ -15522,12 +15812,12 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     markupOf.set(d.component, new Set(els.flatMap((e) => [...e])));
   }
   const stripFns = (sel) => {
-    let s = sel, prev = "";
-    while (s !== prev) {
-      prev = s;
-      s = s.replace(/::?[\w-]+\([^()]*\)/g, "");
+    let s2 = sel, prev = "";
+    while (s2 !== prev) {
+      prev = s2;
+      s2 = s2.replace(/::?[\w-]+\([^()]*\)/g, "");
     }
-    return s;
+    return s2;
   };
   const required = (sel) => [...stripFns(sel).matchAll(/\.([A-Za-z_][\w-]*)/g)].map((m) => m[1]);
   const subjectOf = (sel) => {
@@ -15580,13 +15870,13 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   }
   const scopeCopy = (sel, root) => {
     const pe = /(::[\w-]+(?:\([^)]*\))?)$/.exec(sel.trim());
-    const body = pe ? sel.trim().slice(0, pe.index) : sel.trim();
-    return `:is(${body}):where(.${root}, .${root} *)${pe ? pe[1] : ""}`;
+    const body2 = pe ? sel.trim().slice(0, pe.index) : sel.trim();
+    return `:is(${body2}):where(.${root}, .${root} *)${pe ? pe[1] : ""}`;
   };
-  const baseRules = join(v6Rules.filter((r) => !ownerOf(r))).map(toRule);
+  const baseRules = join2(v6Rules.filter((r) => !ownerOf(r))).map(toRule);
   write("styles/base.json", { $schema: "octo-styles/1", rules: [...baseRules, ...extraRules], ...keyframes.length ? { keyframes } : {} });
   const baseProps = (classes) => new Set(baseRules.filter((r) => [...r.selector.matchAll(/\.([A-Za-z_][\w-]*)/g)].some((m) => classes.includes(m[1]))).flatMap((r) => r.declarations.map((d) => d.prop)));
-  const decode = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+  const decode2 = (s2) => s2.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
   function tokenize(html) {
     const out = [];
     const ATTR = /([^\s=>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"'=<`]+)))?/g;
@@ -15599,33 +15889,33 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
       if (m[6] !== undefined)
         throw new Error(`无法解析的 HTML：${html.slice(m.index, m.index + 60)}`);
       if (m[5] !== undefined)
-        out.push({ k: "text", text: decode(m[5]) });
+        out.push({ k: "text", text: decode2(m[5]) });
       else if (m[1])
         out.push({ k: "close", tag: m[2] });
       else
         out.push({ k: "open", tag: m[2], attrs: [...m[3].matchAll(ATTR)].map((a) => {
           const v = a[2] ?? a[3] ?? a[4];
-          return [a[1], v === undefined ? null : decode(v)];
+          return [a[1], v === undefined ? null : decode2(v)];
         }), self: !!m[4] });
     }
     return out;
   }
   const sig = (ts) => ts.map((t) => t.k === "open" ? `<${t.tag} ${t.attrs.map((a) => a[0]).join(" ")}>` : t.k === "close" ? `</${t.tag}>` : t.k === "comment" ? `<!--${t.text}-->` : "T").join("");
-  function infer(combos) {
+  function infer(combos2) {
     const groups = [];
     const bySig = new Map;
-    for (const c of combos) {
-      const s = sig(c.toks);
-      if (!bySig.has(s))
-        bySig.set(s, []), groups.push(bySig.get(s));
-      bySig.get(s).push(c);
+    for (const c of combos2) {
+      const s2 = sig(c.toks);
+      if (!bySig.has(s2))
+        bySig.set(s2, []), groups.push(bySig.get(s2));
+      bySig.get(s2).push(c);
     }
-    const values = new Map(combos.map((c) => [c, {}]));
+    const values = new Map(combos2.map((c) => [c, {}]));
     let n = 0;
     const slot = (kind) => `${kind}${++n}`;
     const parts = groups.map((g, gi) => {
       const flag = groups.length > 1 ? `shape${gi + 1}` : undefined;
-      for (const c of combos)
+      for (const c of combos2)
         if (flag)
           values.get(c)[flag] = g.includes(c);
       let tpl = "";
@@ -15652,9 +15942,9 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
           if (name === "class") {
             const lists = vs.map((v) => (v ?? "").split(/\s+/).filter(Boolean));
             const common = lists[0].filter((x) => lists.every((l) => l.includes(x)));
-            const k = slot("cls");
-            g.forEach((c, j) => values.get(c)[k] = lists[j].filter((x) => !common.includes(x)).join(" "));
-            return void (tpl += ` class="${[...common, `{{${k}}}`].join(" ")}"`);
+            const k2 = slot("cls");
+            g.forEach((c, j) => values.get(c)[k2] = lists[j].filter((x) => !common.includes(x)).join(" "));
+            return void (tpl += ` class="${[...common, `{{${k2}}}`].join(" ")}"`);
           }
           const k = slot(name === "style" ? "style" : "attr");
           g.forEach((c, j) => values.get(c)[k] = vs[j] ?? "");
@@ -15666,13 +15956,13 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     });
     return { template: parts.join(""), values };
   }
-  function factor(combos, values, axes, stateKey) {
-    const keys = [...new Set(combos.flatMap((c) => Object.keys(values.get(c))))].sort();
+  function factor2(combos2, values, axes, stateKey) {
+    const keys = [...new Set(combos2.flatMap((c) => Object.keys(values.get(c))))].sort();
     const data = {};
     const axisData = Object.fromEntries(axes.map((a) => [a, {}]));
     const overrides = new Map;
     for (const k of keys) {
-      const defined = combos.filter((c) => values.get(c)[k] !== undefined);
+      const defined = combos2.filter((c) => values.get(c)[k] !== undefined);
       const v = (c) => values.get(c)[k];
       const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       if (defined.every((c) => same(v(c), v(defined[0])))) {
@@ -15684,7 +15974,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
         const map = new Map;
         for (const val of new Set(defined.map((c) => c.when[a]))) {
           const counts = new Map;
-          for (const c of defined.filter((c) => c.when[a] === val))
+          for (const c of defined.filter((c2) => c2.when[a] === val))
             counts.set(JSON.stringify(v(c)), (counts.get(JSON.stringify(v(c))) ?? 0) + 1);
           map.set(val, JSON.parse([...counts].sort((x, y) => y[1] - x[1])[0][0]));
         }
@@ -15706,7 +15996,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   const categories = new Map;
   const exceptions = [];
   const docText = (x) => typeof x === "string" ? x : x.text ?? x.t ?? ([x.name ?? x.part, x.desc].filter(Boolean).join("：") || "");
-  for (const [v, n] of droppedVars)
+  for (const [v, n] of droppedVars2)
     exceptions.push({ component: "基础样式", kind: "未定义的变量", detail: `源预览样式里 ${n} 处用了不存在的变量 --${v}，浏览器本就忽略这些声明；迁移时删去，显示不变` });
   if (tokenDupes.length)
     exceptions.push({ component: "基础样式", kind: "重复的 Token 定义", detail: `源预览样式在 :root 里重复定义了 ${tokenDupes.length} 个 Token，值以 Token 为准，没有放进基础样式` });
@@ -15722,7 +16012,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   for (const d of v6s) {
     const { en, dir } = partsOf(d.component);
     const cat = dir || DEFAULT_CATEGORY;
-    const { id, enName } = ID_OVERRIDE[en] ?? { id: kebab(en), enName: en };
+    const { id, enName } = ID_OVERRIDE[en] ?? { id: kebab3(en), enName: en };
     const spec = read(path17.join(LEGACY, "data/components", dir, en, "spec.json"));
     const rootClass = v6Classes.has(id) || extraClasses.has(id) ? `${id}-box` : id;
     const props = (d.variants ?? []).map((v) => ({ key: v.key, label: v.label, values: v.options, default: s(d.default[v.key] ?? v.options[0].value) }));
@@ -15757,7 +16047,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     const axes = [...props.map((p) => p.key), states.key];
     const keyOf = (w) => axes.map((a) => `${a}=${w[a]}`).join("&");
     const addRoot = (html) => /^\s*<[a-zA-Z][\w-]*[^>]*\sclass="/.test(html) ? html.replace(/^(\s*<[a-zA-Z][\w-]*[^>]*?\sclass=")/, `$1${rootClass} `) : html.replace(/^(\s*<[a-zA-Z][\w-]*)/, `$1 class="${rootClass}"`);
-    const raw = d.renders?.length ? d.renders.flatMap((x) => {
+    const raw2 = d.renders?.length ? d.renders.flatMap((x) => {
       const w0 = whenOf(x.when);
       const w = w0 && Object.fromEntries(axes.map((a) => [a, w0[a] ?? (a === states.key ? states.default : props.find((p) => p.key === a).default)]));
       if (!w) {
@@ -15766,39 +16056,39 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
       }
       return [{ when: w, html: x.html, v6: x.html }];
     }) : [{ when: { [states.key]: "default" }, html: `<div class="pv-gallery">${d.html}</div>`, v6: `<div class="pv-gallery">${d.html}</div>` }];
-    const multiRoot = raw.some((x) => topLevelElements(x.html) !== 1);
+    const multiRoot = raw2.some((x) => topLevelElements(x.html) !== 1);
     if (multiRoot)
       exceptions.push({ component: en, kind: "加外层", detail: "v6 预览有多个并列根元素，迁移时包一层 <div> 作为组件根" });
     const dropUndefined = (html) => html.replace(/\sclass="([^"]*)"/g, (_m, v) => {
-      const keep = v.split(/\s+/).filter((c) => !c || v6Classes.has(c) || (dropped.add(c), false));
+      const keep = v.split(/\s+/).filter((c2) => !c2 || v6Classes.has(c2) || (dropped.add(c2), false));
       return ` class="${keep.join(" ")}"`;
     });
     const dropped = new Set;
-    const combos = raw.map((x) => ({ when: x.when, toks: tokenize(addRoot(dropUndefined(multiRoot ? `<div>${x.html.trim()}</div>` : x.html.trim()))) }));
+    const combos2 = raw2.map((x) => ({ when: x.when, toks: tokenize(addRoot(dropUndefined(multiRoot ? `<div>${x.html.trim()}</div>` : x.html.trim()))) }));
     if (dropped.size)
       exceptions.push({ component: en, kind: "去掉无效类", detail: `${[...dropped].join("、")}：v6 样式里没有定义，删去不影响显示` });
     const mineCopies = new Set(copies.get(d.component) ?? []);
-    const ownRules = join([...v6Rules.filter((r) => ownerOf(r) === d.component), ...mineCopies].sort((a, b) => v6Rules.indexOf(a) - v6Rules.indexOf(b)).map((r) => mineCopies.has(r) ? { ...r, selector: scopeCopy(r.selector, rootClass), joinable: -1 - v6Rules.indexOf(r) } : r)).map(toRule);
+    const ownRules = join2([...v6Rules.filter((r) => ownerOf(r) === d.component), ...mineCopies].sort((a, b) => v6Rules.indexOf(a) - v6Rules.indexOf(b)).map((r) => mineCopies.has(r) ? { ...r, selector: scopeCopy(r.selector, rootClass), joinable: -1 - v6Rules.indexOf(r) } : r)).map(toRule);
     const rootDecls = [];
-    const roots = combos.map((c) => c.toks[0]);
+    const roots = combos2.map((c2) => c2.toks[0]);
     const rootStyles = roots.map((t) => t.attrs.find((a) => a[0] === "style")?.[1] ?? null);
     if (rootStyles[0] && rootStyles.every((x) => x === rootStyles[0])) {
       const rootClassesAll = [...new Set(roots.flatMap((t) => (t.attrs.find((a) => a[0] === "class")?.[1] ?? "").split(/\s+/)))];
       const fought = baseProps(rootClassesAll);
-      const decls = tokenizeStyle(rootStyles[0]).split(";").map((x) => ({ prop: x.slice(0, x.indexOf(":")), value: x.slice(x.indexOf(":") + 1) }));
-      if (!decls.some((x) => fought.has(x.prop) || ownRules.some((r) => r.declarations.some((y) => y.prop === x.prop)))) {
-        rootDecls.push(...decls);
+      const decls2 = tokenizeStyle(rootStyles[0]).split(";").map((x) => ({ prop: x.slice(0, x.indexOf(":")), value: x.slice(x.indexOf(":") + 1) }));
+      if (!decls2.some((x) => fought.has(x.prop) || ownRules.some((r) => r.declarations.some((y) => y.prop === x.prop)))) {
+        rootDecls.push(...decls2);
         for (const t of roots)
           t.attrs = t.attrs.filter((a) => a[0] !== "style");
       }
     }
-    for (const c of combos)
-      for (const t of c.toks)
+    for (const c2 of combos2)
+      for (const t of c2.toks)
         if (t.k === "open")
           t.attrs = t.attrs.map(([n, v]) => [n, n === "style" && v ? tokenizeStyle(v) : v]);
-    const { template, values } = infer(combos);
-    const { data, axisData, overrides } = factor(combos, values, axes, states.key);
-    const present = new Set(combos.map((c) => keyOf(c.when)));
+    const { template, values } = infer(combos2);
+    const { data, axisData, overrides } = factor2(combos2, values, axes, states.key);
+    const present = new Set(combos2.map((c2) => keyOf(c2.when)));
     const all = axes.reduce((acc, a) => acc.flatMap((w) => (a === states.key ? states.values : props.find((p) => p.key === a).values).map((v) => ({ ...w, [a]: v.value }))), [{}]);
     const v6Why = (w) => d.exclude?.find((e) => Object.entries(e.when).every(([k, v]) => (k in w) ? w[k] === s(v) : w[states.key] === (v === true ? k : w[states.key])))?.why;
     const exclude = all.filter((w) => !present.has(keyOf(w))).map((w) => ({ when: w, why: v6Why(w) ?? "v6 预览没有这个组合" }));
@@ -15837,21 +16127,21 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     write(`components/${cat}/${id}/component.json`, extracted.component);
     migrated.push({ c: extracted.component, rootClass });
     categories.set(cat, [...categories.get(cat) ?? [], id]);
-    comboMap[id] = raw.map((x) => ({ key: keyOf(x.when), when: x.when, v6: x.v6 }));
-    perComponent[id] = { combos: combos.length, shapes: (template.match(/\{\{#shape\d+\}\}/g) ?? []).length || 1, overrides: overrides.size, exclude: exclude.length, ownRules: ownRules.length, rootStyleMoved: rootDecls.length > 0 };
+    comboMap[id] = raw2.map((x) => ({ key: keyOf(x.when), when: x.when, v6: x.v6 }));
+    perComponent[id] = { combos: combos2.length, shapes: (template.match(/\{\{#shape\d+\}\}/g) ?? []).length || 1, overrides: overrides.size, exclude: exclude.length, ownRules: ownRules.length, rootStyleMoved: rootDecls.length > 0 };
     if (exclude.some((e) => e.why === "v6 预览没有这个组合"))
       exceptions.push({ component: en, kind: "组合排除", detail: `${exclude.length} 个组合 v6 没有预览，已列入 exclude` });
   }
   const v6Index = read(path17.join(LEGACY, "data/components/index.json"));
   const order = v6Index.groups ?? [];
   const itemOrder = v6Index.items.map((p) => partsOf(p.replace(/\/spec\.json$/, "")).en);
-  const idOf = (en) => ID_OVERRIDE[en]?.id ?? kebab(en);
+  const idOf = (en) => ID_OVERRIDE[en]?.id ?? kebab3(en);
   const index = {
     $schema: "octo-index/1",
     categories: [...categories].map(([cat, items]) => ({ id: cat, label: cat, order: order.indexOf(cat) + 1 || 99, items: items.sort((a, b) => itemOrder.map(idOf).indexOf(a) - itemOrder.map(idOf).indexOf(b)) })).sort((a, b) => a.order - b.order)
   };
   write("components/index.json", index);
-  const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+  const VOID2 = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
   function tree(html) {
     const root = { tag: "#root", attrs: [], children: [] };
     const stack = [root];
@@ -15864,7 +16154,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
       else if (t.k === "open") {
         const el = { tag: t.tag, attrs: t.attrs, children: [] };
         top.children.push(el);
-        if (!t.self && !VOID.has(t.tag))
+        if (!t.self && !VOID2.has(t.tag))
           stack.push(el);
       } else {
         while (stack.length > 1 && stack.pop().tag !== t.tag)
@@ -15873,16 +16163,16 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     }
     return root.children;
   }
-  const isEl = (n) => ("tag" in n);
-  const cls = (el) => (el.attrs.find((a) => a[0] === "class")?.[1] ?? "").split(/\s+/).filter(Boolean);
-  const serialize = (n) => ("comment" in n) ? `<!--${n.comment}-->` : ("text" in n) ? escapeHtml(n.text) : `<${n.tag}${n.attrs.map(([k, v]) => v === null ? ` ${k}` : ` ${k}="${escapeHtml(v)}"`).join("")}>${VOID.has(n.tag) ? "" : `${n.children.map(serialize).join("")}</${n.tag}>`}`;
+  const isEl2 = (n) => ("tag" in n);
+  const cls2 = (el) => (el.attrs.find((a) => a[0] === "class")?.[1] ?? "").split(/\s+/).filter(Boolean);
+  const serialize = (n) => ("comment" in n) ? `<!--${n.comment}-->` : ("text" in n) ? escapeHtml(n.text) : `<${n.tag}${n.attrs.map(([k, v]) => v === null ? ` ${k}` : ` ${k}="${escapeHtml(v)}"`).join("")}>${VOID2.has(n.tag) ? "" : `${n.children.map(serialize).join("")}</${n.tag}>`}`;
   function clean(n) {
-    if (!isEl(n))
+    if (!isEl2(n))
       return n;
     const attrs = n.attrs.filter(([k]) => !k.startsWith("data-")).map(([k, v]) => k === "class" && v ? [k, unprefix(` ${v}`).trim().replace(/\s+/g, " ")] : k === "style" && v ? [k, tokenizeStyle(v)] : [k, v]);
     return { ...n, attrs, children: n.children.map(clean) };
   }
-  const contains = (n, pred) => isEl(n) && (pred(n) || n.children.some((c) => contains(c, pred)));
+  const contains = (n, pred) => isEl2(n) && (pred(n) || n.children.some((c) => contains(c, pred)));
   const patternIds = [];
   const patternsDir = path17.join(LEGACY, "_agent/patterns");
   const norm = (h) => h.replace(/>\s+</g, "><").replace(/\s+/g, " ").trim();
@@ -15907,14 +16197,14 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
       return [];
     }
     return rendered.flatMap((x) => {
-      let el = tree(x.html).find(isEl);
-      const frameOnly = (e) => cls(e).every((k) => k === rootClass || k.startsWith("pv-"));
-      while (el && frameOnly(el) && el.children.filter(isEl).length === 1 && !el.children.some((n) => ("text" in n) && n.text.trim()))
-        el = el.children.find(isEl);
+      let el = tree(x.html).find(isEl2);
+      const frameOnly = (e) => cls2(e).every((k) => k === rootClass || k.startsWith("pv-"));
+      while (el && frameOnly(el) && el.children.filter(isEl2).length === 1 && !el.children.some((n) => ("text" in n) && n.text.trim()))
+        el = el.children.find(isEl2);
       if (!el)
         return [];
-      const sig = cls(el).filter((k) => owned.has(k));
-      if (!sig.length)
+      const sig2 = cls2(el).filter((k) => owned.has(k));
+      if (!sig2.length)
         return [];
       const core = { ...el, attrs: el.attrs.map(([k, v]) => [k, k === "class" && v ? v.split(/\s+/).filter((z) => z !== rootClass).join(" ") : v]) };
       const html = serialize(core);
@@ -15924,7 +16214,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
       }).join(" · ");
       const st = c.states.values.find((v) => v.value === x.when[c.states.key]);
       const isDefault = c.props.every((p) => x.when[p.key] === p.default) && x.when[c.states.key] === c.states.default;
-      return [{ c, when: x.when, label, sig, norm: norm(html), words: words(html), interactive: !!st?.interaction, isDefault }];
+      return [{ c, when: x.when, label, sig: sig2, norm: norm(html), words: words(html), interactive: !!st?.interaction, isDefault }];
     });
   });
   const better = (a, b) => {
@@ -15935,16 +16225,16 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   const instanceOf = (e) => {
     if (instanceCache.has(e))
       return instanceCache.get(e);
-    const mine = new Set(cls(e));
-    const cands = signatures.filter((s) => s.sig.every((k) => mine.has(k)));
+    const mine = new Set(cls2(e));
+    const cands = signatures.filter((s2) => s2.sig.every((k) => mine.has(k)));
     let best;
     if (cands.length) {
       const html = serialize(e), n0 = norm(html), w0 = words(html);
-      for (const s of cands) {
-        const exact = s.norm === n0;
-        const key = [exact ? 1 : 0, s.interactive ? 0 : 1, -distance(w0, s.words), s.isDefault ? 1 : 0, s.sig.length];
+      for (const s2 of cands) {
+        const exact = s2.norm === n0;
+        const key = [exact ? 1 : 0, s2.interactive ? 0 : 1, -distance(w0, s2.words), s2.isDefault ? 1 : 0, s2.sig.length];
         if (!best || better(key, best.key))
-          best = { c: s.c, when: s.when, label: s.label, exact, key };
+          best = { c: s2.c, when: s2.when, label: s2.label, exact, key };
       }
     }
     const r = best && { c: best.c, when: best.when, label: best.label, exact: best.exact };
@@ -15979,11 +16269,11 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   const patternCats = new Map;
   for (const pid of existsSync12(patternsDir) ? readdirSync11(patternsDir).filter((x) => existsSync12(path17.join(patternsDir, x, "template.html"))).sort() : []) {
     const html = readFileSync14(path17.join(patternsDir, pid, "template.html"), "utf8");
-    const body = /<body[^>]*>([\s\S]*)<\/body>/.exec(html)[1];
-    const isMain = (e) => cls(e)[0] === "main";
+    const body2 = /<body[^>]*>([\s\S]*)<\/body>/.exec(html)[1];
+    const isMain = (e) => cls2(e)[0] === "main";
     const used = new Set;
     const regionName = (e) => {
-      let n = (cls(e)[0] ?? e.tag).replace(/[^a-z0-9-]/g, "") || "region";
+      let n = (cls2(e)[0] ?? e.tag).replace(/[^a-z0-9-]/g, "") || "region";
       while (used.has(n))
         n += "-2";
       used.add(n);
@@ -15994,8 +16284,8 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     const toRegion = (n) => {
       const extra = n.attrs.filter(([k]) => k !== "class").map(([k]) => k);
       if (extra.length)
-        lost.push(`${n.tag}.${cls(n).join(".")}: ${extra.join(",")}`);
-      return { region: regionName(n), tag: n.tag, ...cls(n).length ? { class: cls(n).join(" ") } : {}, children: n.children.map(toNode).filter((x) => !!x) };
+        lost.push(`${n.tag}.${cls2(n).join(".")}: ${extra.join(",")}`);
+      return { region: regionName(n), tag: n.tag, ...cls2(n).length ? { class: cls2(n).join(" ") } : {}, children: n.children.map(toNode).filter((x) => !!x) };
     };
     const toNode = (n) => {
       if ("text" in n)
@@ -16006,7 +16296,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
         return toRegion(n);
       const hit = instanceOf(n);
       if (hit) {
-        componentNodes.push({ at: `${n.tag}.${cls(n).join(".")}`, component: hit.c.name, combo: hit.label, exact: hit.exact });
+        componentNodes.push({ at: `${n.tag}.${cls2(n).join(".")}`, component: hit.c.name, combo: hit.label, exact: hit.exact });
         const st = hit.c.states.key;
         const props = Object.fromEntries(Object.entries(hit.when).filter(([k]) => k !== st));
         return { component: hit.c.id, ...Object.keys(props).length ? { props } : {}, ...hit.when[st] !== hit.c.states.default ? { state: hit.when[st] } : {} };
@@ -16015,8 +16305,8 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
         return toRegion(n);
       return { html: serialize(n) };
     };
-    const tops = tree(body).map(clean).filter((n) => !(("text" in n) && !n.text.trim()));
-    if (tops.length !== 1 || !isEl(tops[0]))
+    const tops = tree(body2).map(clean).filter((n) => !(("text" in n) && !n.text.trim()));
+    if (tops.length !== 1 || !isEl2(tops[0]))
       throw new Error(`${pid}: 骨架 body 里应恰好一个根元素`);
     const hasMain = contains(tops[0], isMain);
     const layout = hasMain ? toNode(tops[0]) : toRegion(tops[0]);
@@ -16165,20 +16455,20 @@ if (cmd === "mcp") {
     const i = args.indexOf(k);
     return i >= 0 ? args[i + 1] : undefined;
   };
-  await Promise.resolve().then(() => init_server());
-  await serveMcp(opt("--store"), { tools: opt("--tools") === "admin" ? "admin" : "read", by: opt("--by") });
+  const { serveMcp: serveMcp2 } = await Promise.resolve().then(() => (init_server(), exports_server));
+  await serveMcp2(opt("--store"), { tools: opt("--tools") === "admin" ? "admin" : "read", by: opt("--by") });
   process.exit(0);
 }
 if (cmd === "tidy-templates" && args[0]) {
-  await Promise.resolve().then(() => init_unify2());
-  const { writeFileSync } = await import("fs");
+  const { unifyComponent: unifyComponent2 } = await Promise.resolve().then(() => (init_unify2(), exports_unify));
+  const { writeFileSync: writeFileSync12 } = await import("fs");
   const only = args.includes("--only") ? args[args.indexOf("--only") + 1].split(",") : undefined;
   const src = loadSource(args[0]);
   let changed = 0, failed = 0;
   for (const { file, data: c } of src.components) {
     if (!/\{\{#shape\d+\}\}/.test(c.template) || only && !only.includes(c.id))
       continue;
-    const r = unifyComponent(c);
+    const r = unifyComponent2(c);
     if (!r.ok) {
       failed++;
       console.log(`  \u2717 ${c.id}\uFF1A${r.mismatches.length} \u4E2A\u7EC4\u5408\u6E32\u67D3\u7ED3\u679C\u4F1A\u53D8\uFF0C\u4FDD\u6301\u539F\u6837\uFF08${r.mismatches.slice(0, 3).join("\u3001")}\uFF09`);
@@ -16187,7 +16477,7 @@ if (cmd === "tidy-templates" && args[0]) {
     changed++;
     console.log(`  \u2713 ${c.id}\uFF1A${r.before} \u4E2A\u5F62\u6001 \u2192 \u4E00\u4E2A\u7ED3\u6784\uFF0C\u6A21\u677F ${c.template.length} \u2192 ${r.component.template.length} \u5B57\u7B26`);
     if (args.includes("--write"))
-      writeFileSync(path23.join(args[0], file), JSON.stringify(r.component, null, 2) + `
+      writeFileSync12(path23.join(args[0], file), JSON.stringify(r.component, null, 2) + `
 `);
   }
   const after = loadSource(args[0]).components.filter((x) => /\{\{#shape\d+\}\}/.test(x.data.template)).length;
@@ -16200,8 +16490,8 @@ if (cmd === "tidy-templates" && args[0]) {
   process.exit(0);
 }
 if (cmd === "check-frame") {
-  await Promise.resolve().then(() => init_frameCheck2());
-  const r = await checkFrames2(args.filter((a) => !a.startsWith("--")));
+  const { checkFrames: checkFrames3 } = await Promise.resolve().then(() => (init_frameCheck2(), exports_frameCheck));
+  const r = await checkFrames3(args.filter((a) => !a.startsWith("--")));
   if (!r) {
     console.log("\u6CA1\u6709\u53EF\u7528\u7684\u65E0\u5934\u6D4F\u89C8\u5668\uFF08Playwright\uFF09\uFF0C\u9884\u89C8\u683C\u5951\u7EA6\u672A\u68C0\u67E5");
     process.exit(0);
@@ -16213,11 +16503,11 @@ if (cmd === "check-frame") {
   process.exit(r.issues.length ? 1 : 0);
 }
 if (cmd === "compare-v6") {
-  const [legacy, source, report] = args.filter((a) => !a.startsWith("--"));
-  await Promise.resolve().then(() => init_compare());
-  await Promise.resolve().then(() => init_storybook());
-  await Promise.resolve().then(() => init_compareStorybook());
-  const r = isStorybookWorkDir2(legacy) ? await compareStorybook(legacy, source, report) : await compareV6(legacy, source, path23.join(source, "../v6-baseline.json"), report);
+  const [legacy, source, report2] = args.filter((a) => !a.startsWith("--"));
+  const { compareV6: compareV62 } = await Promise.resolve().then(() => (init_compare(), exports_compare));
+  const { isStorybookWorkDir: isStorybookWorkDir3 } = await Promise.resolve().then(() => (init_storybook(), exports_storybook));
+  const { compareStorybook: compareStorybook2 } = await Promise.resolve().then(() => (init_compareStorybook(), exports_compareStorybook));
+  const r = isStorybookWorkDir3(legacy) ? await compareStorybook2(legacy, source, report2) : await compareV62(legacy, source, path23.join(source, "../v6-baseline.json"), report2);
   if (!r) {
     console.log("\u6CA1\u6709\u53EF\u7528\u7684\u65E0\u5934\u6D4F\u89C8\u5668\uFF08Playwright\uFF09\uFF0C\u672A\u505A\u50CF\u7D20\u5BF9\u6BD4");
     process.exit(0);
@@ -16233,11 +16523,11 @@ if (cmd === "migrate-v6" || cmd === "pack" || cmd === "export-v6" || cmd === "ch
     return i >= 0 ? args[i + 1] : undefined;
   };
   const pos = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")));
-  const packOpts = (report) => ({
+  const packOpts = (report2) => ({
     converter: { name: opt("--converter") ?? "\u89C4\u8303\u8F6C\u5316 Skill", version: opt("--converter-version") ?? "7.0.0" },
     sourceSpec: { name: opt("--spec") ?? "\u672A\u586B\u5199", ...opt("--spec-version") ? { version: opt("--spec-version") } : {}, via: opt("--via") ?? "\u89C4\u8303 Skill \u5305" },
     ...opt("--trace") ? { trace: opt("--trace") } : {},
-    ...report ? { migrateReport: report } : {}
+    ...report2 ? { migrateReport: report2 } : {}
   });
   if (cmd === "check-package") {
     const { dir, cleanup } = openPackage2(pos[0]);
@@ -16272,8 +16562,8 @@ if (cmd === "migrate-v6" || cmd === "pack" || cmd === "export-v6" || cmd === "ch
   if (cmd === "export-v6") {
     const work = mkdtempSync6(path23.join(os7.tmpdir(), "dskit-export-"));
     try {
-      const report = migrateV6(pos[0], path23.join(work, "source"), opt("--proto"), { specName: opt("--spec") });
-      const { manifest, result } = writePackage(path23.join(work, "source"), pos[1], packOpts(report));
+      const report2 = migrateV6(pos[0], path23.join(work, "source"), opt("--proto"), { specName: opt("--spec") });
+      const { manifest, result } = writePackage(path23.join(work, "source"), pos[1], packOpts(report2));
       console.log(`\u5BFC\u5165\u5305\uFF1A${pos[1]}\uFF08${manifest.components.length} \u4E2A\u7EC4\u4EF6\u3001${manifest.patterns.length} \u4E2A Pattern\uFF0C\u5185\u5BB9\u54C8\u5E0C ${manifest.contentHash}\uFF09`);
       console.log(`\u81EA\u68C0\uFF1A${result.ok ? "\u901A\u8FC7" : "\u4E0D\u901A\u8FC7"}\uFF0C\u9519\u8BEF ${result.errors.length} \u4E2A\u3001\u63D0\u9192 ${result.warnings.length} \u4E2A\uFF1B\u8BE6\u89C1 \u5BFC\u5165\u62A5\u544A.md`);
       process.exit(result.errors.length ? 1 : 0);
@@ -16308,8 +16598,8 @@ if (cmd === "store" || cmd === "serve") {
       print(st.getSource(rest[0], rest[1], rest[2]));
     else if (sub === "put") {
       const f = opt("--file");
-      const raw = readText(f, "utf8");
-      const r = await st.putSource(rest[0], rest[1], rest[2], f.endsWith(".json") ? JSON.parse(raw) : raw, Number(opt("--rev")), opt("--summary"));
+      const raw2 = readText(f, "utf8");
+      const r = await st.putSource(rest[0], rest[1], rest[2], f.endsWith(".json") ? JSON.parse(raw2) : raw2, Number(opt("--rev")), opt("--summary"));
       print(r);
       process.exit(r.written ? 0 : 1);
     } else if (sub === "preview")

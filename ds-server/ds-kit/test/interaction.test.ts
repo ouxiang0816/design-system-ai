@@ -16,6 +16,16 @@ describe("定格类 → 真实交互", () => {
     expect(twinSelector(".nv.hover .i", { hover: ":hover" })).toBe(`.nv${G}:hover .i`)
     expect(twinSelector(".btn.primary.hover", { hover: ":hover" })).toBe(`.btn.primary${G}:hover`)
   })
+  test("状态类重复写（.t.hov.hov 加权重）：每一处都换成伪类，不残留状态类", () => {
+    expect(twinSelector(".t.hov", { hov: ":hover" })).toBe(`.t${G}:hover`)
+    expect(twinSelector(".t.hov.hov", { hov: ":hover" })).toBe(`.t${G}:hover:hover`)
+    expect(twinSelector(".tabs .t.hov.hov", { hov: ":hover" })).toBe(`.tabs .t${G}:hover:hover`)
+    expect(twinSelector(".btn.act.act .i", { act: ":active" })).toBe(`.btn${G}:active:active .i`)
+    expect(twinSelector(".in.foc.foc", { foc: ":focus-visible" })).toBe(`.in${G}:focus-visible:focus-visible`)
+    expect(twinSelector(".hov.hov", { hov: ":hover" })).toBeUndefined()
+    // 括号里的是另一段选择器，不跟着换
+    expect(twinSelector(".a:has(.b.foc):not(:has(.c.foc)) .d", { foc: ":focus-visible" })).toBe(`.a:has(.b${G}:focus-visible):not(:has(.c.foc)) .d`)
+  })
   test("单独的 .hover（会匹配所有元素）不生成", () => {
     expect(twinSelector(".list .hover", { hover: ":hover" })).toBeUndefined()
   })
@@ -120,5 +130,33 @@ describe("页面级公共样式", () => {
     const w = validateSource(s).warnings.filter((i) => i.code === "STYLE_PAGE_LEVEL")
     expect(w.length).toBe(1)
     expect(w[0].message).toContain("background")
+  })
+})
+
+describe("可点组件缺悬停 / 按下：只提示，不阻断", () => {
+  const plain = (template: string, rules: { selector: string; declarations: { prop: string; value: string }[] }[], id = "chip-x"): Component => ({
+    ...structuredClone(button),
+    id, enName: id, props: [], propData: {}, overrides: [], exclude: [],
+    template, states: { key: "state", label: "状态", default: "default", values: [{ value: "default", label: "默认" }] },
+    stateData: { default: {} }, styles: { ...button.styles, rules },
+  })
+  test("cursor:pointer 的组件没有悬停、按下 → 一条警告，列出缺的状态，不给颜色值", () => {
+    const c = plain('<span class="opt-x">选项</span>', [{ selector: ".opt-x", declarations: [{ prop: "cursor", value: "pointer" }] }])
+    const v = validateComponent(c, "components/x/chip-x/component.json", contextOf(src))
+    const w = v.warnings.filter((i) => i.code === "INTERACTION_STATE_MISSING")
+    expect(w).toHaveLength(1)
+    expect(w[0].message).toContain("悬停、按下")
+    expect(w[0].message).not.toMatch(/#[0-9a-f]{3,6}|rgb/i)
+    expect(v.errors.some((i) => i.code === "INTERACTION_STATE_MISSING")).toBe(false)
+  })
+  test("有真实 :hover 规则的只缺按下；不可点的组件不提示", () => {
+    const hov = plain('<span class="opt-x">选项</span>', [{ selector: ".opt-x", declarations: [{ prop: "cursor", value: "pointer" }] }, { selector: ".opt-x:hover", declarations: [{ prop: "color", value: "var(--a)" }] }])
+    const w = validateComponent(hov, "components/x/chip-x/component.json", contextOf(src)).warnings.filter((i) => i.code === "INTERACTION_STATE_MISSING")
+    expect(w.map((i) => i.message.includes("没有按下状态"))).toEqual([true])
+    const still = plain('<div class="note-x">说明</div>', [{ selector: ".note-x", declarations: [{ prop: "display", value: "block" }] }], "note-x")
+    expect(validateComponent(still, "components/x/note-x/component.json", contextOf(src)).warnings.some((i) => i.code === "INTERACTION_STATE_MISSING")).toBe(false)
+    // 里面放了按钮的容器（对话框、表格）不算可点组件
+    const box = plain('<div class="box-x"><button class="go-x">确定</button></div>', [{ selector: ".box-x", declarations: [{ prop: "display", value: "block" }] }, { selector: ".go-x", declarations: [{ prop: "cursor", value: "pointer" }] }], "box-x")
+    expect(validateComponent(box, "components/x/box-x/component.json", contextOf(src)).warnings.some((i) => i.code === "INTERACTION_STATE_MISSING")).toBe(false)
   })
 })
