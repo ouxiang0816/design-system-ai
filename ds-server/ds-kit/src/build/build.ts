@@ -24,7 +24,7 @@ export type BuildResult = { files: Map<string, string>; stats: BuildStats }
 
 import { TEMPLATES_DIR as TEMPLATES } from "../core/paths.ts"
 import { intentRules, intentsMarkdown } from "./intents.ts"
-import { computeInteractions, inputResetCss, interactionsSummary, type Interactions } from "./interactions.ts"
+import { computeInteractions, inputResetCss, interactionsSummary, selectorClasses, type Interactions } from "./interactions.ts"
 
 /** Octo Skill 名 = 本机目录名：统一加前缀 design-system-，如 design-system-ict（12-09 内网约定，原来是 <id>-design-system） */
 export const skillNameOf = (id: string) => `design-system-${id}`
@@ -366,7 +366,7 @@ export function build(src: Source, opts: BuildOptions): BuildResult {
       return root ? [[`${prefix}-${root}`, `${x.item.name} ${x.item.enName}`]] : []
     })),
     // 交互：页面用了对照表里的组件就要引入交互脚本；片段只是外观时，输入类组件里要放原生控件
-    interact: { file: interactFile, compounds: [...new Set(ix.kinds.flatMap((k) => [k.target, ...(k.item?.split(",") ?? [])]))].map((s) => [...classesOf(s)]).filter((x) => x.length) },
+    interact: { file: interactFile, compounds: [...new Map(ix.kinds.flatMap((k) => selectorClasses([k.target, k.item ?? ""].filter(Boolean).join(","))).map((x) => [x.join(" "), x])).values()] },
     inputs: ix.inputs,
     mappings: Object.fromEntries(Object.entries(mappings).map(([id, m]) => [id, { fileKey: m.fileKey, nodeId: m.nodeId, name: m.name, folder: m.folder, rootClass: m.rootClass, identityClass: m.identityClass }])),
   }

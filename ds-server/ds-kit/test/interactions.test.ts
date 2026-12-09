@@ -7,7 +7,7 @@ import path from "node:path"
 import { loadSource } from "../src/core/index.ts"
 import { openBrowser } from "../src/core/renderCheck.ts"
 import { build } from "../src/build/build.ts"
-import { computeInteractions, inputResetCss, parseHtml } from "../src/build/interactions.ts"
+import { computeInteractions, cssClass, inputResetCss, parseHtml, selectorClasses } from "../src/build/interactions.ts"
 import type { Component, Source } from "../src/core/types.ts"
 
 const SVG = '<svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>'
@@ -47,6 +47,19 @@ describe("片段解析", () => {
     expect(r.children[0].inner).toBe(SVG)
     expect(r.children[0].text).toBe(false)
     expect(r.text).toBe(true)
+  })
+})
+
+describe("选择器转义（Tailwind 类）", () => {
+  test("带 : [ ] ( ) , . 和数字开头的类名能转义、能还原", () => {
+    const cls = ["hover:text-[color:var(--x)]", "grid-cols-[1fr,2fr]", "2xl:p-1", "w-1.5"]
+    const sel = cls.map(cssClass).join("")
+    expect(sel).toBe(".hover\\:text-\\[color\\:var\\(--x\\)\\].grid-cols-\\[1fr\\,2fr\\].\\32 xl\\:p-1.w-1\\.5")
+    expect(selectorClasses(`${sel},.a.b,button[role="tab"]`)).toEqual([cls, ["a", "b"]])
+  })
+  test("只剩禁用类的元素不当作交互目标", () => {
+    const r = comp("radio", "单选框", "Radio", `<div class="g"><span class="dis on">A</span><span class="dis">B</span></div>`)
+    expect(computeInteractions([r], { prefix: "w" }).kinds).toEqual([])
   })
 })
 

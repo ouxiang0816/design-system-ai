@@ -97,10 +97,16 @@ function stateOf(c: string, ctx: Ctx): Kind3 | null {
   const n = bare(c, ctx)
   return MIXED.test(n) ? "mixed" : OPEN.test(n) ? "open" : ON.test(n) ? "on" : null
 }
-/** 元素的「身份」：去掉状态类后的类名；没有类名时用 tag[role] */
+const DISABLED = /^(?:is-)?(?:dis|disabled)$|-disabled$/
+/** 类名转成 CSS 选择器里的写法（Tailwind 类带 : [ ] ( ) 等，要转义） */
+export const cssClass = (c: string) => "." + c.replace(/([^\w-])/g, "\\$1").replace(/^(\d)/, "\\3$1 ")
+/** 选择器（.a.b 或逗号分隔的几个）→ 每个复合选择器的类名；tag[role] 这类没有类名的跳过 */
+export const selectorClasses = (sel: string): string[][] =>
+  sel.split(/(?<!\\),/).map((one) => one.trim().startsWith(".") ? one.trim().split(/(?<!\\)\./).slice(1).map((c) => c.replace(/^\\3(\d) /, "$1").replace(/\\(.)/g, "$1")) : []).filter((x) => x.length)
+/** 元素的「身份」：去掉状态类后的类名；没有类名（或只剩禁用类）时用 tag[role] */
 function baseOf(e: El, ctx: Ctx): string | null {
   const cls = e.classes.filter((c) => !stateOf(c, ctx) && !ctx.frozen.has(c))
-  if (cls.length) return cls.map((c) => "." + c).join("")
+  if (cls.length && !cls.every((c) => DISABLED.test(bare(c, ctx)))) return cls.map(cssClass).join("")
   const role = e.attrs.get("role")
   return role ? `${e.tag}[role="${role}"]` : null
 }
@@ -211,7 +217,7 @@ export function computeInteractions(components: Component[], opts: { prefix: str
           walk2(d.els[0], f.els[0])
           for (const [fe, de] of pairs) {
             const cls = fe.classes.filter((k) => !de.classes.includes(k))
-            const base = de.classes.filter((k) => !stateOf(k, { prefix: pfx, frozen: new Set() })).map((k) => "." + k).join("")
+            const base = de.classes.filter((k) => !stateOf(k, { prefix: pfx, frozen: new Set() })).map(cssClass).join("")
             if (base && !focus.some((r) => r.target === base)) focus.push({ component: c.id, target: base, classes: cls })
           }
           continue
@@ -244,7 +250,7 @@ export function computeInteractions(components: Component[], opts: { prefix: str
       if (r?.classes[0]) inputs.push({ component: c.id, name: `${c.name} ${c.enName}`, root: r.classes[0] })
       // 聚焦态片段里加聚焦类的元素就是输入框外观本身（如 .input）：拼到别处（表格工具栏、表单）也要放原生控件
       for (const f of focus.filter((f) => f.component === c.id)) {
-        const box = /^\.([\w-]+)/.exec(f.target)?.[1]
+        const box = selectorClasses(f.target)[0]?.[0]
         if (box && !inputs.some((x) => x.root === box)) inputs.push({ component: c.id, name: `${c.name} ${c.enName}`, root: box })
       }
     }
