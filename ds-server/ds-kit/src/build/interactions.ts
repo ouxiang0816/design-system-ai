@@ -71,6 +71,8 @@ export type InteractionKind = {
   off: Variant
   /** 半选（复选的全选项部分选中时） */
   mixed?: Variant
+  /** target 是不带文字的状态指示器（复选方块、单选圆点、开关），文字标签在 item 上 */
+  indicator?: boolean
   /** 展开时才出现的浮层（expand） */
   panel?: string[]
   /** 依据：哪个组件的哪种差异 */
@@ -281,6 +283,7 @@ export function computeInteractions(components: Component[], opts: { prefix: str
     kinds.push({
       components: [...o.components].sort(), mode, target,
       ...(o.items.size ? { item: [...o.items].sort().join(",") } : {}),
+      ...(o.items.size && !o.textful ? { indicator: true } : {}),
       on: strip(clean(on)), off: strip(clean(off)), ...(mixed ? { mixed: strip(clean(mixed)) } : {}),
       ...(open && o.panels.size ? { panel: [...o.panels].sort() } : {}),
       from: [...o.from].sort(),
@@ -306,4 +309,38 @@ export function interactionsSummary(ix: Interactions, names: Map<string, string>
     s.add(label[k.mode] + (k.mode === "multi" ? (k.mixed ? "（含全选、半选）" : "（含全选）") : ""))
   }
   return [...byComp].map(([id, s]) => `${names.get(id) ?? id}：${[...s].join("、")}`)
+}
+
+/** 选项类条目：点击区域（带文字标签的整个选项）和状态指示器（复选方块、单选圆点、开关轨道）不是同一个元素 */
+export const optionKinds = (ix: Interactions) => ix.kinds.filter((k) => k.item && k.indicator && k.mode !== "expand"
+  // 禁用态的选项不需要悬停反馈
+  && !selectorClasses(`${k.item},${k.target}`).flat().some((c) => DISABLED.test(c.slice(ix.prefix.length)) || DISABLED.test(c)))
+
+/**
+ * 选项悬停 / 按下 / 焦点兜底（12-09）：设计系统没给选项定义悬停、按下时，反馈只加在指示器上，不给整行加底色。
+ * 写法和 SKILL.md「页面补充」的统一做法一样（currentColor 8% / 14% 叠加，焦点框用 currentColor），不引入新的颜色值。
+ * 设计系统已经给这个选项或它的指示器定义了悬停（含定格类转成的真实悬停）时不产出。
+ */
+/** 选择器列表按顶层逗号拆开（:is(a, b) 里的不拆） */
+const splitTop = (sel: string) => { const out: string[] = []; let d = 0, cur = ""; for (const ch of sel) { if (ch === "(" || ch === "[") d++; if (ch === ")" || ch === "]") d--; if (ch === "," && d === 0) { out.push(cur); cur = "" } else cur += ch } return [...out, cur].filter((x) => x.trim()) }
+export function optionFeedbackCss(ix: Interactions, css: string, prefix: string) {
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").split("}").map((r) => r.split("{")[0])
+  // 已定义：有带该伪类的选择器，它最终作用的元素（最后一段）是指示器，或者就是选项本身
+  const parts = rules.flatMap((r) => splitTop(r)).map((one) => { const last = one.trim().split(/\s*[\s>+~]\s*/).pop() ?? ""; return { one, cls: [...last.matchAll(/\.((?:\\.|[\w-])+)/g)].map((m) => m[1].replace(/^\\3(\d) /, "$1").replace(/\\(.)/g, "$1")) } })
+  const defined = (pseudo: RegExp, compounds: string[][]) => parts.some((x) => pseudo.test(x.one) && compounds.some((c) => c.length && c.every((k) => x.cls.includes(k))))
+  const p = prefix ? `${prefix}-` : ""
+  const guard = `:where(:not(.${p}dis):not(.${p}disabled):not(.${p}is-disabled):not([disabled]):not([aria-disabled="true"]))`
+  const out: string[] = []
+  for (const k of optionKinds(ix)) {
+    const items = selectorClasses(k.item!), target = selectorClasses(k.target)
+    const cls = [...items, ...target]
+    const item = `:is(${k.item})${guard}`, t = `${k.target}${guard}`
+    if (!defined(/:hover|:active/, cls)) out.push(
+      `${item}:hover ${t}{box-shadow:inset 0 0 0 999px color-mix(in srgb, currentColor 8%, transparent)}`,
+      `${item}:active ${t}{box-shadow:inset 0 0 0 999px color-mix(in srgb, currentColor 14%, transparent)}`,
+    )
+    // 焦点框单独判断：设计系统定义了聚焦样式就不覆盖
+    if (!defined(/:focus/, cls)) out.push(`:is(${k.item}):has(:focus-visible) ${k.target},${k.target}:focus-visible{outline:2px solid currentColor;outline-offset:2px}`)
+  }
+  return out.length ? `/* 选项悬停 / 按下 / 焦点：设计系统未定义，只加在指示器上（复选方块、单选圆点、开关），不给整个选项加底色 */\n${[...new Set(out)].join("\n")}\n` : ""
 }

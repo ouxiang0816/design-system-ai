@@ -6,7 +6,7 @@
 //                 不存在的 lay- 积木类名、用了积木却没引入 layout.css
 //                 表单输入类组件里没有原生 input / textarea / select（片段只是外观的设计系统）、用了可交互组件却没引入交互脚本
 //                 排版（用无界面浏览器打开页面量）：元素超出父元素、同层元素重叠、页面横向滚动、文字被裁掉
-// 提醒（建议修）：定格展示类、页面私有类没用 page- 前缀、写死字体、写死字号、根元素没有 __ROOT__、排版检查跳过
+// 提醒（建议修）：给选项（带文字的整个复选 / 单选 / 开关）加悬停底色、定格展示类、页面私有类没用 page- 前缀、写死字体、写死字号、根元素没有 __ROOT__、排版检查跳过
 // 环境变量：DS_KIT_CHROMIUM 指定浏览器；DS_CHECK_LAYOUT=0 关掉排版检查
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -19,7 +19,7 @@ const PFX = DATA.prefix, ROOT = DATA.rootClass, CSS = DATA.cssFile;
 const RENAMED = DATA.renamed ?? { tokens: {}, classes: {} }, DEPRECATED = DATA.deprecated ?? {};
 const tokens = new Set([...DATA.tokens, ...DATA.localVars]), classes = new Set(DATA.classes), FROZEN = new Set(DATA.frozen);
 const LAYOUT = new Set(DATA.layoutClasses ?? []);
-const INTERACT = DATA.interact ?? { file: "", compounds: [] }, INPUTS = DATA.inputs ?? [];
+const INTERACT = DATA.interact ?? { file: "", compounds: [] }, INPUTS = DATA.inputs ?? [], OPTION_ITEMS = DATA.optionItems ?? [];
 // 本包自己的片段页、骨架（发布前自检）不查交互脚本和原生输入：那是给生成出来的页面的要求
 const real = (p) => { try { return realpathSync(p); } catch { return path.resolve(p); } };
 const PKG = real(path.dirname(path.dirname(fileURLToPath(import.meta.url)))) + path.sep;
@@ -139,6 +139,17 @@ for (const file of process.argv.slice(2)) {
       for (const t of tagsWithClass.filter((t) => t.cls.includes(inp.root)))
         if (!/<(input|textarea|select)\b/i.test(elementAt(src, t.at)))
           errors.push(`第 ${lineOf(t.at)} 行 ${inp.name}（${inp.root}）里没有原生 input / textarea / select，表单不能输入：在输入框外观里放 <input placeholder="…">（多行用 <textarea>），替换显示占位文字的 <span>`);
+  }
+  // 选项悬停：样式加在整个选项（点击区域）上会整行变灰，应只加在指示器上
+  for (const b of blocks) for (const m of b.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    if (!/background|box-shadow/.test(m[2])) continue;
+    for (const one of m[1].split(",")) {
+      const last = one.trim().split(/\s*[\s>+~]\s*/).pop() ?? "";
+      if (!/:hover|:active/.test(last)) continue;
+      const cls = [...last.matchAll(/\.([A-Za-z_][\w-]*)/g)].map((x) => x[1]);
+      const hit = OPTION_ITEMS.find((it) => it.every((c) => cls.includes(c)));
+      if (hit) warns.push(`${one.trim()} 给整个选项（.${hit.join(".")}）加了悬停 / 按下底色，放在栅格里会整行变灰：去掉，选项的悬停只作用于指示器（样式文件已经补好）`);
+    }
   }
   const lay = layoutCheck(file, src);
   if (lay.skipped) warns.push(`排版检查跳过：${lay.skipped}`);

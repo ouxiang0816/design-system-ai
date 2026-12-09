@@ -7,7 +7,7 @@ import path from "node:path"
 import { loadSource } from "../src/core/index.ts"
 import { openBrowser } from "../src/core/renderCheck.ts"
 import { build } from "../src/build/build.ts"
-import { computeInteractions, cssClass, inputResetCss, parseHtml, selectorClasses } from "../src/build/interactions.ts"
+import { computeInteractions, cssClass, inputResetCss, optionFeedbackCss, optionKinds, parseHtml, selectorClasses } from "../src/build/interactions.ts"
 import type { Component, Source } from "../src/core/types.ts"
 
 const SVG = '<svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>'
@@ -112,6 +112,29 @@ describe("对照表：只从片段差异算", () => {
   })
 })
 
+describe("选项悬停只作用于指示器", () => {
+  test("选项类条目：点击区域是带文字的选项、目标是不带文字的指示器；页签这类带文字的目标不算", () => {
+    expect(optionKinds(ix).map((k) => k.target).sort()).toEqual([".x-check", ".x-radio", ".x-sw"])
+  })
+  test("设计系统没定义悬停：悬停 / 按下加在指示器上，选项本身不加底色；焦点框用 currentColor", () => {
+    const css = optionFeedbackCss(ix, ".x-opt{cursor:pointer}\n", "x")
+    expect(css).toContain(":hover .x-check:where(")
+    expect(css).toContain(":active .x-sw:where(")
+    expect(css).toContain(".x-radio:focus-visible{outline:2px solid currentColor")
+    expect(css).toContain("currentColor 8%")
+    // 每条规则作用的元素（最后一段）都是指示器，不是选项
+    for (const r of css.split("\n").filter((l) => l.includes("{")))
+      for (const one of r.split("{")[0].split(/,(?![^(]*\))/)) expect(one.trim().split(/\s+/).pop()).toMatch(/^\.x-(check|radio|sw)/)
+    expect(css).not.toMatch(/#[0-9a-f]{3}|\brgba?\(|var\(--/i)
+  })
+  test("设计系统已定义悬停（选项或指示器）就不产出悬停；定义了聚焦就不产出焦点框", () => {
+    const css = optionFeedbackCss(ix, ".x-opt:hover .x-check{border-color:var(--c)}\n.x-sw:focus-visible{outline:1px solid var(--c)}\n", "x")
+    expect(css).not.toContain(".x-check:where")
+    expect(css).toContain(":hover .x-radio")
+    expect(css).not.toContain(".x-sw:focus-visible{outline:2px")
+  })
+})
+
 describe("构建：Agent 包带对照表和交互脚本", () => {
   const src = loadSource(path.join(import.meta.dir, "fixtures/gts/source"))
   const out = build(src, { version: "1.0.0" }).files
@@ -151,6 +174,12 @@ describe("自检", () => {
     const fake = `<div class="${P}-input-box"><div class="${P}-input"><span class="${P}-ph">请输入</span></div></div>`
     expect(check("a.html", page(fake))).toContain("没有原生 input")
     expect(check("b.html", page(`<div class="${P}-input-box"><div class="${P}-input"><input placeholder="请输入"></div></div>`))).not.toContain("没有原生 input")
+  })
+  test("页面给整个选项加悬停底色 → 提醒；只给指示器加不提醒", () => {
+    const body = `<span class="${P}-opt"><span class="${P}-check"></span>A</span>`
+    const style = (css: string) => page(body).replace("</head>", `<style>${css}</style></head>`)
+    expect(check("e.html", style(`.page-x .${P}-opt:hover{box-shadow:inset 0 0 0 999px color-mix(in srgb, currentColor 8%, transparent)}`))).toContain("整行变灰")
+    expect(check("f.html", style(`.${P}-opt:hover .${P}-check{box-shadow:none}`))).not.toContain("整行变灰")
   })
   test("用了可交互组件却没引入交互脚本 → 错误", () => {
     const body = `<span class="${P}-opt"><span class="${P}-check"></span>A</span>`
@@ -215,6 +244,11 @@ describe("交互脚本（无界面浏览器）", async () => {
     expect(await cls("#box")).toContain(`${P}-foc`)
     // 外观重置：透明背景、无边框
     expect(await p.$eval("#in", (e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderTopWidth])).toEqual(["rgba(0, 0, 0, 0)", "0px"])
+    // 悬停选项（放在宽栅格里）：只有指示器有反馈，选项本身没有底色
+    await p.setContent(page(`<div style="display:grid;grid-template-columns:1fr"><span class="${P}-opt" id="ho"><span class="${P}-check" id="hc"></span>宽栅格里的选项</span></div>`).replace(/href="pkg/g, `href="file://${pkg}`).replace(/src="pkg/g, `src="file://${pkg}`))
+    await p.hover("#ho")
+    expect(await p.$eval("#hc", (e) => getComputedStyle(e).boxShadow)).toContain("inset")
+    expect(await p.$eval("#ho", (e) => [getComputedStyle(e).boxShadow, getComputedStyle(e).backgroundColor])).toEqual(["none", "rgba(0, 0, 0, 0)"])
     await p.close()
     await browser!.close()
   }, 30000)

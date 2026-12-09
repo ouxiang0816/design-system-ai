@@ -24,7 +24,7 @@ export type BuildResult = { files: Map<string, string>; stats: BuildStats }
 
 import { TEMPLATES_DIR as TEMPLATES } from "../core/paths.ts"
 import { intentRules, intentsMarkdown } from "./intents.ts"
-import { computeInteractions, inputResetCss, interactionsSummary, selectorClasses, type Interactions } from "./interactions.ts"
+import { computeInteractions, inputResetCss, interactionsSummary, optionFeedbackCss, optionKinds, selectorClasses, type Interactions } from "./interactions.ts"
 
 /** Octo Skill 名 = 本机目录名：统一加前缀 design-system-，如 design-system-ict（12-09 内网约定，原来是 <id>-design-system） */
 export const skillNameOf = (id: string) => `design-system-${id}`
@@ -310,10 +310,12 @@ export function build(src: Source, opts: BuildOptions): BuildResult {
     // 片段只是外观（div/span 画的输入框）时：页面在外观里放原生 input，这里只给它做外观重置（不带颜色）
     inputResetCss(ix, `${prefix}-root`),
   ].join("")
+  // 选项的悬停 / 按下 / 焦点只加在指示器上（设计系统没定义时）；判断「已定义」看上面整份样式
+  const agentCssAll = agentCss + optionFeedbackCss(ix, agentCss, vendored ? "" : prefix)
   // first line = design system + version: SKILL.md compares it with the copy in the artifact folder and re-copies when different,
   // so sessions pick up a newly published version (tokens, components and styles) on their next generation
   const stamp = (what: string) => `/* ${sys.name} ${opts.version} · ${what} */\n`
-  put(`agent/components/${cssFile}`, stamp("组件样式") + agentCss)
+  put(`agent/components/${cssFile}`, stamp("组件样式") + agentCssAll)
   put("agent/tokens/tokens.css", stamp("Token") + tcss)
   put("agent/components/interactions.json", json(ix))
   put(`agent/components/${interactFile}`, readFileSync(path.join(TEMPLATES, "interact.js"), "utf8")
@@ -368,6 +370,8 @@ export function build(src: Source, opts: BuildOptions): BuildResult {
     // 交互：页面用了对照表里的组件就要引入交互脚本；片段只是外观时，输入类组件里要放原生控件
     interact: { file: interactFile, compounds: [...new Map(ix.kinds.flatMap((k) => selectorClasses([k.target, k.item ?? ""].filter(Boolean).join(","))).map((x) => [x.join(" "), x])).values()] },
     inputs: ix.inputs,
+    // 选项的点击区域（整个带文字的选项）：页面给它加悬停底色会让整行变灰，提醒改成只作用于指示器
+    optionItems: [...new Map(optionKinds(ix).flatMap((k) => selectorClasses(k.item!)).map((x) => [x.join(" "), x])).values()],
     mappings: Object.fromEntries(Object.entries(mappings).map(([id, m]) => [id, { fileKey: m.fileKey, nodeId: m.nodeId, name: m.name, folder: m.folder, rootClass: m.rootClass, identityClass: m.identityClass }])),
   }
   put("agent/scripts/check.mjs", readFileSync(path.join(TEMPLATES, "check.mjs"), "utf8")
