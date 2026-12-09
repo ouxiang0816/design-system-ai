@@ -297,7 +297,25 @@ export function computeInteractions(components: Component[], opts: { prefix: str
 export function inputResetCss(ix: Interactions, rootClass: string) {
   if (ix.nativeForms || !ix.inputs.length) return ""
   const sel = `:where(.${rootClass}) :where(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=button],[type=submit],[type=reset],[type=image],[type=hidden]),textarea,select)`
-  return `/* 表单输入：片段是外观，页面在外观里放原生 input / textarea / select；这里只做外观重置，不带颜色 */\n${sel}{box-sizing:border-box;flex:1 1 auto;width:100%;min-width:0;margin:0;padding:0;border:0;outline:0;box-shadow:none;background:transparent;color:inherit;font:inherit;line-height:inherit;letter-spacing:inherit;-webkit-appearance:none;appearance:none}\n:where(.${rootClass}) :where(textarea){resize:vertical}\n`
+  return `/* 表单输入：片段是外观，页面在外观里放原生 input / textarea / select；这里只做外观重置，不带颜色 */\n${sel}{box-sizing:border-box;flex:1 1 auto;width:100%;min-width:0;margin:0;padding:0;border:0;outline:0;box-shadow:none;background:transparent;color:inherit;font:inherit;line-height:inherit;letter-spacing:inherit;-webkit-appearance:none;appearance:none}\n:where(.${rootClass}) :where(textarea){resize:vertical}\n${nativeChromeCss(rootClass)}`
+}
+
+/**
+ * 浏览器自带的输入指示器（12-09）：外观里已经画了日历、清除等图标，浏览器自带的再出现就重复了。
+ * 日期 / 时间类：自带日历图标透明并铺满输入框，点输入框任意位置仍能弹出浏览器日历；数字的上下按钮、搜索的清除按钮去掉。
+ */
+const nativeChromeCss = (rootClass: string) => {
+  const r = `:where(.${rootClass})`
+  const dt = `:where(input[type=date],input[type=time],input[type=datetime-local],input[type=month],input[type=week])`
+  return [
+    `/* 浏览器自带的日历图标、数字上下按钮、搜索清除按钮：外观里已经画了图标，自带的隐藏；日期类点输入框任意位置仍能弹出日历 */`,
+    `${r} ${dt}{position:relative}`,
+    `${r} ${dt}::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;background:transparent;color:transparent;opacity:0;cursor:pointer}`,
+    `${r} ${dt}::-webkit-date-and-time-value{text-align:left}`,
+    `${r} :where(input[type=number])::-webkit-inner-spin-button,${r} :where(input[type=number])::-webkit-outer-spin-button{-webkit-appearance:none;appearance:none;margin:0}`,
+    `${r} :where(input[type=number]){-moz-appearance:textfield;appearance:textfield}`,
+    `${r} :where(input[type=search])::-webkit-search-cancel-button,${r} :where(input[type=search])::-webkit-search-decoration{-webkit-appearance:none;appearance:none}`,
+  ].join("\n") + "\n"
 }
 
 /** 对照表摘要，写进 SKILL.md：本设计系统哪些组件有现成交互 */

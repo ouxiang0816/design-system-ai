@@ -112,6 +112,20 @@ describe("对照表：只从片段差异算", () => {
   })
 })
 
+describe("浏览器自带的输入指示器", () => {
+  test("日期类自带日历图标透明铺满（仍可点开日历）；数字上下按钮、搜索清除按钮隐藏；不带颜色值", () => {
+    const css = inputResetCss({ ...ix, nativeForms: false, inputs: ix.inputs.length ? ix.inputs : [{ components: ["input"], box: [["x-input"]] }] as never }, "x-root")
+    expect(css).toMatch(/input\[type=date\][^{]*\)::-webkit-calendar-picker-indicator\{position:absolute;inset:0[^}]*opacity:0;cursor:pointer/)
+    for (const t of ["time", "datetime-local", "month", "week"]) expect(css).toContain(`input[type=${t}]`)
+    expect(css).toContain("::-webkit-inner-spin-button")
+    expect(css).toContain("::-webkit-search-cancel-button")
+    expect(css).not.toMatch(/#[0-9a-f]{3}|\brgba?\(|var\(--/i)
+  })
+  test("片段本身是原生控件的设计系统不产出", () => {
+    expect(inputResetCss({ ...ix, nativeForms: true }, "x-root")).toBe("")
+  })
+})
+
 describe("选项悬停只作用于指示器", () => {
   test("选项类条目：点击区域是带文字的选项、目标是不带文字的指示器；页签这类带文字的目标不算", () => {
     expect(optionKinds(ix).map((k) => k.target).sort()).toEqual([".x-check", ".x-radio", ".x-sw"])
