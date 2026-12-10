@@ -7,8 +7,11 @@
 //   · 管理台接口 /admin-api/*（导入、上架、停用、封面、指定管理员），只给平台管理员
 // 12-09 起管理台和设计系统页由这一个后端统一管控（原来单独的 ds-admin-server 已合并回来，接口路径不变）。
 //
+// 接口前缀：所有接口都挂在 basePath（默认 /design-system-server）下，如 /design-system-server/api/list、/design-system-server/ws/<id>/…，
+// 内网域名下挂了很多服务，避免和别的服务重名；不带前缀的请求 404。服务返回的地址（网站、封面、Skill 包、回调）都带上前缀。
 // 身份（统一登录门户方案）：服务不做鉴权。前端每个请求的查询串带 account（工号）、name（姓名），后端只消费、不校验（见 users.ts）。
-// 权限：按 account 判断（registry 里的 admins + 平台管理员名单），只是功能开关；缺 account 或不匹配 → 403，没有 401。
+// 权限：配置 auth: true 时按 account 判断（registry 里的 admins + 平台管理员名单），缺 account 或不匹配 → 403，没有 401。
+// 这一期默认不开（auth 缺省为 false）：所有人都按平台管理员处理，没带 account 的记为 anonymous；判断逻辑保留，打开开关即恢复。
 // 公开读类接口（列表、镜像、发布产物、设计系统网站 /ws/、封面、预览图）不要求用户字段，匿名也能用。
 // 存储：<dataDir>/ds-store（和单机版同一个格式），<dataDir>/ds-kit（工具包与网站外壳缓存），<dataDir>/pixso-previews。
 import * as http from "node:http"
@@ -32,8 +35,12 @@ export type ServerConfig = {
   dataDir: string
   /** 工具包资源（resources/design-system-kit：v2/ 工具包、s7_site.py、site/ 网站外壳） */
   resourcesKit: string
-  /** 平台管理员工号：可以管理所有设计系统，也只有他们能用管理台（/admin-api/） */
+  /** 平台管理员工号：可以管理所有设计系统，也只有他们能用管理台（/admin-api/）。auth 为 true 时才生效 */
   platformAdmins: string[]
+  /** 权限校验开关：true 时按 account 判断管理员、缺身份 403；默认 false（这一期不校验，所有人都能管理） */
+  auth?: boolean
+  /** 接口前缀，默认 /design-system-server；传空字符串表示不加前缀（仅测试用） */
+  basePath?: string
   /** 允许的 Pixso 链接域名（正则），默认公网 pixso.cn / pixso.net；内网私有部署时改成内网域名 */
   pixsoHosts?: string
   /** MySQL：可编辑数据（登记表、草稿、来源）以数据库为准，发布产物留在 dataDir。不配置时只用本地文件（仅联调用） */
@@ -167,7 +174,13 @@ function releaseManifest(storeRoot: string, id: string, rid: string, cache: Map<
   return out
 }
 
+/** 权限开关没开时，没带 account 的请求用的工号 */
+export const ANONYMOUS = "anonymous"
+export const DEFAULT_BASE_PATH = "/design-system-server"
+
 export async function startServer(cfg: ServerConfig) {
+  const BASE = (cfg.basePath ?? DEFAULT_BASE_PATH).replace(/\/+$/, "")
+  if (BASE && !/^\/[\w-]+(\/[\w-]+)*$/.test(BASE)) throw new Error(`接口前缀格式不对：${BASE}（例如 /design-system-server）`)
   const log: Logger = cfg.log ?? console
   mkdirSync(cfg.dataDir, { recursive: true })
   const storeRoot = join(cfg.dataDir, "ds-store")
@@ -212,8 +225,13 @@ export async function startServer(cfg: ServerConfig) {
   }
   const registryEntry = (user: User, id: string) => new RawStore(storeRoot, "octo", user.employeeId).registry().systems[id] as { admins?: string[] } | undefined
 
-  const canManage = (user: User, id?: string) => kit.canManageUser(storeRoot, user.employeeId, id, cfg.platformAdmins)
-  const isPlatformAdmin = (user: User) => kit.isPlatformAdminUser(user.employeeId, cfg.platformAdmins)
+  // 权限开关：没开时（这一期默认）谁都能管理、都算平台管理员；判断逻辑保留，开了就按工号判断
+  const authOn = cfg.auth === true
+  const canManageId = (employeeId: string, id?: string) => !authOn || kit.canManageUser(storeRoot, employeeId, id, cfg.platformAdmins)
+  const canManage = (user: User, id?: string) => canManageId(user.employeeId, id)
+  /** 名单里的「是否平台管理员」标记（展示用，按配置算，不受开关影响） */
+  const listedPlatformAdmin = (employeeId: string) => kit.isPlatformAdminUser(employeeId, cfg.platformAdmins)
+  const isPlatformAdmin = (user: User) => !authOn || listedPlatformAdmin(user.employeeId)
   /** 每个请求一个实例：操作记录写工号，权限按工号判断，不往本机 skill 目录装包 */
   const service = (user: User) =>
     new DesignSystemStore(kit, cfg.dataDir, cfg.resourcesKit, log, cfg.render, { by: user.employeeId, canManage: (id) => canManage(user, id), installSkills: false })
@@ -270,7 +288,7 @@ export async function startServer(cfg: ServerConfig) {
       const systems = adminsBySystem(user)
       const rows = (await people.list()).map((p) => ({
         ...p,
-        platformAdmin: isPlatformAdmin({ employeeId: p.employeeId }),
+        platformAdmin: listedPlatformAdmin(p.employeeId),
         systems: systems.filter((s) => s.admins.includes(p.employeeId)).map(({ id, name }) => ({ id, name })),
       }))
       return send(res, 200, { ok: true, people: rows })
@@ -359,10 +377,12 @@ export async function startServer(cfg: ServerConfig) {
     if (m[2] === "source" && method === "PUT") return add({ type: "修改来源", systemId: id, systemName: name, summary: `修改 ${m[3] ?? "来源"}`, details: [`来源：${decodeURIComponent(m[3] ?? "")}`, ...(result?.revision ? [`草稿修订号：${result.revision}`] : [])] })
   }
   const needManage = (user: User, id: string) => {
+    if (!authOn) return
     if (!user.employeeId) throw new HttpError("没有登录身份（请求没带 account），不能编辑、确认和发布", 403)
     if (!canManage(user, id)) throw new HttpError("只有设计系统管理员能编辑、确认和发布", 403)
   }
   const needUser = (user: User) => {
+    if (!authOn) return
     if (!user.employeeId) throw new HttpError("没有登录身份（请求没带 account），请先登录", 403)
   }
 
@@ -377,11 +397,13 @@ export async function startServer(cfg: ServerConfig) {
     const host = first(req.headers["x-forwarded-host"]) || first(req.headers.host)
     return `${proto === "https" ? "https" : "http"}://${host}`
   }
+  /** 本服务对外的完整地址（含接口前缀）：写进管理 Skill 包、Pixso 回调地址 */
+  const serviceUrl = (req: http.IncomingMessage) => originOf(req) + BASE
   const adminSkillZip = (origin: string) => {
     if (!existsSync(join(adminSkillDir, "SKILL.md"))) throw new HttpError("服务端没有管理 Skill（resources/admin-skill）", 404)
     const files: Record<string, Uint8Array | string> = {}
     for (const [rel, bytes] of kit.readTree(adminSkillDir)) files[`${ADMIN_SKILL}/${rel}`] = bytes
-    files[`${ADMIN_SKILL}/config.json`] = JSON.stringify({ server: origin }, null, 2) + "\n"
+    files[`${ADMIN_SKILL}/config.json`] = JSON.stringify({ server: origin }, null, 2) + "\n" // origin 已含接口前缀
     const zip = kit.zipFiles(files)
     return { zip, hash: createHash("sha256").update(zip).digest("hex").slice(0, 16) }
   }
@@ -392,7 +414,10 @@ export async function startServer(cfg: ServerConfig) {
 
   async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     const url = new URL(req.url ?? "/", "http://localhost")
-    const path = decodeURIComponent(url.pathname)
+    const full = decodeURIComponent(url.pathname)
+    // 接口前缀：去掉后按原来的路径分发；不带前缀的一律 404
+    if (BASE && full !== BASE && !full.startsWith(BASE + "/")) throw new HttpError(`接口不存在（本服务的接口都在 ${BASE}/ 下）`, 404)
+    const path = full.slice(BASE.length) || "/"
     const method = req.method ?? "GET"
     if (method === "GET" && path === "/healthz") {
       const mysqlOk = db ? await db.ping() : null
@@ -411,7 +436,9 @@ export async function startServer(cfg: ServerConfig) {
 
     // 用户字段：查询串的 account / name（前端从 localStorage.userInfo 读）。不校验，没带就是匿名。
     // 带了名字的顺手记进名字缓存（ds_user），失败只打日志
-    const user = userFromQuery(url.searchParams)
+    // 权限开关没开时，没带 account 的请求记为 anonymous（本机草稿、操作记录要有个归属）
+    const asked = userFromQuery(url.searchParams)
+    const user: User = authOn || asked.employeeId ? asked : { employeeId: ANONYMOUS }
     if (user.employeeId && user.name) void users.remember(user).catch((e: Error) => log.warn("[ds-server] 记录名字失败：", e.message))
 
     if (method === "GET" && path === "/api/me") {
@@ -449,21 +476,21 @@ export async function startServer(cfg: ServerConfig) {
     // ---------------------------------------------------------------- 设计系统列表（Octo「设计系统」页）
     if (method === "GET" && path === "/api/list") {
       const reg = new RawStore(storeRoot, "octo", user.employeeId).registry().systems as Record<string, { admins?: string[] }>
-      const rows = await Promise.all(service(user).list("").map(async (r) => ({ ...r, siteUrl: `/ws/${encodeURIComponent(r.id)}/index.html`, authors: await authorsOf(reg[r.id]?.admins) })))
+      const rows = await Promise.all(service(user).list(BASE).map(async (r) => ({ ...r, siteUrl: `${BASE}/ws/${encodeURIComponent(r.id)}/index.html`, authors: await authorsOf(reg[r.id]?.admins) })))
       return send(res, 200, { systems: rows })
     }
 
     // 管理 Skill：只列给管理员（能管理至少一个设计系统，或平台管理员）；地址里带内容摘要，内容或服务地址变了 Octo 才重新下载
     if (method === "GET" && path === "/api/admin-skills") {
       if (!managesAny(user)) return send(res, 200, { items: [] })
-      const { hash } = adminSkillZip(originOf(req))
+      const { hash } = adminSkillZip(serviceUrl(req))
       return send(res, 200, {
-        items: [{ skillName: ADMIN_SKILL, name: "设计系统管理", description: "用 Agent 修改设计系统：读草稿、校验、提交到待确认", skillZipUrl: `/api/admin-skills/${ADMIN_SKILL}.zip?v=${hash}` }],
+        items: [{ skillName: ADMIN_SKILL, name: "设计系统管理", description: "用 Agent 修改设计系统：读草稿、校验、提交到待确认", skillZipUrl: `${BASE}/api/admin-skills/${ADMIN_SKILL}.zip?v=${hash}` }],
       })
     }
     if (method === "GET" && path === `/api/admin-skills/${ADMIN_SKILL}.zip`) {
       if (!managesAny(user)) throw new HttpError("只有设计系统管理员能下载管理 Skill", 403)
-      const { zip } = adminSkillZip(originOf(req))
+      const { zip } = adminSkillZip(serviceUrl(req))
       res.writeHead(200, { "content-type": "application/zip", "content-disposition": `attachment; filename="${ADMIN_SKILL}.zip"`, "cache-control": "no-store", "x-content-type-options": "nosniff" })
       return res.end(zip)
     }
@@ -473,7 +500,7 @@ export async function startServer(cfg: ServerConfig) {
       try {
         if (method === "GET" && path === "/api/pixso/status") return send(res, 200, { status: user.employeeId ? pixso.status(user.employeeId) : "disconnected" })
         needUser(user)
-        if (method === "POST" && path === "/api/pixso/connect") return send(res, 200, await pixso.connect(user.employeeId, originOf(req)))
+        if (method === "POST" && path === "/api/pixso/connect") return send(res, 200, await pixso.connect(user.employeeId, serviceUrl(req)))
         if (method === "POST" && path === "/api/pixso/resolve") {
           if (!managesAny(user)) throw new HttpError("只有设计系统管理员能关联 Pixso 组件", 403)
           return send(res, 200, { mapping: await pixso.resolve(user.employeeId, (await body(req)).url) })
@@ -577,7 +604,7 @@ export async function startServer(cfg: ServerConfig) {
     if (method === "GET" && lsite) {
       const [, id, owner, rel] = lsite
       if (!local.has(owner, id)) throw new HttpError("服务端没有这份草稿，请在 Octo 里重新打开设计系统页", 404)
-      const ds = local.service(owner, (x) => kit.canManageUser(storeRoot, owner, x, cfg.platformAdmins))
+      const ds = local.service(owner, (x) => canManageId(owner, x))
       if (!rel || rel === "index.html") return serveFile(res, resolve(await ds.siteShell(id), ".."), "index.html")
       if (rel.startsWith("data/")) return serveFile(res, await ds.siteData(id), rel.slice(5))
       throw new HttpError("文件不存在", 404)

@@ -38,7 +38,7 @@ async function fakePixso(input: string | URL, init?: RequestInit): Promise<Respo
 }
 
 beforeAll(async () => {
-  const s = await startServer({ host: "127.0.0.1", port: 0, dataDir: path.join(tmp, "data"), resourcesKit: path.resolve(import.meta.dir, "../resources/design-system-kit"), platformAdmins: ["E9000"], pixsoUrl: "http://pixso.test", pixsoHosts: "^pixso\\.test$", pixsoFetch: fakePixso, log: { log() {}, warn() {}, error() {} } as never })
+  const s = await startServer({ host: "127.0.0.1", port: 0, auth: true, basePath: "", dataDir: path.join(tmp, "data"), resourcesKit: path.resolve(import.meta.dir, "../resources/design-system-kit"), platformAdmins: ["E9000"], pixsoUrl: "http://pixso.test", pixsoHosts: "^pixso\\.test$", pixsoFetch: fakePixso, log: { log() {}, warn() {}, error() {} } as never })
   base = `http://127.0.0.1:${s.port}`
   stop = s.stop
 }, 60_000)

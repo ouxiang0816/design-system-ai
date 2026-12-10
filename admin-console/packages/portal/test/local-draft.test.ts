@@ -1,7 +1,7 @@
 // 本机草稿同步：本机为准、后台是临时副本。
 import { expect, test } from "bun:test"
-import { createDraftSync, type DraftApi } from "../src/portal/local-draft.ts"
-import type { HostWorkspace } from "../src/portal/host.ts"
+import { createDraftSync, type DraftApi } from "../src/local-draft.ts"
+import type { HostWorkspace } from "../src/host.ts"
 
 const hashOf = (files: Record<string, string>) => Object.keys(files).sort().map((k) => `${k}=${files[k]}`).join("|")
 

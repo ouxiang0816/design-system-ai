@@ -22,7 +22,7 @@ const call = async (tok: string | null, p: string, init: RequestInit = {}) => {
 }
 
 beforeAll(async () => {
-  const s = await startServer({ host: "127.0.0.1", port: 0, dataDir: path.join(tmp, "data"), resourcesKit: kitDir, platformAdmins: ["E9000"], log: silent })
+  const s = await startServer({ host: "127.0.0.1", port: 0, auth: true, basePath: "", dataDir: path.join(tmp, "data"), resourcesKit: kitDir, platformAdmins: ["E9000"], log: silent })
   base = `http://127.0.0.1:${s.port}`
   stop = s.stop
 })

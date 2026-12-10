@@ -1,8 +1,9 @@
-// 设计系统页调后台（ds-server）的接口。和管理台同一个后端：/api/* 给设计系统页，/admin-api/* 给管理台。
+// 设计系统页调后台（ds-server）的接口：/design-system-server/api/*、/design-system-server/ws/*（管理台用 /design-system-server/admin-api/*）。
 // 身份（统一登录门户方案）：有 localStorage.userInfo 时，每个请求的查询串带 account、name；匿名不带，读类接口照常用。
-import { getUserInfo, withUserParams } from "../utils/auth"
+import { getUserInfo, withUserParams } from "@ds-web/shared/auth"
 
-const API = import.meta.env.VITE_DS_API ?? ""
+// 后台 ds-server 的接口前缀（内网域名下挂了很多服务，接口统一在 /design-system-server 下）；VITE_DS_SERVER 可改
+const API = import.meta.env.VITE_DS_SERVER ?? "/design-system-server"
 
 export type DsItem = {
   id: string
@@ -70,9 +71,11 @@ export type PixsoImportResult = {
 export const siteUrl = (item: DsItem, opts: { local?: boolean } = {}) => {
   const u = getUserInfo()
   let [path] = item.siteUrl.split("#")
-  // 本机草稿模式：/ws/<id>/local/<工号>/…（内容是这个人的本机草稿，可编辑）；否则是发布内容（只读）
-  if (opts.local && u) path = path.replace(/\/index\.html$/, `/local/${encodeURIComponent(u.account)}/index.html`)
+  // 本机草稿模式：<前缀>/ws/<id>/local/<工号>/…（内容是这个人的本机草稿，可编辑）；否则是发布内容（只读）
+  // 后台权限校验没开时（这一期默认），没登录的人记为 anonymous，草稿工作区也按这个名字
+  if (opts.local) path = path.replace(/\/index\.html$/, `/local/${encodeURIComponent(u?.account ?? "anonymous")}/index.html`)
   const h = new URLSearchParams({ embed: "1", ...(u ? { account: u.account, name: u.nickName } : {}) })
-  return `${API}${path}#${h}`
+  // 列表里的 siteUrl 由后台给出，已经带接口前缀
+  return `${path}#${h}`
 }
-export const coverUrl = (item: DsItem) => (item.coverUrl ? `${API}${item.coverUrl}` : `${import.meta.env.BASE_URL}ds-assets/${item.cover}`)
+export const coverUrl = (item: DsItem) => (item.coverUrl ? item.coverUrl : `${import.meta.env.BASE_URL}ds-assets/${item.cover}`)

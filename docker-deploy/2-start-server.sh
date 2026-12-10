@@ -2,7 +2,8 @@
 # 起后台服务（ds-server）。
 # 配置（含数据库连接）全部写进配置文件 $BASE_DIR/conf/ds-server.json，挂给容器（统一登录门户方案：数据库配置不走环境变量）。
 # 文件只给容器里运行服务的 node 用户（uid 1000）读写，密码不出现在命令行、环境变量和 docker inspect 里。
-# 服务不做鉴权（用户字段由前端随请求传），不再需要身份模块、令牌文件和登录页地址。
+# 服务不做鉴权（用户字段由前端随请求传），不再需要身份模块、令牌文件和登录页地址；权限判断这一期默认关（DS_AUTH=on 才开）。
+# 接口都在 /design-system-server/ 前缀下，健康检查是 /design-system-server/healthz。
 . "$(dirname "$0")/common.sh"
 # JSON 字符串转义（反斜杠、双引号）
 js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
@@ -17,6 +18,7 @@ CONF="$BASE_DIR/conf/ds-server.json"
   "platformAdmins": [$ADMINS],
   $( [ -n "$DS_PIXSO_HOSTS" ] && printf '"pixsoHosts": %s,' "$(js "$DS_PIXSO_HOSTS")" )
   $( [ -n "$DS_PUBLIC_URL" ] && printf '"publicUrl": %s,' "$(js "$DS_PUBLIC_URL")" )
+  "auth": $(case "$DS_AUTH" in 1|true|on) echo true;; *) echo false;; esac),
   "mysql": {
     "host": $(js "$MYSQL_HOST"),
     "port": ${MYSQL_PORT_IN_NET:-3306},
@@ -44,7 +46,7 @@ docker run -d --name ds-server --network "$NET" --restart unless-stopped $SERVER
   "$SERVER_IMAGE" >/dev/null
 printf "等待后台服务就绪"
 for i in $(seq 1 60); do
-  if docker exec ds-server wget -qO- http://127.0.0.1:4390/healthz 2>/dev/null; then echo; exit 0; fi
+  if docker exec ds-server wget -qO- http://127.0.0.1:4390/design-system-server/healthz 2>/dev/null; then echo; exit 0; fi
   if [ "$(docker inspect -f '{{.State.Running}}' ds-server 2>/dev/null)" != "true" ]; then echo; docker logs --tail 30 ds-server; exit 1; fi
   printf "."; sleep 2
 done

@@ -1,6 +1,6 @@
 // utils/auth.ts：只从 localStorage.userInfo 读身份；过期严格比较、缺 expireTime 视为未过期；请求拼 account / name。
 import { expect, test } from "bun:test"
-import { parseUserInfo, withUserParams, type UserInfo } from "../src/utils/auth.ts"
+import { parseUserInfo, withUserParams, type UserInfo } from "../src/auth.ts"
 
 const user = (over: Partial<UserInfo> = {}): UserInfo => ({ account: "z00123456", nickName: "张三", dept: [], deptCode: [], roleID: "", roles: [], uid: 1, userID: "u1", ...over })
 

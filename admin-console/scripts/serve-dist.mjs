@@ -1,5 +1,5 @@
-// 联调用：不装 nginx 时，在本机托管两个网页（管理台 dist-server/ 在 /admin/，设计系统页 dist-portal/ 在 /ds/），
-// 并把 /admin-api/、/api/、/ws/、/pixso/ 转发到后端 ds-server（12-09 起管理台和设计系统页共用这一个后端）。
+// 联调用：不装 nginx 时，在本机托管两个网页（管理台 packages/admin/dist 在 /admin/，设计系统页 packages/portal/dist 在 /ds/，入口都是 index.html），
+// 并把 /design-system-server/ 转发到后端 ds-server（后端接口都在这个前缀下；管理台和设计系统页共用这一个后端）。
 // 和 deploy/nginx/default.conf.template 做的事一样；正式部署用 nginx。
 // 另外提供假登录页 /signIn/index.html（scripts/mock-signin.html，统一登录门户的替身）：填工号、姓名写 localStorage.userInfo 后跳回。
 // 正式部署不配这个路由，走真门户（同域的 /signIn/index.html）。
@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const sites = [
-  { base: '/admin/', dir: path.resolve(here, '..', 'dist-server'), index: 'index.html', build: 'npm run build:server' },
-  { base: '/ds/', dir: path.resolve(here, '..', 'dist-portal'), index: 'portal.html', build: 'npm run build:portal' },
+  { base: '/admin/', dir: path.resolve(here, '..', 'packages', 'admin', 'dist'), index: 'index.html', build: 'npm run build:admin' },
+  { base: '/ds/', dir: path.resolve(here, '..', 'packages', 'portal', 'dist'), index: 'index.html', build: 'npm run build:portal' },
 ]
 const upstream = new URL(process.env.DS_SERVER_URL ?? process.env.DS_ADMIN_SERVER_URL ?? 'http://127.0.0.1:4390')
 const port = Number(process.env.PORT ?? 5182)
@@ -21,7 +21,7 @@ for (const s of sites) if (!existsSync(path.join(s.dir, s.index))) console.warn(
 
 http.createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost')
-  if (/^\/(admin-api|api|ws|pixso)\//.test(url.pathname) || url.pathname === '/healthz') {
+  if (url.pathname.startsWith('/design-system-server/')) {
     const up = http.request({ hostname: upstream.hostname, port: upstream.port, method: req.method, path: req.url, headers: { ...req.headers, host: upstream.host } }, (r) => {
       res.writeHead(r.statusCode ?? 502, r.headers)
       r.pipe(res)

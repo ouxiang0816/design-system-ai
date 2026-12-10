@@ -1,0 +1,11 @@
+{
+  "name": "@ds-web/shared",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "两个网页共用的小工具：登录与用户信息（统一登录门户方案）、按工号拼头像。只是源码，不单独打包",
+  "exports": {
+    "./auth": "./src/auth.ts",
+    "./avatar": "./src/avatar.ts"
+  }
+}

@@ -23,7 +23,7 @@ const call = async (tok: string | null, p: string, init: RequestInit = {}) => {
 
 beforeAll(async () => {
   if (existsSync(pkg)) seeded = await seed(path.join(tmp, "data"), pkg, ["E1001"])
-  const s = await startServer({ host: "127.0.0.1", port: 0, dataDir: path.join(tmp, "data"), resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: ["E9000"], log: { log() {}, warn() {}, error() {} } as never })
+  const s = await startServer({ host: "127.0.0.1", port: 0, auth: true, basePath: "", dataDir: path.join(tmp, "data"), resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: ["E9000"], log: { log() {}, warn() {}, error() {} } as never })
   base = `http://127.0.0.1:${s.port}`
   stop = s.stop
 }, 300_000)

@@ -1,6 +1,6 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
-import "../index.css"
+import "./index.css"
 import { syncUserInfoFromHost } from "./host"
 import PortalApp from "./PortalApp"
 import PixsoImport from "./PixsoImport"

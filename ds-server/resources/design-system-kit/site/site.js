@@ -4,6 +4,9 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* ---- 读取 data/ ---- */
+/* 后台接口前缀：网站挂在 <前缀>/ws/<id>/ 下（如 /design-system-server/ws/gts/），接口和 Pixso 预览图都在同一个前缀下 */
+const BASE=(location.pathname.match(/^(.*?)\/ws\/[^/]+\//)||["",""])[1];
+const withBase=u=>typeof u==="string"&&/^\/(api|pixso)\//.test(u)?BASE+u:u;
 const get=p=>fetch(encodeURI(p),{cache:"no-store",credentials:"same-origin"}).then(async r=>{if(!r.ok){const j=await r.clone().json().catch(()=>({}));throw new Error(j.error||`读取 ${p} 失败（${r.status}）`)}return r});
 const json=p=>get(p).then(r=>r.text()).then(t=>{try{return JSON.parse(t)}catch(e){throw new Error(`${p} 不是合法的 JSON：${e.message}`)}});
 /* 组件 / Pattern：按 index.json 列出的顺序逐个读 spec.json（浏览器不能直接列目录） */
@@ -33,7 +36,7 @@ const T=D.tokens;
 const EMB=(()=>{const h=new URLSearchParams(location.hash.slice(1)),id=(location.pathname.match(/\/ws\/([^/]+)\//)||[])[1];return (h.get("embed")==="1"||h.get("account"))&&id?{account:h.get("account")||"",name:h.get("name")||"",id:decodeURIComponent(id),inSession:h.get("in")==="session",local:/\/ws\/[^/]+\/local\//.test(location.pathname)}:null})();
 const withUser=u=>EMB&&EMB.account?`${u}${u.includes("?")?"&":"?"}${new URLSearchParams({account:EMB.account,...(EMB.name?{name:EMB.name}:{})})}`:u;
 const toParent=msg=>{try{if(window.parent!==window)window.parent.postMessage(msg,"*")}catch(e){}};
-const api=(p,body,method)=>{const m=method||(body?"POST":"GET");return fetch(withUser(p.startsWith("/api/")?p:`/api/ws/${encodeURIComponent(EMB.id)}${p}`),{method:m,cache:"no-store",credentials:"same-origin",headers:{...(EMB.local?{"x-ds-draft":"local"}:{}),"content-type":"application/json"},body:body?JSON.stringify(body):undefined})
+const api=(p,body,method)=>{const m=method||(body?"POST":"GET");return fetch(withUser(BASE+(p.startsWith("/api/")?p:`/api/ws/${encodeURIComponent(EMB.id)}${p}`)),{method:m,cache:"no-store",credentials:"same-origin",headers:{...(EMB.local?{"x-ds-draft":"local"}:{}),"content-type":"application/json"},body:body?JSON.stringify(body):undefined})
  .then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||`请求失败（${r.status}）`);
   if(EMB.local&&m!=="GET"&&!p.startsWith("/api/")){if(p==="/publish")toParent({type:"dsm:published",id:EMB.id});else if(p!=="/view"&&p!=="/rollback")toParent({type:"dsm:draft-changed",id:EMB.id})}
   return j})};
@@ -186,7 +189,7 @@ function typeLabel(t){return {COMPONENT_SET:"组件集",COMPONENT:"组件",INSTA
 function mapCell(k){const mp=cur()[k],pub=(M.state.publishedMappings||{})[k];
  const tag=M.editing&&!same(mp,M.state.mappings[k])?`<span class="ct-map-tag new">本次修改</span>`:!same(mp,pub)?`<span class="ct-map-tag">未发布</span>`:"";
  if(!mp)return `${tag}<span class="ct-map-none">${pub&&tag?"已解除关联":"未关联设计组件"}</span>`;
- return `<a class="ct-map-name" href="${esc(mp.url)}" target="_blank" rel="noreferrer">${esc(mp.designName)}</a><span class="ct-map-sub">${[mp.library,typeLabel(mp.nodeType),mp.variantCount?mp.variantCount+" 个变体":""].filter(Boolean).map(esc).join(" · ")}</span>${tag}<div class="ct-map-preview">${mp.previewUrl?`<img class="${mp.nodeType==="COMPONENT_SET"?"px-set":""}" src="${esc(mp.previewUrl)}" alt="${esc(mp.designName)}的设计组件预览">`:`<span class="ct-map-none">没有预览图</span>`}</div>`}
+ return `<a class="ct-map-name" href="${esc(mp.url)}" target="_blank" rel="noreferrer">${esc(mp.designName)}</a><span class="ct-map-sub">${[mp.library,typeLabel(mp.nodeType),mp.variantCount?mp.variantCount+" 个变体":""].filter(Boolean).map(esc).join(" · ")}</span>${tag}<div class="ct-map-preview">${mp.previewUrl?`<img class="${mp.nodeType==="COMPONENT_SET"?"px-set":""}" src="${esc(withBase(mp.previewUrl))}" alt="${esc(mp.designName)}的设计组件预览">`:`<span class="ct-map-none">没有预览图</span>`}</div>`}
 function refreshMaps(){$$("[data-map]").forEach(c=>c.innerHTML=mapCell(c.dataset.map))}
 function toast(t){const d=document.createElement("div");d.className="toast-lite";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function modal({title,body,foot,wide,cls,onClose}){const el=document.createElement("div");el.className="mask";
@@ -406,7 +409,7 @@ async function openEditor(k){const x=D.components.find(c=>c.key===k);if(!x)retur
   $("[data-resolve]",el).disabled=!v||busy;$("[data-resolve]",el).innerHTML=busy?'<span class="spin"></span>':shown||err?"重新关联":"关联";
   $("[data-dname]",el).textContent=busy?"正在读取…":shown?shown.designName:"未关联";
   $("[data-dtags]",el).innerHTML=shown?`${shown.library?`<span>${esc(shown.library)}</span>`:""}<span class="ok">${fresh?"已读取":"已关联"}</span>`:"";
-  $("[data-dstage]",el).innerHTML=shown&&shown.previewUrl?`<img class="${shown.nodeType==="COMPONENT_SET"?"px-set":""}" src="${esc(shown.previewUrl)}" alt="${esc(shown.designName)}">`:`<div class="cmp2-empty">${busy?'<span class="spin"></span>':"—"}</div>`;
+  $("[data-dstage]",el).innerHTML=shown&&shown.previewUrl?`<img class="${shown.nodeType==="COMPONENT_SET"?"px-set":""}" src="${esc(withBase(shown.previewUrl))}" alt="${esc(shown.designName)}">`:`<div class="cmp2-empty">${busy?'<span class="spin"></span>':"—"}</div>`;
   $("[data-dmeta]",el).textContent=shown?[typeLabel(shown.nodeType),shown.width&&`${Math.round(shown.width)}×${Math.round(shown.height)}`,shown.variantCount&&`${shown.variantCount} 个变体`].filter(Boolean).join(" · "):"";
   $("[data-save]",el).disabled=busy||!(fresh&&fresh.url===v||fresh&&v===fresh.input||unlink||paneDirty());$("[data-save]",el).textContent=unlink?"解除关联":"保存"};
  const conn=async()=>{const st=await pixsoStatus(),c=$("[data-conn]",el);if(!c)return st;

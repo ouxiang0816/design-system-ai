@@ -3,8 +3,8 @@
 // 嵌入时宿主把 userInfo 写进本页 localStorage）。身份统一从 localStorage.userInfo 读（utils/auth.ts）。
 // 界面照搬原来 Octo 里的设计系统页（packages/app/octoapp/pages/design-system），用户看不出区别。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { subscribeUserInfo } from "../utils/auth"
-import { avatarFallback, avatarUrl } from "../utils/avatar"
+import { subscribeUserInfo } from "@ds-web/shared/auth"
+import { avatarFallback, avatarUrl } from "@ds-web/shared/avatar"
 import { api, ApiError, coverUrl, siteUrl, type DsItem } from "./api"
 import { hostWorkspace, postToHost, waitUserInfo } from "./host"
 import { createDraftSync, type DraftSync } from "./local-draft"

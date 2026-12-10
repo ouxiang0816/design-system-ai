@@ -3,14 +3,14 @@
 # 用法：把本文件挂到容器的 /etc/nginx/templates/，nginx 启动时会用环境变量替换 ${...} 后生成 /etc/nginx/conf.d/default.conf：
 #   docker run -d --name ds-web \
 #     -e DS_SERVER_URL=http://ds-server:4390 -e CLIENT_MAX_BODY_SIZE=512m \
-#     -v <dist-server 目录>:/usr/share/nginx/html/admin:ro \
-#     -v <dist-portal 目录>:/usr/share/nginx/html/ds:ro \
+#     -v <packages/admin/dist 目录>:/usr/share/nginx/html/admin:ro \
+#     -v <packages/portal/dist 目录>:/usr/share/nginx/html/ds:ro \
 #     -v <本文件所在目录>:/etc/nginx/templates:ro \
 #     -p 127.0.0.1:8080:80 nginx:1.26-alpine
 #   DS_SERVER_URL         后端 ds-server 的地址（必填）
 #   CLIENT_MAX_BODY_SIZE  上传设计系统包的大小上限，例如 512m
 # 页面：管理台 /admin/，设计系统页 /ds/（浏览器可直接打开，Octo 里以 iframe 嵌入）。
-# 接口：/admin-api/（管理台）、/api/ 和 /ws/（设计系统页、设计系统网站、Skill 包下载）同源转发到 ds-server（登录 Cookie 照常带上）。
+# 接口：后端所有接口都在 /design-system-server/ 前缀下（内网域名挂了很多服务，避免重名），整段同源转发到 ds-server，路径原样保留。
 server {
     listen 80;
     server_name _;
@@ -27,13 +27,12 @@ server {
         location = /admin/index.html { add_header Cache-Control "no-store"; }
     }
     location /ds/ {
-        index portal.html;
-        try_files $uri $uri/ /ds/portal.html;
+        try_files $uri $uri/ /ds/index.html;
         location ~* ^/ds/assets/ { expires 30d; add_header Cache-Control "public, immutable"; }
-        location = /ds/portal.html { add_header Cache-Control "no-store"; }
+        location = /ds/index.html { add_header Cache-Control "no-store"; }
     }
 
-    location ~ ^/(admin-api|api|ws|pixso)/ {
+    location /design-system-server/ {
         proxy_pass ${DS_SERVER_URL};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -45,5 +44,4 @@ server {
         proxy_send_timeout 900s;
     }
 
-    location = /healthz { proxy_pass ${DS_SERVER_URL}; }
 }

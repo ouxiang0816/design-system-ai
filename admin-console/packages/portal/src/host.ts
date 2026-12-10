@@ -3,7 +3,7 @@
 // 以及嵌入时把宿主的 userInfo 写进本页 localStorage（见 syncUserInfoFromHost）。
 // 宿主侧按 type 处理，不含设计系统逻辑（Octo 只认「用某个 Agent 打开会话」「侧边打开链接」这类通用动作）。
 
-import { getUserInfo, notifyUserInfoChanged, parseUserInfo, type UserInfo } from "../utils/auth"
+import { getUserInfo, notifyUserInfoChanged, parseUserInfo, type UserInfo } from "@ds-web/shared/auth"
 
 export const embedded = () => window.parent !== window
 

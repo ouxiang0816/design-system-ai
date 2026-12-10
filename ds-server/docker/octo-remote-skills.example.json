@@ -2,7 +2,7 @@
   "sources": [
     {
       "id": "design-system",
-      "listUrl": "https://ds.example.intra/api/list",
+      "listUrl": "https://ds.example.intra/design-system-server/api/list",
       "items": "systems",
       "name": "skillName",
       "zip": "skillZipUrl",
@@ -13,7 +13,7 @@
     },
     {
       "id": "design-system-admin",
-      "listUrl": "https://ds.example.intra/api/admin-skills",
+      "listUrl": "https://ds.example.intra/design-system-server/api/admin-skills",
       "items": "items",
       "name": "skillName",
       "zip": "skillZipUrl",

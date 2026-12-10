@@ -22,7 +22,7 @@ beforeAll(async () => {
   // 发布要浏览器渲染检查：这里跳过渲染，直接用工具包发布一个版本
   const kit = await import(pathToFileURL(path.resolve(here, "../resources/design-system-kit/v2/ds-kit-lib.mjs")).href)
   await new kit.Store(path.join(data, "ds-store"), "octo", "E1001", { render: async () => [] }).publish(id, { note: "测试发布" })
-  const s = await startServer({ host: "127.0.0.1", port: 0, dataDir: data, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: [], log: { log() {}, warn() {}, error() {} } as never })
+  const s = await startServer({ host: "127.0.0.1", port: 0, auth: true, basePath: "", dataDir: data, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: [], log: { log() {}, warn() {}, error() {} } as never })
   base = `http://127.0.0.1:${s.port}`
   stop = s.stop
 }, 300_000)
@@ -115,6 +115,6 @@ test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服
   const no = await run("t-member", "pull", id)
   expect(no.status).not.toBe(0)
   expect(no.stderr).toContain("403")
-  // 没有工号：提示重新登录
-  expect((await run("", "systems")).stderr).toContain("OCTO_USER_ACCOUNT")
+  // 没有工号（权限校验开着）：403，并提示重新登录
+  expect((await run("", "pull", id)).stderr).toContain("OCTO_USER_ACCOUNT")
 }, 120_000)

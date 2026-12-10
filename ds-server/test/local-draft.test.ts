@@ -24,7 +24,7 @@ beforeAll(async () => {
   id = await seed(data, pkg, ["E1001", "E1002"])
   const kit = await import(pathToFileURL(path.resolve(here, "../resources/design-system-kit/v2/ds-kit-lib.mjs")).href)
   await new kit.Store(path.join(data, "ds-store"), "octo", "E1001", { render: async () => [] }).publish(id, { note: "首发" })
-  const s = await startServer({ host: "127.0.0.1", port: 0, dataDir: data, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: [], render: async () => [], log: { log() {}, warn() {}, error() {} } as never })
+  const s = await startServer({ host: "127.0.0.1", port: 0, auth: true, basePath: "", dataDir: data, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: [], render: async () => [], log: { log() {}, warn() {}, error() {} } as never })
   base = `http://127.0.0.1:${s.port}`
   stop = s.stop
 }, 300_000)

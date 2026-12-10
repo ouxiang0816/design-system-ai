@@ -1,15 +1,31 @@
 # 设计系统网页：管理台 + 设计系统页
 
-> **12-09 解耦方案 v3**：这个工程产出两个独立网页，都能在浏览器里直接打开，也都调同一个后端 ds-server：
-> - **管理台**（`index.html`，部署在 `/admin/`，接口 `/admin-api/`）：导入、上架管理、人员管理、操作记录，只给平台管理员。
-> - **设计系统页**（`portal.html`，部署在 `/ds/`，接口 `/api/`、`/ws/`）：原来 Octo 里的设计系统页（卡片列表 + 设计系统网站），
->   在 Octo 里以 iframe 嵌入，和宿主用 postMessage 通信（`src/portal/host.ts`）。
-> - 身份（按《设计系统接入统一登录门户方案》）：两个网页共用 `src/utils/auth.ts`，只从 `localStorage.userInfo` 读身份；
->   有身份时每个请求的查询串带 `account`（工号）、`name`（姓名），后台不鉴权。管理台入口有登录守卫（没登录整页跳同域的
->   `/signIn/index.html`，可退出登录）；设计系统页不要求登录，匿名照常浏览。设计系统页在 Octo 里嵌入时，宿主把 `userInfo`
->   通过 postMessage 给本页，本页写进自己的 localStorage 后照常读（`src/portal/host.ts`）。
->   本机联调：`npm run dev`、`npm run serve:dist` 自带假登录页 `/signIn/index.html`（`scripts/mock-signin.html`）。单测：`bun test test`。
+> **前端 monorepo（12-10）**：两个网页拆成互不依赖的两个包，各自构建，入口都是 `index.html`；共用代码放在 `packages/shared`。
+>
+> | 包 | 内容 | 构建产物 | 部署位置 |
+> | --- | --- | --- | --- |
+> | `packages/admin`（`@ds-web/admin`） | **管理台**：导入、上架管理、人员管理、操作记录 | `packages/admin/dist/index.html` | `/admin/` |
+> | `packages/portal`（`@ds-web/portal`） | **设计系统页**：卡片列表 + 设计系统网站；在 Octo 里以 iframe 嵌入，和宿主用 postMessage 通信（`src/host.ts`） | `packages/portal/dist/index.html` | `/ds/` |
+> | `packages/shared`（`@ds-web/shared`） | 两边共用的身份读取（`auth`）、头像（`avatar`），只有源码，不单独构建 | — | — |
+>
+> - 后端：两个网页调同一个 ds-server，接口都在 **`/design-system-server/`** 前缀下（内网域名下挂了很多服务，避免重名）：
+>   管理台 `/design-system-server/admin-api/*`，设计系统页 `/design-system-server/api/*`、`/design-system-server/ws/*`。
+> - 登录校验和权限：**这一期不开**。管理台的登录守卫、退出登录按钮默认关（构建时 `VITE_AUTH=true` 才打开）；后端权限判断默认关
+>   （配置 `"auth": true` 或环境变量 `DS_AUTH=on` 才打开）。逻辑都保留，没登录的请求后端记为 `anonymous`。
+> - 身份（按《设计系统接入统一登录门户方案》）：只从 `localStorage.userInfo` 读；有身份时每个请求的查询串带 `account`（工号）、`name`（姓名）。
+>   设计系统页在 Octo 里嵌入时，宿主把 `userInfo` 通过 postMessage 给本页，本页写进自己的 localStorage 后照常读。
+>   本机联调：`npm run dev:admin`、`npm run serve:dist` 自带假登录页 `/signIn/index.html`（`scripts/mock-signin.html`）。
 > - 头像：按工号直接拼 `https://w3.huawei.com/w3lab/rest/yellowpage/face/{工号去掉第一个字符}/120` 作为 `<img src>`，加载失败换默认头像（只换一次）。
+>
+> 常用命令（在本目录）：
+>
+> ```bash
+> npm install              # 一次装好三个包的依赖（npm workspaces）
+> npm run dev:admin        # 管理台本机开发（工具包服务 + Vite，http://127.0.0.1:5181）
+> npm run dev:portal       # 设计系统页本机开发（Vite，http://127.0.0.1:5183，接口转发到 DS_SERVER_URL，默认 http://127.0.0.1:4390）
+> npm run build            # 两个都构建；也可以 build:admin / build:portal 单独构建
+> npm run typecheck && npm run lint && npm test
+> ```
 >
 > 下面是管理台原来的说明（W13）。
 
@@ -24,15 +40,15 @@ React + TypeScript + Tailwind + Vite。数据都来自工具包服务（`ds-serv
 
 ```bash
 npm install
-npm run dev          # 起工具包服务（admin 角色）+ Vite，打开 http://127.0.0.1:5181
+npm run dev:admin    # 起工具包服务（admin 角色）+ Vite，打开 http://127.0.0.1:5181
 ```
 
 环境变量：
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
-| `DS_STORE` | `admin-console/.ds-store` | 设计系统仓库目录。可指向 Octo 本机用的那一个，或一份拷贝 |
-| `DS_KIT` | `../ds-server/ds-kit/dist/ds-kit.mjs` | 工具包命令行；改了工具包后先在工具包里 `bun run bundle` |
+| `DS_STORE` | `admin-console/packages/admin/.ds-store` | 设计系统仓库目录。可指向 Octo 本机用的那一个，或一份拷贝 |
+| `DS_KIT` | `ds-server/ds-kit/dist/ds-kit.mjs` | 工具包命令行；改了工具包后先在工具包里 `bun run bundle` |
 | `DS_PORT` | `4381` | 工具包服务端口（只监听本机） |
 
 工具包服务的令牌由 `scripts/dev.mjs` 每次随机生成，只交给 Vite 代理；浏览器拿不到令牌，图片和预览也走代理。
@@ -56,13 +72,19 @@ npm run dev          # 起工具包服务（admin 角色）+ Vite，打开 http:
 ## 目录
 
 ```
-scripts/dev.mjs          启动工具包服务 + Vite
-src/api/client.ts        工具包服务的调用
-src/types/api.ts         返回的数据结构
-src/constants/           文案、格式
-src/hooks/               数据读取、路由、提示
-src/components/          控件、上架信息抽屉、组件预览、拖放上传、问题列表
-src/pages/               设计系统列表、详情、导入、人员管理、操作记录
+package.json                     npm workspaces 根：统一的 dev / build / typecheck / lint / test 命令
+scripts/serve-dist.mjs           不装 nginx 时托管两个网页的构建产物 + 转发接口
+scripts/mock-signin.html         假登录页（统一登录门户的替身，只用于本机联调）
+deploy/nginx/                    正式部署的 nginx 配置
+packages/shared/src/             auth.ts（身份）、avatar.ts（头像）
+packages/admin/scripts/dev.mjs   启动工具包服务 + Vite
+packages/admin/src/api/client.ts 后台接口调用
+packages/admin/src/types/api.ts  返回的数据结构
+packages/admin/src/constants/    文案、格式
+packages/admin/src/hooks/        数据读取、路由、提示
+packages/admin/src/components/   控件、上架信息抽屉、组件预览、拖放上传、问题列表
+packages/admin/src/pages/        设计系统列表、详情、导入、人员管理、操作记录
+packages/portal/src/             设计系统页：PortalApp、PixsoImport、api、host（与 Octo 通信）、local-draft（本机草稿）
 ```
 
 ## 用到的工具包接口（admin 角色）
@@ -77,18 +99,19 @@ src/pages/               设计系统列表、详情、导入、人员管理、�
 
 ```bash
 npm ci
-npm run build:server     # 产出 dist-server/：管理台挂在 /admin/，接口走 /admin-api/
-npm run build:portal     # 产出 dist-portal/：设计系统页挂在 /ds/，接口走 /api/ 和 /ws/
+npm run build            # 产出 packages/admin/dist/（挂在 /admin/）和 packages/portal/dist/（挂在 /ds/），入口都是 index.html
 ```
 
-- `dist-server/`、`dist-portal/` 交给同一个官方 nginx 容器托管（挂载为只读目录），配置见 `deploy/nginx/default.conf.template`。
-- nginx 把 `/admin-api/`、`/api/`、`/ws/`、`/pixso/` 都转发到**后端 ds-server**（12-09 起管理台后端合并进 ds-server，不再单独部署 ds-admin-server）。
+- 两个 `dist/` 交给同一个官方 nginx 容器托管（挂载为只读目录），配置见 `deploy/nginx/default.conf.template`。
+- nginx 把 `/design-system-server/` 整段原样转发到**后端 ds-server**（后端所有接口都在这个前缀下）。
+- 构建时可用的环境变量：`VITE_AUTH=true`（打开管理台登录守卫）、`VITE_API_BASE`（管理台接口地址，默认 `/design-system-server/admin-api`）、
+  `VITE_DS_SERVER`（设计系统页的后端前缀，默认 `/design-system-server`）、`VITE_BASE`（页面挂载路径，默认 `/admin/`、`/ds/`）。
 - 本机联调不装 nginx 时：`npm run serve:dist`（托管两个网页，接口转发到 `DS_SERVER_URL`，默认 `http://127.0.0.1:4390`），打开 `http://127.0.0.1:5182/ds/` 或 `/admin/`。
 
 ## 检查
 
 ```bash
-npx tsc -b && npx oxlint src && npx vite build && VITE_ENTRY=portal npx vite build && bun test test
+npm run typecheck && npm run lint && npm run build && bun test packages
 ```
 
 2026-11-27 在仓库拷贝上走通：列表 → 编辑上架信息（含封面上传）→ 详情只读预览 → 导入检查报告 → 覆盖确认 → 导入 → 导入历史。

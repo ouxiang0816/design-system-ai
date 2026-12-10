@@ -1,4 +1,4 @@
-import { avatarFallback, avatarUrl } from '../utils/avatar'
+import { avatarFallback, avatarUrl } from '@ds-web/shared/avatar'
 
 const DEFAULT_AVATAR = `${import.meta.env.BASE_URL}favicon.svg`
 

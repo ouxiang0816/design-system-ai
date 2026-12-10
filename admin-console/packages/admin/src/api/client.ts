@@ -1,11 +1,11 @@
-// 管理台调后台（ds-server /admin-api/*）。
-// 本机开发：走 Vite 代理的 /api。部署在后台服务上：构建时 VITE_API_BASE=/admin-api。
-// 身份（统一登录门户方案）：后台不鉴权；每个请求的查询串带 account、name（来自 localStorage.userInfo），后台按工号判断是不是平台管理员。
-// 管理台入口有登录守卫（main.tsx），这里必有身份；后台没有 401，缺 account 或不是平台管理员返回 403。
-import { withUserParams } from '../utils/auth'
+// 管理台调后台（ds-server 的 /design-system-server/admin-api/*）。
+// 本机开发（npm run dev）：走 Vite 代理的 /api（工具包服务）。构建产物默认调 /design-system-server/admin-api（VITE_API_BASE 可改）。
+// 身份（统一登录门户方案）：后台不鉴权；有身份时每个请求的查询串带 account、name（来自 localStorage.userInfo）。
+// 后台权限校验这一期默认不开；开了以后按工号判断是不是平台管理员，缺 account 或不是返回 403（没有 401）。
+import { withUserParams } from '@ds-web/shared/auth'
 import { ApiError, type ImportRecord, type ImportResult, type InspectResult, type ListingPatch, type OpEntry, type OpQuery, type Person, type SystemDetail, type SystemSummary } from '../types/api'
 
-const API = import.meta.env.VITE_API_BASE ?? '/api'
+const API = import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ? '/api' : '/design-system-server/admin-api')
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(withUserParams(`${API}${path}`), { cache: 'no-store', credentials: 'same-origin', ...init })

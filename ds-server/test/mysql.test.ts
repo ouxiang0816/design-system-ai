@@ -39,7 +39,7 @@ async function newDb(): Promise<MysqlConfig> {
   return { host: m![3], port: Number(m![4]), user: m![1], password: m![2], database: name }
 }
 async function start(dataDir: string, db: MysqlConfig) {
-  const s = await startServer({ host: "127.0.0.1", port: 0, dataDir, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: ["E9000"], mysql: db, log: silent })
+  const s = await startServer({ host: "127.0.0.1", port: 0, auth: true, basePath: "", dataDir, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: ["E9000"], mysql: db, log: silent })
   const base = `http://127.0.0.1:${s.port}`
   const call = async (tok: string, p: string, init: RequestInit = {}) => {
     const r = await fetch(base + as(tok, p), { ...init, headers: { ...(init.body ? { "content-type": "application/json" } : {}) } })

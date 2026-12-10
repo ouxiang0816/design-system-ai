@@ -1,13 +1,13 @@
 #!/bin/sh
-# 起管理台网页（官方 nginx 镜像，不构建镜像）：托管已构建好的静态文件 dist-server/，/admin-api/、/api/、/ws/、/pixso/ 转发到后端 ds-server（12-09 起管理台后端已合并进 ds-server）。
-# 静态文件来源：ADMIN_WEB_DIST（默认 ../2-底座/admin-console/dist-server，前端 npm run build:server 的产物）。
-# 每次运行都把它复制到 $BASE_DIR/admin-web/，容器挂载那份（升级前端 = 换新的 dist-server 后重跑本脚本）。
+# 起管理台网页（官方 nginx 镜像，不构建镜像）：托管已构建好的两个网页（管理台 /admin/、设计系统页 /ds/，入口都是 index.html），/design-system-server/ 整段转发到后端 ds-server。
+# 静态文件来源：ADMIN_WEB_DIST（默认 ../2-底座/admin-console/packages/admin/dist，前端 npm run build 的产物）；PORTAL_DIST（默认 ../2-底座/admin-console/packages/portal/dist）。
+# 每次运行都把它复制到 $BASE_DIR/admin-web/，容器挂载那份（升级前端 = 换新的 dist 后重跑本脚本）。
 . "$(dirname "$0")/common.sh"
-DIST="${ADMIN_WEB_DIST:-$HERE/../2-底座/admin-console/dist-server}"
-PORTAL="${PORTAL_DIST:-$HERE/../2-底座/admin-console/dist-portal}"   # 设计系统页 /ds/（npm run build:portal 的产物）
+DIST="${ADMIN_WEB_DIST:-$HERE/../2-底座/admin-console/packages/admin/dist}"
+PORTAL="${PORTAL_DIST:-$HERE/../2-底座/admin-console/packages/portal/dist}"   # 设计系统页 /ds/（npm run build 的产物）
 TPL="$HERE/../2-底座/admin-console/deploy/nginx/default.conf.template"
-[ -f "$DIST/index.html" ] || { echo "找不到管理台静态文件 $DIST/index.html（前端目录里 npm run build:server 产出）" >&2; exit 1; }
-[ -f "$PORTAL/portal.html" ] || { echo "找不到设计系统页静态文件 $PORTAL/portal.html（前端目录里 npm run build:portal 产出）" >&2; exit 1; }
+[ -f "$DIST/index.html" ] || { echo "找不到管理台静态文件 $DIST/index.html（前端目录里 npm run build 产出）" >&2; exit 1; }
+[ -f "$PORTAL/index.html" ] || { echo "找不到设计系统页静态文件 $PORTAL/index.html（前端目录里 npm run build 产出）" >&2; exit 1; }
 [ -f "$TPL" ] || { echo "找不到 nginx 配置 $TPL" >&2; exit 1; }
 WEB="$BASE_DIR/admin-web"
 rm -rf "${WEB:?}/html.new" && mkdir -p "$WEB/templates" && cp -R "$DIST" "$WEB/html.new"
@@ -26,7 +26,7 @@ docker run -d --name ds-admin-web --network "$NET" --restart unless-stopped \
   -p "${BIND_ADDR:-127.0.0.1}:$ADMIN_PORT:80" \
   "$NGINX_IMAGE" >/dev/null
 sleep 2
-if docker exec ds-admin-web wget -qO- http://127.0.0.1/healthz >/dev/null 2>&1; then
+if docker exec ds-admin-web wget -qO- http://127.0.0.1/design-system-server/healthz >/dev/null 2>&1; then
   echo "管理台已启动：${BIND_ADDR:-127.0.0.1}:$ADMIN_PORT（经网关的 HTTPS 地址访问 /admin/）"
 else
   echo "管理台网页起来了，但连不上后端，检查 ds-server 是否在运行（2-start-server.sh）：docker logs ds-admin-web" >&2; exit 1

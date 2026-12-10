@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { getUserInfo, redirectToLogout, subscribeUserInfo, type UserInfo } from '../utils/auth'
-import { avatarFallback, avatarUrl } from '../utils/avatar'
+import { getUserInfo, redirectToLogout, subscribeUserInfo, type UserInfo } from '@ds-web/shared/auth'
+import { avatarFallback, avatarUrl } from '@ds-web/shared/avatar'
 import { href, type Route } from '../hooks/useHashRoute'
 
 const NAV: { label: string; route: Route; match: Route['page'][] }[] = [
@@ -21,7 +21,7 @@ function Me() {
     <div className="flex items-center gap-2 border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
       <img src={avatarUrl(me.account)} onError={avatarFallback(DEFAULT_AVATAR)} alt="" className="size-6 rounded-full object-cover" />
       <span className="min-w-0 flex-1 truncate" title={me.account}>{me.nickName}</span>
-      <button type="button" onClick={redirectToLogout} className="shrink-0 text-slate-400 hover:text-brand">退出登录</button>
+      {import.meta.env.VITE_AUTH === 'true' && <button type="button" onClick={redirectToLogout} className="shrink-0 text-slate-400 hover:text-brand">退出登录</button>}
     </div>
   )
 }

@@ -3,7 +3,7 @@
 //   <Octo 配置目录>/workspaces/design-system/<id>/files/   设计系统来源（直接改这里的文件）
 //   <Octo 配置目录>/workspaces/design-system/<id>/meta.json 从哪个发布版本开始改的（baseRelease、baseHash）
 // Octo 配置目录：OCTO_CONFIG_DIR，否则 $XDG_CONFIG_HOME/octo，否则 ~/.config/octo（与 Octo 桌面端同一规则）。
-// 服务地址：OCTO_DS_SERVER_URL，否则本包 config.json 的 server（下载 Skill 包时由后台写入）。
+// 服务地址：OCTO_DS_SERVER_URL，否则本包 config.json 的 server（下载 Skill 包时由后台写入，已含接口前缀 /design-system-server）。
 // 身份：Octo 注入命令行的 OCTO_USER_ACCOUNT（当前登录用户的工号）、OCTO_USER_NAME（姓名，可缺省），
 // 按统一登录门户方案拼在每个请求的查询串上（account、name）；后台不校验凭证，权限按工号判断。只用 Node 自带模块。
 import { createHash } from "node:crypto"
@@ -19,7 +19,8 @@ const server = String(process.env.OCTO_DS_SERVER_URL || cfg.server || "").replac
 const account = String(process.env.OCTO_USER_ACCOUNT || "").trim()
 const userName = String(process.env.OCTO_USER_NAME || "").trim()
 /** 地址后面拼上用户字段 account / name */
-const withUser = (path) => `${path}${path.includes("?") ? "&" : "?"}${new URLSearchParams({ account, ...(userName ? { name: userName } : {}) })}`
+// 没有工号时不带（后台没开权限校验时照常可用；开了的话会返回 403）
+const withUser = (path) => (account ? `${path}${path.includes("?") ? "&" : "?"}${new URLSearchParams({ account, ...(userName ? { name: userName } : {}) })}` : path)
 const configDir = process.env.OCTO_CONFIG_DIR || join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "octo")
 const wsDir = (id) => join(configDir, "workspaces", "design-system", id)
 const filesDir = (id) => join(wsDir(id), "files")
@@ -44,7 +45,6 @@ const out = (v) => process.stdout.write((typeof v === "string" ? v : JSON.string
 
 async function call(path, init = {}) {
   if (!server) fail("不知道设计系统后台地址：本包缺 config.json，也没有设置 OCTO_DS_SERVER_URL。请重新安装管理 Skill 或联系平台管理员。")
-  if (!account) fail("没拿到当前登录用户的工号（OCTO_USER_ACCOUNT）。请在 Octo 里重新登录后再试。")
   let res
   try {
     res = await fetch(server + withUser(path), {
@@ -58,7 +58,7 @@ async function call(path, init = {}) {
   const data = type.includes("json") ? await res.json().catch(() => ({})) : await res.text()
   if (!res.ok) {
     const msg = typeof data === "object" ? data.error || JSON.stringify(data) : data
-    if (res.status === 403) fail(`没有权限（403）：${msg}`)
+    if (res.status === 403) fail(`没有权限（403）：${msg}${account ? "" : "（没拿到当前登录用户的工号 OCTO_USER_ACCOUNT，请在 Octo 里重新登录后再试）"}`)
     fail(`后台返回 ${res.status}：${msg}`)
   }
   return data
