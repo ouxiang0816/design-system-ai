@@ -1,6 +1,8 @@
 // 联调用：不装 nginx 时，在本机托管两个网页（管理台 dist-server/ 在 /admin/，设计系统页 dist-portal/ 在 /ds/），
 // 并把 /admin-api/、/api/、/ws/、/pixso/ 转发到后端 ds-server（12-09 起管理台和设计系统页共用这一个后端）。
 // 和 deploy/nginx/default.conf.template 做的事一样；正式部署用 nginx。
+// 另外提供假登录页 /signIn/index.html（scripts/mock-signin.html，统一登录门户的替身）：填工号、姓名写 localStorage.userInfo 后跳回。
+// 正式部署不配这个路由，走真门户（同域的 /signIn/index.html）。
 //   node scripts/serve-dist.mjs            环境变量：DS_SERVER_URL（默认 http://127.0.0.1:4390）、PORT（默认 5182）
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import http from 'node:http'
@@ -26,6 +28,10 @@ http.createServer((req, res) => {
     })
     up.on('error', (e) => { res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' }); res.end(`连不上后端 ${upstream.href}：${e.message}`) })
     return req.pipe(up)
+  }
+  if (url.pathname === '/signIn/index.html') {
+    res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' })
+    return createReadStream(path.join(here, 'mock-signin.html')).pipe(res)
   }
   if (url.pathname === '/' || url.pathname === '/ds') { res.writeHead(302, { location: '/ds/' + url.search }); return res.end() }
   if (url.pathname === '/admin') { res.writeHead(302, { location: '/admin/' + url.search }); return res.end() }

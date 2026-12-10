@@ -2,20 +2,18 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { initUserChannel } from './utils/user'
+import { isLoggedIn, redirectToLogin } from './utils/auth'
 
-// 身份：读门户写的 userInfo / uiplusToken（被嵌入时向宿主握手要身份），见 utils/user.ts
-initUserChannel()
-
-// 联调用：后台服务用 tokens.json 认证时，打开 /admin/?token=<令牌> 把令牌存进 Cookie（正式环境由内网单点登录写 Cookie）
-const t = new URLSearchParams(location.search).get('token')
-if (t) {
-  document.cookie = `ds_token=${encodeURIComponent(t)}; path=/; SameSite=Strict`
-  history.replaceState(null, '', location.pathname + location.hash)
+// 登录守卫（统一登录门户方案）：管理台要求登录。渲染前读 localStorage.userInfo，没有或已过期就整页跳 /signIn/index.html，
+// 同时显示「正在跳转登录页…」占位。身份只从 localStorage 读，请求时拼 account / name（见 api/client.ts）。
+const root = createRoot(document.getElementById('root')!)
+if (!isLoggedIn()) {
+  root.render(<div style={{ padding: 48, color: '#64748b', fontSize: 14 }}>正在跳转登录页…</div>)
+  redirectToLogin()
+} else {
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
 }
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)

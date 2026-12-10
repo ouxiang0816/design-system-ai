@@ -111,6 +111,8 @@ export async function handleServiceRequest(store: Store, req: IncomingMessage, r
     if (m === "GET" && seg.length === 3) return send(res, 200, { ok: true, system: store.getSystem(id) })
     if (m === "GET" && seg[3] === "imports") return send(res, 200, { ok: true, imports: store.imports(id) })
     // W13 listing: name, author, description, enabled, admins, default; cover image
+    // DELETE /api/systems/:id — 删除设计系统（目录移到 ds-trash）
+    if (m === "DELETE" && seg.length === 3) return send(res, 200, await store.deleteSystem(id))
     if (m === "PATCH" && seg[3] === "listing") return send(res, 200, await store.updateListing(id, (await body(req)) as never))
     if (m === "PUT" && seg[3] === "cover") return send(res, 200, await store.setCover(id, await raw(req, 2 * 1024 * 1024 + 1), String(req.headers["content-type"] ?? "")))
     if (m === "GET" && seg[3] === "cover") return file(res, store.coverFile(id))

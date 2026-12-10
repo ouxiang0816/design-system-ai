@@ -1,21 +1,13 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import "../index.css"
-import { initUserChannel, setDevToken } from "../utils/user"
+import { syncUserInfoFromHost } from "./host"
 import PortalApp from "./PortalApp"
 import PixsoImport from "./PixsoImport"
 
-// 身份：读宿主写的 userInfo / uiplusToken；在 Octo 里被嵌入时向宿主握手要身份
-initUserChannel()
-
-// 联调用：地址带 ?token=<测试令牌> 时（本机运行脚本这样配），记下令牌并从地址栏去掉，其余参数（如 view）保留
-const q = new URLSearchParams(location.search)
-const devToken = q.get("token")
-if (devToken) {
-  setDevToken(devToken)
-  q.delete("token")
-  history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : "") + location.hash)
-}
+// 身份：直接读 localStorage.userInfo（utils/auth.ts），不挂登录守卫、不跳登录——匿名照常浏览，涉及身份的操作不可用。
+// 在 Octo 里嵌入时，把宿主给的 userInfo 写进本页的 localStorage（见 host.ts）。
+syncUserInfoFromHost()
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

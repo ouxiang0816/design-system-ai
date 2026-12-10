@@ -1,9 +1,8 @@
 // 导入 Pixso：Octo 结果页外部动作弹出的页面（?view=pixso-import）。
 // 向宿主要当前原型（单文件 HTML）→ 后台转成 Pixso 设计稿，带关联的元素替换成设计组件实例。Pixso 授权每人各自在后台完成。
 import { useCallback, useEffect, useState } from "react"
-import { ensureUserInfo } from "../utils/user"
 import { api, type PixsoImportResult } from "./api"
-import { closeInHost, hostResult, postToHost } from "./host"
+import { closeInHost, hostResult, postToHost, waitUserInfo } from "./host"
 
 const TARGET_KEY = "dsm.pixsoTargetUrl"
 const STATUS: Record<string, string> = {
@@ -40,7 +39,7 @@ export default function PixsoImport() {
 
   useEffect(() => {
     void (async () => {
-      await ensureUserInfo()
+      await waitUserInfo()
       try {
         const r = await hostResult()
         setHtml(r.html)

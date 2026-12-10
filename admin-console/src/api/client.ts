@@ -1,33 +1,14 @@
-// 工具包服务的调用。
-// 本机开发：走 Vite 代理的 /api（代理负责加令牌）。
-// 部署在后台服务上（内网迁移）：构建时 VITE_API_BASE=/admin-api，身份由后台按登录凭证（Cookie / Authorization）判断，只有平台管理员能用。
-// 12-09：管理台和设计系统页共用一个后端 ds-server（原 ds-admin-server 已合并进去），接口路径不变。
-import { getUiplusToken } from '../utils/user'
-import { ApiError, type ImportRecord, type ImportResult, type InspectResult, type ListingPatch, type SystemDetail, type SystemSummary } from '../types/api'
+// 管理台调后台（ds-server /admin-api/*）。
+// 本机开发：走 Vite 代理的 /api。部署在后台服务上：构建时 VITE_API_BASE=/admin-api。
+// 身份（统一登录门户方案）：后台不鉴权；每个请求的查询串带 account、name（来自 localStorage.userInfo），后台按工号判断是不是平台管理员。
+// 管理台入口有登录守卫（main.tsx），这里必有身份；后台没有 401，缺 account 或不是平台管理员返回 403。
+import { withUserParams } from '../utils/auth'
+import { ApiError, type ImportRecord, type ImportResult, type InspectResult, type ListingPatch, type OpEntry, type OpQuery, type Person, type SystemDetail, type SystemSummary } from '../types/api'
 
 const API = import.meta.env.VITE_API_BASE ?? '/api'
 
-// 未登录（401）：后台配置了单点登录页（DS_LOGIN_URL）时，带上当前页面地址跳去登录，登录完回到这里。
-// 30 秒内跳过一次还是 401（比如 Cookie 没带到这个域名），就不再跳，停在页面上显示原因，避免来回跳转。
-const LOGIN_MARK = 'ds-admin-login-redirect'
-export function loginRedirect(loginUrl: unknown) {
-  if (typeof loginUrl !== 'string' || !/^https?:\/\//.test(loginUrl)) return false
-  const last = Number(sessionStorage.getItem(LOGIN_MARK) ?? 0)
-  if (Date.now() - last < 30_000) return false
-  sessionStorage.setItem(LOGIN_MARK, String(Date.now()))
-  const back = encodeURIComponent(location.href)
-  location.assign(loginUrl.includes('{return}') ? loginUrl.replaceAll('{return}', back) : loginUrl)
-  return true
-}
-
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  // x-ds-request：后台的防跨站检查要求浏览器发的写请求带这个头（别的网站跨站提交时带不上）
-  const headers = new Headers(init?.headers)
-  headers.set('x-ds-request', '1')
-  // 身份：有门户写的 uiplusToken 时用 Authorization 带上；没有时靠同域 Cookie。后台按工号判断是不是平台管理员
-  const token = getUiplusToken()
-  if (token && !headers.has('authorization')) headers.set('authorization', `Bearer ${token}`)
-  const res = await fetch(`${API}${path}`, { cache: 'no-store', credentials: 'same-origin', ...init, headers })
+  const res = await fetch(withUserParams(`${API}${path}`), { cache: 'no-store', credentials: 'same-origin', ...init })
   const text = await res.text()
   let body: { errors?: { code: string; message: string }[]; error?: string; detail?: unknown } & Record<string, unknown> = {}
   try {
@@ -35,8 +16,6 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new ApiError(res.ok ? '服务返回的不是 JSON' : `服务出错（${res.status}）`, res.status, 'BAD_RESPONSE')
   }
-  if (res.ok) sessionStorage.removeItem(LOGIN_MARK)
-  if (res.status === 401 && loginRedirect(body.loginUrl)) throw new ApiError('正在跳转到登录页…', 401, 'LOGIN_REDIRECT')
   if (!res.ok) {
     const e = body.errors?.[0]
     throw new ApiError(e?.message ?? body.error ?? `请求失败（${res.status}）`, res.status, e?.code ?? 'ERROR', body.detail)
@@ -53,6 +32,8 @@ export const api = {
   imports: (id: string) => call<{ imports: ImportRecord[] }>(`/systems/${encodeURIComponent(id)}/imports`).then((r) => r.imports),
   updateListing: (id: string, patch: ListingPatch) =>
     call<{ system: SystemSummary }>(`/systems/${encodeURIComponent(id)}/listing`, json('PATCH', patch)).then((r) => r.system),
+  /** 删除设计系统：从列表里去掉，文件移到服务器的 ds-trash/（可手工找回） */
+  deleteSystem: (id: string) => call<{ ok: true; name: string }>(`/systems/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   setCover: (id: string, file: File) => call<{ cover: string }>(`/systems/${encodeURIComponent(id)}/cover`, { ...upload(file, file.type), method: 'PUT' }),
   /** 当前发布版本的组件列表（只读预览用） */
   releaseComponents: async (id: string) => {
@@ -65,13 +46,23 @@ export const api = {
       return { id: s.id, name: s.title, enName: s.name, group: s.group, summary: s.summary ?? '', status: s.status, url: urls.releasePage(id, `components/${folder}/${file}`) }
     }))
   },
+  /** 人员管理：名单、新增（姓名 + 工号）、改姓名、删除 */
+  people: () => call<{ people: Person[] }>('/people').then((r) => r.people),
+  addPerson: (p: { employeeId: string; name: string }) => call<{ person: Person }>('/people', json('POST', p)).then((r) => r.person),
+  renamePerson: (employeeId: string, name: string) => call<{ person: Person }>(`/people/${encodeURIComponent(employeeId)}`, json('PATCH', { name })).then((r) => r.person),
+  removePerson: (employeeId: string) => call<{ ok: true }>(`/people/${encodeURIComponent(employeeId)}`, { method: 'DELETE' }),
+  /** 操作记录：新的在前，before 传上一页最后一条的 id 往后翻 */
+  oplog: (q: OpQuery) => {
+    const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))
+    return call<{ entries: OpEntry[]; types: string[] }>(`/oplog${qs.size ? `?${qs}` : ''}`)
+  },
   /** 只检查，不写入 */
   inspect: (file: File) => call<InspectResult>('/inspect', upload(file)),
   /** 导入；草稿在上次导入后被改过时需要 confirm */
   importPackage: (file: File, confirm: boolean) => call<ImportResult>(`/import${confirm ? '?confirm=1' : ''}`, upload(file)),
 }
 
-/** 预览页、封面图的地址（走同一个代理） */
+/** 预览页、封面图的地址（走同一个代理）。iframe / <img> 的子资源带不上用户字段，后台对这几类只读地址不设门槛 */
 export const urls = {
   cover: (id: string, stamp?: string) => `${API}/systems/${encodeURIComponent(id)}/cover${stamp ? `?v=${encodeURIComponent(stamp)}` : ''}`,
   inspectPage: (previewId: string, rel: string) => `${API}/inspect/${previewId}/site/${rel.split('/').map(encodeURIComponent).join('/')}`,

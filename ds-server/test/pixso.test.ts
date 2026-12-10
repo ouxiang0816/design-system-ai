@@ -3,7 +3,6 @@ import { afterAll, beforeAll, expect, test } from "bun:test"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { tokensFileIdentity } from "../src/identity.ts"
 import { startServer } from "../src/server.ts"
 
 const tmp = mkdtempSync(path.join(os.tmpdir(), "ds-server-pixso-"))
@@ -39,16 +38,16 @@ async function fakePixso(input: string | URL, init?: RequestInit): Promise<Respo
 }
 
 beforeAll(async () => {
-  const tokens = path.join(tmp, "tokens.json")
-  writeFileSync(tokens, JSON.stringify({ "t-admin": "E9000", "t-member": "E2002" }))
-  const s = await startServer({ host: "127.0.0.1", port: 0, dataDir: path.join(tmp, "data"), resourcesKit: path.resolve(import.meta.dir, "../resources/design-system-kit"), platformAdmins: ["E9000"], identify: tokensFileIdentity(tokens), pixsoUrl: "http://pixso.test", pixsoHosts: "^pixso\\.test$", pixsoFetch: fakePixso, log: { log() {}, warn() {}, error() {} } as never })
+  const s = await startServer({ host: "127.0.0.1", port: 0, dataDir: path.join(tmp, "data"), resourcesKit: path.resolve(import.meta.dir, "../resources/design-system-kit"), platformAdmins: ["E9000"], pixsoUrl: "http://pixso.test", pixsoHosts: "^pixso\\.test$", pixsoFetch: fakePixso, log: { log() {}, warn() {}, error() {} } as never })
   base = `http://127.0.0.1:${s.port}`
   stop = s.stop
 }, 60_000)
 afterAll(async () => { await stop?.(); rmSync(tmp, { recursive: true, force: true }) })
 
 const call = async (tok: string, p: string, body?: unknown) => {
-  const r = await fetch(base + p, { method: body ? "POST" : "GET", headers: { authorization: `Bearer ${tok}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined })
+  // 用户字段随查询串传（这个文件里 t-admin 是平台管理员 E9000）
+  const account = ({ "t-admin": "E9000", "t-member": "E2002" } as Record<string, string>)[tok] ?? ""
+  const r = await fetch(base + p + (account ? `${p.includes("?") ? "&" : "?"}account=${account}` : ""), { method: body ? "POST" : "GET", headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined })
   return { status: r.status, json: (await r.json().catch(() => ({}))) as any }
 }
 

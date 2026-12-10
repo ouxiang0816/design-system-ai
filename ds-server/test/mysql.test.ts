@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import os from "node:os"
 import path from "node:path"
 import mysql from "mysql2/promise"
-import { tokensFileIdentity } from "../src/identity.ts"
+import { as } from "./as.ts"
 import { listMutable, type MysqlConfig } from "../src/mysql-store.ts"
 import { startServer } from "../src/server.ts"
 import { seed } from "./seed.ts"
@@ -19,8 +19,6 @@ const enabled = !!m && existsSync(pkg)
 const silent = { log() {}, warn() {}, error() {} } as never
 
 const tmp = mkdtempSync(path.join(os.tmpdir(), "ds-server-mysql-"))
-const tokens = path.join(tmp, "tokens.json")
-writeFileSync(tokens, JSON.stringify({ "t-admin": "E1001", "t-platform": { employeeId: "E9000", name: "平台" } }))
 const dbs: string[] = []
 afterAll(async () => {
   if (enabled && dbs.length) {
@@ -41,10 +39,10 @@ async function newDb(): Promise<MysqlConfig> {
   return { host: m![3], port: Number(m![4]), user: m![1], password: m![2], database: name }
 }
 async function start(dataDir: string, db: MysqlConfig) {
-  const s = await startServer({ host: "127.0.0.1", port: 0, dataDir, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: ["E9000"], identify: tokensFileIdentity(tokens), mysql: db, log: silent })
+  const s = await startServer({ host: "127.0.0.1", port: 0, dataDir, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: ["E9000"], mysql: db, log: silent })
   const base = `http://127.0.0.1:${s.port}`
   const call = async (tok: string, p: string, init: RequestInit = {}) => {
-    const r = await fetch(base + p, { ...init, headers: { authorization: `Bearer ${tok}`, ...(init.body ? { "content-type": "application/json" } : {}) } })
+    const r = await fetch(base + as(tok, p), { ...init, headers: { ...(init.body ? { "content-type": "application/json" } : {}) } })
     const t = await r.text()
     let j: any; try { j = JSON.parse(t) } catch { j = t }
     return { status: r.status, body: j }
@@ -152,3 +150,52 @@ test.skipIf(!enabled)("写数据库失败：返回 503，磁盘恢复原样，�
     expect(doc.toString("utf8")).toContain("生效")
   } finally { await s.stop() }
 }, 300_000)
+
+test.skipIf(!enabled)("人员名单存在 ds_person 表，重启后还在", async () => {
+  const db = await newDb()
+  const data = path.join(tmp, "people")
+  let s = await start(data, db)
+  try {
+    expect((await s.call("t-platform", "/admin-api/people", { method: "POST", body: JSON.stringify({ employeeId: "E2001", name: "李四" }) })).status).toBe(201)
+    expect((await s.call("t-platform", "/admin-api/people", { method: "POST", body: JSON.stringify({ employeeId: "E2001", name: "重复" }) })).status).toBe(409)
+    expect((await s.call("t-platform", "/admin-api/people/E2001", { method: "PATCH", body: JSON.stringify({ name: "李四四" }) })).status).toBe(200)
+  } finally { await s.stop() }
+  expect(await query(db, "SELECT employee_id, name, created_by FROM ds_person")).toEqual([{ employee_id: "E2001", name: "李四四", created_by: "E9000" }])
+  s = await start(data, db)
+  try {
+    expect((await s.call("t-platform", "/admin-api/people")).body.people.map((p: any) => p.name)).toEqual(["李四四"])
+    expect((await s.call("t-platform", "/admin-api/people/E2001", { method: "DELETE" })).status).toBe(200)
+    expect(await query(db, "SELECT * FROM ds_person")).toEqual([])
+  } finally { await s.stop() }
+})
+
+test.skipIf(!enabled)("操作记录存在 ds_oplog 表，可按类型筛选", async () => {
+  const db = await newDb()
+  const s = await start(path.join(tmp, "oplog"), db)
+  try {
+    await s.call("t-platform", "/admin-api/people", { method: "POST", body: JSON.stringify({ employeeId: "E2001", name: "李四" }) })
+    await s.call("t-platform", "/admin-api/people/E2001", { method: "DELETE" })
+    const all = (await s.call("t-platform", "/admin-api/oplog")).body.entries
+    expect(all.map((e: any) => [e.type, e.actor, e.summary])).toEqual([["删除人员", "E9000", "删除 李四（E2001）"], ["新增人员", "E9000", "新增 李四（E2001）"]])
+    expect(Math.abs(Date.parse(all[0].at) - Date.now())).toBeLessThan(60_000)
+    expect((await s.call("t-platform", `/admin-api/oplog?type=${encodeURIComponent("新增人员")}`)).body.entries.length).toBe(1)
+    expect(await query(db, "SELECT COUNT(*) AS n FROM ds_oplog")).toEqual([{ n: 2 }])
+  } finally { await s.stop() }
+})
+
+test.skipIf(!enabled)("删除设计系统：数据库里的可编辑文件一起删掉，重启后不会回来", async () => {
+  const db = await newDb()
+  const data = path.join(tmp, "del")
+  const id = await seed(data, pkg, ["E1001"])
+  let s = await start(data, db)
+  try {
+    expect((await query(db, "SELECT COUNT(*) AS n FROM ds_doc WHERE path LIKE ?", [`${id}/%`]))[0].n).toBeGreaterThan(0)
+    expect((await s.call("t-platform", `/admin-api/systems/${id}`, { method: "DELETE" })).status).toBe(200)
+    expect((await query(db, "SELECT COUNT(*) AS n FROM ds_doc WHERE path LIKE ?", [`${id}/%`]))[0].n).toBe(0)
+  } finally { await s.stop() }
+  s = await start(data, db)
+  try {
+    expect((await s.call("t-platform", "/admin-api/systems")).body.systems).toEqual([])
+    expect(existsSync(path.join(data, "ds-store", id, "source"))).toBe(false)
+  } finally { await s.stop() }
+})

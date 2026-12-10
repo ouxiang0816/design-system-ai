@@ -1,6 +1,6 @@
 // 设计系统页调后台（ds-server）的接口。和管理台同一个后端：/api/* 给设计系统页，/admin-api/* 给管理台。
-// 身份：有 uiplusToken 时用 Authorization: Bearer 带上；没有时靠同域 Cookie（门户登录写的）。
-import { getUiplusToken } from "../utils/user"
+// 身份（统一登录门户方案）：有 localStorage.userInfo 时，每个请求的查询串带 account、name；匿名不带，读类接口照常用。
+import { getUserInfo, withUserParams } from "../utils/auth"
 
 const API = import.meta.env.VITE_DS_API ?? ""
 
@@ -25,28 +25,18 @@ export type DsItem = {
 
 export class ApiError extends Error {
   status: number
-  loginUrl?: string
-  constructor(message: string, status: number, loginUrl?: string) {
+  constructor(message: string, status: number) {
     super(message)
     this.status = status
-    this.loginUrl = loginUrl
   }
 }
 
-export const authHeaders = (): Record<string, string> => {
-  const t = getUiplusToken()
-  return t ? { authorization: `Bearer ${t}` } : {}
-}
-
 export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers)
-  headers.set("x-ds-request", "1")
-  for (const [k, v] of Object.entries(authHeaders())) headers.set(k, v)
-  const res = await fetch(`${API}${path}`, { cache: "no-store", credentials: "same-origin", ...init, headers })
+  const res = await fetch(withUserParams(`${API}${path}`), { cache: "no-store", credentials: "same-origin", ...init })
   const text = await res.text()
-  let body: { error?: string; loginUrl?: string } & Record<string, unknown> = {}
+  let body: { error?: string } & Record<string, unknown> = {}
   try { body = text ? JSON.parse(text) : {} } catch { throw new ApiError(res.ok ? "服务返回的不是 JSON" : `服务出错（${res.status}）`, res.status) }
-  if (!res.ok) throw new ApiError(body.error ?? `请求失败（${res.status}）`, res.status, body.loginUrl)
+  if (!res.ok) throw new ApiError(body.error ?? `请求失败（${res.status}）`, res.status)
   return body as T
 }
 
@@ -73,13 +63,16 @@ export type PixsoImportResult = {
   results: Array<{ slot: string; status: string; mainName?: string; error?: string }>
 }
 
-/** 设计系统网站地址：带上令牌（放在 # 后面，不会发给服务器），网站据此进入管理模式、调接口时带上身份 */
+/**
+ * 设计系统网站地址。网站不设门槛（子资源不带参数也能打开）；用户字段放在 # 后面（不发给服务器），
+ * 网站脚本据此进入管理模式、调接口时拼上 account / name，打点也靠它。匿名时只带 embed=1。
+ */
 export const siteUrl = (item: DsItem, opts: { local?: boolean } = {}) => {
-  const t = getUiplusToken()
+  const u = getUserInfo()
   let [path] = item.siteUrl.split("#")
-  // 本机草稿模式：/ws/<id>/local/…（内容是本机草稿，可编辑）；否则是发布内容（只读）
-  if (opts.local) path = path.replace(/\/index\.html$/, "/local/index.html")
-  // 网站页面本身是 iframe 导航，带不了请求头：令牌放在 ds_token 参数里给后台认；# 后面的给网站脚本用（之后的请求带 Authorization）
-  return `${API}${path}${t ? `${path.includes("?") ? "&" : "?"}ds_token=${encodeURIComponent(t)}` : ""}#token=${encodeURIComponent(t || "cookie")}`
+  // 本机草稿模式：/ws/<id>/local/<工号>/…（内容是这个人的本机草稿，可编辑）；否则是发布内容（只读）
+  if (opts.local && u) path = path.replace(/\/index\.html$/, `/local/${encodeURIComponent(u.account)}/index.html`)
+  const h = new URLSearchParams({ embed: "1", ...(u ? { account: u.account, name: u.nickName } : {}) })
+  return `${API}${path}#${h}`
 }
 export const coverUrl = (item: DsItem) => (item.coverUrl ? `${API}${item.coverUrl}` : `${import.meta.env.BASE_URL}ds-assets/${item.cover}`)

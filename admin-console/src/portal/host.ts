@@ -1,7 +1,47 @@
 // 设计系统页 ↔ 宿主（Octo 客户端）的通用桥接消息。只在被 iframe 嵌入时发；浏览器直接打开时什么也不做。
+// 统一登录门户改造后：鉴权不再经过这里（没有令牌）；保留的是「用 Agent 编辑」「本机草稿」「侧边打开链接」「结果页」这些宿主能力，
+// 以及嵌入时把宿主的 userInfo 写进本页 localStorage（见 syncUserInfoFromHost）。
 // 宿主侧按 type 处理，不含设计系统逻辑（Octo 只认「用某个 Agent 打开会话」「侧边打开链接」这类通用动作）。
 
+import { getUserInfo, notifyUserInfoChanged, parseUserInfo, type UserInfo } from "../utils/auth"
+
 export const embedded = () => window.parent !== window
+
+// ---------------------------------------------------------------- 身份（在 Octo 里嵌入时）
+// 页面只从自己的 localStorage.userInfo 读身份（utils/auth.ts）。在 Octo 里嵌入时，本页和门户登录页不在同一个存储里，
+// 读不到门户写的 userInfo：页面启动时发 {type:"onLoad"}，宿主回 {type:"userInfo", data}，这里校验后原样写进本页的
+// localStorage.userInfo，之后仍统一按 auth.ts 读。浏览器直接打开时什么也不做（门户登录写的 userInfo 直接可读）。
+const USER_KEY = "userInfo"
+let hostListening = false
+export function syncUserInfoFromHost() {
+  if (!embedded() || hostListening) return
+  hostListening = true
+  window.addEventListener("message", (e: MessageEvent) => {
+    if (e.source !== window.parent) return
+    let d = e.data as { type?: unknown; data?: unknown } | string
+    if (typeof d === "string") { try { d = JSON.parse(d) } catch { return } }
+    if (!d || typeof d !== "object" || d.type !== "userInfo") return
+    const raw = typeof d.data === "string" ? d.data : JSON.stringify(d.data ?? null)
+    if (!parseUserInfo(raw)) return
+    if (localStorage.getItem(USER_KEY) === raw) return
+    localStorage.setItem(USER_KEY, raw)
+    notifyUserInfoChanged()
+    window.dispatchEvent(new Event("storage-host"))
+  })
+  const hello = () => window.parent.postMessage({ type: "onLoad" }, "*")
+  if (document.readyState === "complete") hello()
+  else window.addEventListener("load", hello, { once: true })
+}
+/** 已有身份立即返回；在 Octo 里还没有时等宿主回发一会儿（深链、刷新直进时身份可能晚于页面逻辑），超时得 null */
+export function waitUserInfo(timeoutMs = 800): Promise<UserInfo | null> {
+  const now = getUserInfo()
+  if (now || !embedded()) return Promise.resolve(now)
+  return new Promise((done) => {
+    const t = setTimeout(() => { window.removeEventListener("storage-host", on); done(getUserInfo()) }, timeoutMs)
+    const on = () => { const u = getUserInfo(); if (u) { clearTimeout(t); window.removeEventListener("storage-host", on); done(u) } }
+    window.addEventListener("storage-host", on)
+  })
+}
 
 /**
  * 请宿主用指定 Agent 打开或找回一个会话：

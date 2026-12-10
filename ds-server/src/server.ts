@@ -7,7 +7,9 @@
 //   · 管理台接口 /admin-api/*（导入、上架、停用、封面、指定管理员），只给平台管理员
 // 12-09 起管理台和设计系统页由这一个后端统一管控（原来单独的 ds-admin-server 已合并回来，接口路径不变）。
 //
-// 权限：每个请求先由 identify 认出工号；写操作按工号判断（registry 里的 admins + 平台管理员名单），默认拒绝。
+// 身份（统一登录门户方案）：服务不做鉴权。前端每个请求的查询串带 account（工号）、name（姓名），后端只消费、不校验（见 users.ts）。
+// 权限：按 account 判断（registry 里的 admins + 平台管理员名单），只是功能开关；缺 account 或不匹配 → 403，没有 401。
+// 公开读类接口（列表、镜像、发布产物、设计系统网站 /ws/、封面、预览图）不要求用户字段，匿名也能用。
 // 存储：<dataDir>/ds-store（和单机版同一个格式），<dataDir>/ds-kit（工具包与网站外壳缓存），<dataDir>/pixso-previews。
 import * as http from "node:http"
 import { createHash } from "node:crypto"
@@ -15,11 +17,13 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { readFile } from "node:fs/promises"
 import { basename, extname, join, resolve, sep } from "node:path"
 import { DesignSystemStore, DsHttpError, installKit, loadKit, type Kit, type Logger, type RenderIssue, type RenderSource } from "./design-system-store"
-import type { Identify, Profiles, User } from "./identity"
+import { fileUsers, userFromQuery, type User } from "./users"
 import { fileViewStats, mysqlViewStats } from "./stats"
 import { attachMysql, type MysqlConfig, type MysqlStore } from "./mysql-store"
 import { LocalDrafts, decodeFiles, encodeFiles, filesHash } from "./local-draft"
 import { createPixso, measureWith, PixsoError } from "./pixso"
+import { filePeople, MAX_NAME, validEmployeeId } from "./people"
+import { describeListing, fileOpLog, OP_TYPES, type OpInput } from "./oplog"
 
 export type ServerConfig = {
   host: string
@@ -30,18 +34,10 @@ export type ServerConfig = {
   resourcesKit: string
   /** 平台管理员工号：可以管理所有设计系统，也只有他们能用管理台（/admin-api/） */
   platformAdmins: string[]
-  identify: Identify
-  /** 按工号查名字和头像（对接权限管理平台），设计系统页头部的「作者」用；不配置时只显示工号 */
-  profiles?: Profiles
   /** 允许的 Pixso 链接域名（正则），默认公网 pixso.cn / pixso.net；内网私有部署时改成内网域名 */
   pixsoHosts?: string
   /** MySQL：可编辑数据（登记表、草稿、来源）以数据库为准，发布产物留在 dataDir。不配置时只用本地文件（仅联调用） */
   mysql?: MysqlConfig
-  /**
-   * 内网单点登录的登录页地址（可选）。未登录（401）时随错误一起返回，网页据此跳转去登录。
-   * 地址里的 {return} 会被换成登录后要回到的页面地址（已编码），例如 https://sso.intra/login?service={return}
-   */
-  loginUrl?: string
   /**
    * 本服务对外的地址（如 https://ds.intra），写进管理 Skill 包的 config.json，Skill 脚本据此连后台。
    * 不配置时按请求头（X-Forwarded-Proto / X-Forwarded-Host / Host）推算。
@@ -105,6 +101,17 @@ async function body(req: http.IncomingMessage): Promise<any> {
 function send(res: http.ServerResponse, status: number, value: unknown) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" })
   res.end(JSON.stringify(value))
+}
+/** 同时收下写给浏览器的响应内容（工具包的接口直接写 res），写操作记录时要用里面的结果 */
+function captureJson(res: http.ServerResponse) {
+  const chunks: Buffer[] = []
+  const keep = (c: unknown) => { if (c && typeof c !== "function") chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(String(c))) }
+  const write = res.write.bind(res), end = res.end.bind(res)
+  res.write = ((c: unknown, ...rest: unknown[]) => { keep(c); return (write as (...a: unknown[]) => boolean)(c, ...rest) }) as typeof res.write
+  res.end = ((c?: unknown, ...rest: unknown[]) => { keep(c); return (end as (...a: unknown[]) => http.ServerResponse)(c, ...rest) }) as typeof res.end
+  return () => {
+    try { return JSON.parse(Buffer.concat(chunks).toString("utf8")) } catch { return undefined }
+  }
 }
 async function serveFile(res: http.ServerResponse, root: string, relative: string, cache = "no-store") {
   const base = resolve(root)
@@ -178,21 +185,30 @@ export async function startServer(cfg: ServerConfig) {
   else log.warn("[ds-server] 注意：没有配置 MySQL，数据只存在本地文件（仅联调用）")
   const manifests = new Map<string, Array<{ path: string; size: number; sha256: string }>>()
   const views = db ? mysqlViewStats(db) : fileViewStats(cfg.dataDir)
+  const people = db ? db.people : filePeople(cfg.dataDir)
+  const oplog = db ? db.oplog : fileOpLog(cfg.dataDir)
+  const users = db ? db.users : fileUsers(cfg.dataDir)
+  /** 记一条操作记录；记录失败只打日志，不影响已经成功的操作 */
+  const record = async (actor: string, e: Omit<OpInput, "actor">) => {
+    try { await oplog.add({ actor, ...e }) } catch (err) { log.warn("[ds-server] 写操作记录失败：", (err as Error).message) }
+  }
+  const roster = async () => new Map((await people.list().catch(() => [])).map((p) => [p.employeeId, p.name]))
+  const sysName = (user: User, id: string) => (new RawStore(storeRoot, "octo", user.employeeId).registry().systems[id]?.name ?? id)
+  /** 当前版本号（发布、回滚后记录用） */
+  const currentVersion = (user: User, id: string) => {
+    const st = new RawStore(storeRoot, "octo", user.employeeId)
+    const cur = st.pointer(id)?.current
+    return cur ? st.release(id, cur).version : ""
+  }
 
-  // 作者 = 这个设计系统的管理员：按工号查名字和头像，缓存 10 分钟，权限平台出错时只显示工号
-  const profileCache = new Map<string, { at: number; name?: string; avatar?: string }>()
+  // 工号 → 名字：先看管理台「人员管理」登记的姓名（ds_person），再看请求带来的名字缓存（ds_user），都没有就显示工号。
+  // 头像不在服务端存：前端按工号拼 w3 头像地址。avatar 字段保留为空，兼容旧网站脚本。
   async function authorsOf(admins: readonly string[] | undefined) {
     const ids = [...new Set((admins ?? []).filter(Boolean))]
-    const stale = ids.filter((id) => !((profileCache.get(id)?.at ?? 0) > Date.now() - 600_000))
-    if (stale.length && cfg.profiles) {
-      try {
-        const got = await cfg.profiles(stale)
-        for (const id of stale) profileCache.set(id, { at: Date.now(), ...(got?.[id] ?? {}) })
-      } catch (e) {
-        log.warn("[ds-server] 查管理员名字和头像失败，先显示工号：", (e as Error).message)
-      }
-    }
-    return ids.map((id) => ({ employeeId: id, name: profileCache.get(id)?.name || id, avatar: profileCache.get(id)?.avatar || "" }))
+    if (!ids.length) return []
+    const named = await roster()
+    const cached = ids.some((id) => !named.get(id)) ? await users.names(ids).catch(() => new Map<string, string>()) : new Map<string, string>()
+    return ids.map((id) => ({ employeeId: id, name: named.get(id) || cached.get(id) || id, avatar: "" }))
   }
   const registryEntry = (user: User, id: string) => new RawStore(storeRoot, "octo", user.employeeId).registry().systems[id] as { admins?: string[] } | undefined
 
@@ -227,10 +243,127 @@ export async function startServer(cfg: ServerConfig) {
       log.warn("[ds-server] 发布后重置工作区失败，丢弃", (e as Error).message)
       local.discard(user.employeeId, id)
     }
+    const files = r.changed as string[]
+    await record(user.employeeId, {
+      type: "发布", systemId: id, systemName: sysName(user, id), summary: `发布 V${currentVersion(user, id)}${note ? `：${note}` : ""}`,
+      details: [`版本：V${currentVersion(user, id)}`, ...(note ? [`说明：${note}`] : []), `改动 ${files.includes("*") ? "全部" : files.length} 个文件`, ...files.filter((f) => f !== "*").slice(0, 30).map((f) => `· ${f}`), ...(files.length > 30 ? [`…另有 ${files.length - 30} 个`] : [])],
+    })
     return { ...out, changedFiles: r.changed }
   }
+  // ---------------------------------------------------------------- 人员管理（管理台 /admin-api/people，只给平台管理员）
+  //   GET    /admin-api/people        名单（带每个人管理的设计系统、是否平台管理员）
+  //   POST   /admin-api/people        新增 { employeeId, name }，工号重复 409
+  //   PATCH  /admin-api/people/<工号>  改姓名 { name }（工号不能改，要改就删了重加）
+  //   DELETE /admin-api/people/<工号>  删除；还是某个设计系统的管理员时 409，先在上架信息里移除
+  const adminsBySystem = (user: User) => {
+    const reg = new RawStore(storeRoot, "octo", user.employeeId).registry().systems as Record<string, { name: string; admins?: string[] }>
+    return Object.entries(reg).map(([id, s]) => ({ id, name: s.name, admins: s.admins ?? [] }))
+  }
+  const cleanName = (v: unknown) => {
+    const name = String(v ?? "").trim()
+    if (!name) throw new HttpError("姓名不能为空")
+    if (name.length > MAX_NAME) throw new HttpError(`姓名不能超过 ${MAX_NAME} 个字`)
+    return name
+  }
+  async function sendPeople(req: http.IncomingMessage, res: http.ServerResponse, user: User, method: string, id: string | undefined) {
+    if (id === undefined && method === "GET") {
+      const systems = adminsBySystem(user)
+      const rows = (await people.list()).map((p) => ({
+        ...p,
+        platformAdmin: isPlatformAdmin({ employeeId: p.employeeId }),
+        systems: systems.filter((s) => s.admins.includes(p.employeeId)).map(({ id, name }) => ({ id, name })),
+      }))
+      return send(res, 200, { ok: true, people: rows })
+    }
+    if (id === undefined && method === "POST") {
+      const b = await body(req)
+      const employeeId = String(b.employeeId ?? "").trim()
+      if (!validEmployeeId(employeeId)) throw new HttpError("工号只能是字母、数字、下划线或短横线（最多 64 位）")
+      const name = cleanName(b.name)
+      if (!(await people.add({ employeeId, name }, user.employeeId))) throw new HttpError(`工号 ${employeeId} 已经在名单里`, 409)
+      await record(user.employeeId, { type: "新增人员", systemId: null, systemName: null, summary: `新增 ${name}（${employeeId}）`, details: [`姓名：${name}`, `工号：${employeeId}`] })
+      return send(res, 201, { ok: true, person: await people.get(employeeId) })
+    }
+    if (id !== undefined && method === "PATCH") {
+      const name = cleanName((await body(req)).name)
+      const old = await people.get(id)
+      if (!old || !(await people.rename(id, name))) throw new HttpError("名单里没有这个工号", 404)
+      if (old.name !== name) await record(user.employeeId, { type: "修改人员", systemId: null, systemName: null, summary: `修改 ${id} 的姓名`, details: [`姓名：「${old.name}」 → 「${name}」`] })
+      return send(res, 200, { ok: true, person: await people.get(id) })
+    }
+    if (id !== undefined && method === "DELETE") {
+      const used = adminsBySystem(user).filter((s) => s.admins.includes(id))
+      if (used.length) throw new HttpError(`还是「${used.map((s) => s.name).join("」「")}」的管理员，先在上架信息里移除再删除`, 409)
+      const old = await people.get(id)
+      if (!old || !(await people.remove(id))) throw new HttpError("名单里没有这个工号", 404)
+      await record(user.employeeId, { type: "删除人员", systemId: null, systemName: null, summary: `删除 ${old.name}（${id}）`, details: [`姓名：${old.name}`, `工号：${id}`] })
+      return send(res, 200, { ok: true })
+    }
+    throw new HttpError("不支持的请求", 405)
+  }
+  // ---------------------------------------------------------------- 管理台写操作 → 操作记录
+  type Registry = { default?: string | null; systems: Record<string, { name: string; status: string; author?: string; description?: string; admins?: string[] }> }
+  async function recordAdmin(user: User, method: string, path: string, before: Registry, result: any) {
+    const after = new RawStore(storeRoot, "octo", user.employeeId).registry() as Registry
+    const add = (e: Omit<OpInput, "actor">) => record(user.employeeId, e)
+    if (method === "POST" && path === "/admin-api/import") {
+      const id = String(result?.systemId ?? "")
+      if (!id) return
+      const isNew = !before.systems[id]
+      const imp = (new RawStore(storeRoot, "octo", user.employeeId) as unknown as { imports?: (id: string) => Array<{ manifest?: { sourceSpec?: { name?: string; version?: string }; converter?: { name?: string; version?: string } } }> }).imports?.(id)?.at(-1)
+      const spec = imp?.manifest?.sourceSpec
+      const overwrote = (result?.overwrote ?? []) as string[]
+      return add({
+        type: "导入", systemId: id, systemName: after.systems[id]?.name ?? id,
+        summary: isNew ? "导入新的设计系统" : "再次导入，更新草稿",
+        details: [
+          ...(spec?.name ? [`导入包：${spec.name}${spec.version ? ` ${spec.version}` : ""}`] : []),
+          ...(imp?.manifest?.converter?.name ? [`转化工具：${imp.manifest.converter.name} ${imp.manifest.converter.version ?? ""}`.trim()] : []),
+          `草稿修订号：${result?.revision ?? "—"}`,
+          `检查结果：${(result?.needsFix ?? []).length} 个待修复、${(result?.warnings ?? []).length} 个提醒`,
+          ...(overwrote.length ? [`覆盖了上次导入后改过的 ${overwrote.length} 个文件`] : []),
+        ],
+      })
+    }
+    const del = path.match(/^\/admin-api\/systems\/([^/]+)$/)
+    if (method === "DELETE" && del) {
+      const id = decodeURIComponent(del[1])
+      for (const k of manifests.keys()) if (k.startsWith(`${id}/`)) manifests.delete(k)
+      const b = before.systems[id] as { name: string; status: string; admins?: string[]; current?: string | null } | undefined
+      const names = await roster()
+      const who = (x: string) => (names.get(x) ? `${names.get(x)}（${x}）` : x)
+      return add({
+        type: "删除设计系统", systemId: id, systemName: b?.name ?? id, summary: `删除「${b?.name ?? id}」`,
+        details: [
+          `标识：${id}`,
+          `删除前状态：${b?.status === "disabled" ? "已停用" : b?.current ? "已发布" : "未发布"}${before.default === id ? "（默认）" : ""}`,
+          ...(b?.admins?.length ? [`管理员：${b.admins.map(who).join("、")}`] : []),
+          ...(result?.trash ? ["文件已移到服务器数据目录的 ds-trash/，需要时可以找回"] : []),
+        ],
+      })
+    }
+    const m = path.match(/^\/admin-api\/systems\/([^/]+)\/(listing|cover|publish|rollback|source)(?:\/(.*))?$/)
+    if (!m) return
+    const id = decodeURIComponent(m[1])
+    const name = after.systems[id]?.name ?? before.systems[id]?.name ?? id
+    if (m[2] === "listing") {
+      const d = describeListing(before.systems[id], after.systems[id], before.default === id, after.default === id, await roster())
+      if (!d.details.length) return
+      return add({ type: d.type, systemId: id, systemName: name, summary: d.type === "修改上架信息" && d.details.length > 1 ? `修改：${[...new Set(d.details.map((x) => x.split("：")[0]))].join("、")}` : d.details[0], details: d.details })
+    }
+    if (m[2] === "cover") return add({ type: "更换封面", systemId: id, systemName: name, summary: "更换封面", details: ["上传了新的封面图"] })
+    if (m[2] === "publish" || m[2] === "rollback") {
+      const v = currentVersion(user, id)
+      return add({ type: m[2] === "publish" ? "发布" : "回滚", systemId: id, systemName: name, summary: `${m[2] === "publish" ? "发布" : "回滚到"} V${v}`, details: [`当前版本：V${v}`] })
+    }
+    if (m[2] === "source" && method === "PUT") return add({ type: "修改来源", systemId: id, systemName: name, summary: `修改 ${m[3] ?? "来源"}`, details: [`来源：${decodeURIComponent(m[3] ?? "")}`, ...(result?.revision ? [`草稿修订号：${result.revision}`] : [])] })
+  }
   const needManage = (user: User, id: string) => {
+    if (!user.employeeId) throw new HttpError("没有登录身份（请求没带 account），不能编辑、确认和发布", 403)
     if (!canManage(user, id)) throw new HttpError("只有设计系统管理员能编辑、确认和发布", 403)
+  }
+  const needUser = (user: User) => {
+    if (!user.employeeId) throw new HttpError("没有登录身份（请求没带 account），请先登录", 403)
   }
 
   // ---------------------------------------------------------------- 设计系统管理 Skill（design-system-admin）
@@ -276,43 +409,47 @@ export async function startServer(cfg: ServerConfig) {
       return res.end(`<!doctype html><meta charset="utf-8"><title>Pixso 连接</title><style>body{font:15px/1.8 -apple-system,system-ui;padding:56px;color:#191919}</style><h2>${ok ? "Pixso 已连接" : "Pixso 授权未完成"}</h2><p>${ok ? "回到 Octo 继续操作即可，这个页面可以关闭。" : "请回到 Octo 重新点击「连接 Pixso」。"}</p>`)
     }
 
-    // 防跨站请求（CSRF）：浏览器里靠 Cookie 登录的写操作，必须带 x-ds-request 请求头（管理台网页每个请求都带）。
-    // 别的网站用隐藏表单或脚本跨站提交时带不上这个头（自定义请求头会触发浏览器的跨域预检，后台不答应），借不到管理员的身份。
-    // 桌面端用 Authorization 请求头传凭证，浏览器不会自动带上它，不需要这个标记。
-    if (!["GET", "HEAD", "OPTIONS"].includes(method) && !req.headers.authorization && req.headers["x-ds-request"] !== "1")
-      throw new HttpError("请求缺少防跨站标记（x-ds-request），已拒绝", 403)
-    // 设计系统网站在 iframe 里打开：页面本身是一次导航，带不了 Authorization 头。
-    // 设计系统页把登录令牌放在地址的 ds_token 参数里，这里只对网站的 GET 请求补成 Authorization（之后网站自己的请求都带头）。
-    // 网站里的组件预览也是 iframe（同样带不了头）：第一次用 ds_token 打开时顺手种一个只对 /ws/ 有效的 Cookie，后面的预览靠它。
-    let siteToken = ""
-    if (method === "GET" && path.startsWith("/ws/") && !req.headers.authorization) {
-      siteToken = url.searchParams.get("ds_token") ?? ""
-      const t = siteToken || (String(req.headers.cookie ?? "").match(/(?:^|;\s*)ds_site_token=([^;]+)/)?.[1] ?? "")
-      if (t) req.headers.authorization = `Bearer ${decodeURIComponent(t)}`
-    }
-    const user = await cfg.identify(req)
-    if (!user?.employeeId) throw new HttpError("未登录或登录已过期", 401)
-    if (siteToken) {
-      // Octo 里是跨站 iframe：要 SameSite=None + Secure（只在 HTTPS 下生效）；本机 http 联调时用 Lax
-      const https = req.headers["x-forwarded-proto"] === "https" || (req.socket as { encrypted?: boolean }).encrypted
-      res.setHeader("set-cookie", `ds_site_token=${encodeURIComponent(siteToken)}; Path=/ws/; HttpOnly; ${https ? "SameSite=None; Secure" : "SameSite=Lax"}`)
-    }
+    // 用户字段：查询串的 account / name（前端从 localStorage.userInfo 读）。不校验，没带就是匿名。
+    // 带了名字的顺手记进名字缓存（ds_user），失败只打日志
+    const user = userFromQuery(url.searchParams)
+    if (user.employeeId && user.name) void users.remember(user).catch((e: Error) => log.warn("[ds-server] 记录名字失败：", e.message))
 
-    if (method === "GET" && path === "/api/me") return send(res, 200, { employeeId: user.employeeId, name: user.name ?? "", platformAdmin: isPlatformAdmin(user) })
+    if (method === "GET" && path === "/api/me") {
+      const name = user.name || (user.employeeId ? (await authorsOf([user.employeeId]))[0]?.name ?? "" : "")
+      return send(res, 200, { employeeId: user.employeeId, name: name === user.employeeId ? "" : name, platformAdmin: !!user.employeeId && isPlatformAdmin(user) })
+    }
 
     // ---------------------------------------------------------------- 管理台接口（导入、上架、封面、管理员）：只给平台管理员
     // 12-09：管理台和设计系统页由同一个后端统一管控，原来单独的 ds-admin-server 合并回这里（接口路径不变）
     if (path === "/admin-api" || path.startsWith("/admin-api/")) {
+      // 管理台里的预览页（导入检查预览、当前发布版本的网站）和封面：iframe / <img> 里的子资源带不上用户字段，
+      // 和 /ws/ 一样不设门槛（只读）；其余管理台接口只给平台管理员
+      if ((method === "GET" || method === "HEAD") && /^\/admin-api\/(?:inspect\/[^/]+\/site\/|systems\/[^/]+\/releases\/[^/]+\/site\/|systems\/[^/]+\/cover$)/.test(path))
+        return kit.handleServiceRequest(new kit.Store(storeRoot, "admin", user.employeeId), req, res, path.replace(/^\/admin-api/, "/api"))
+      needUser(user)
       if (!isPlatformAdmin(user)) throw new HttpError("只有平台管理员能使用管理后台", 403)
+      const pm = path.match(/^\/admin-api\/people(?:\/([^/]+))?$/)
+      if (pm) return sendPeople(req, res, user, method, pm[1] === undefined ? undefined : decodeURIComponent(pm[1]))
+      if (method === "GET" && path === "/admin-api/oplog") {
+        const q = url.searchParams
+        const entries = await oplog.list({ systemId: q.get("system") || undefined, actor: q.get("actor") || undefined, type: q.get("type") || undefined, before: Number(q.get("before")) || undefined, limit: Number(q.get("limit")) || undefined })
+        return send(res, 200, { ok: true, entries, types: OP_TYPES })
+      }
       // 每个请求一个 Store：操作记录写工号
       const st = new kit.Store(storeRoot, "admin", user.employeeId)
-      return kit.handleServiceRequest(st, req, res, path.replace(/^\/admin-api/, "/api"))
+      if (method === "GET" || method === "HEAD") return kit.handleServiceRequest(st, req, res, path.replace(/^\/admin-api/, "/api"))
+      // 写操作：记下改之前的登记表，成功后对比着写操作记录
+      const before = new RawStore(storeRoot, "octo", user.employeeId).registry() as Registry
+      const out = captureJson(res)
+      await kit.handleServiceRequest(st, req, res, path.replace(/^\/admin-api/, "/api"))
+      if (res.statusCode < 400) await recordAdmin(user, method, path, before, out())
+      return
     }
 
     // ---------------------------------------------------------------- 设计系统列表（Octo「设计系统」页）
     if (method === "GET" && path === "/api/list") {
       const reg = new RawStore(storeRoot, "octo", user.employeeId).registry().systems as Record<string, { admins?: string[] }>
-      const rows = await Promise.all(service(user).list("", "").map(async (r) => ({ ...r, siteUrl: `/ws/${encodeURIComponent(r.id)}/index.html`, authors: await authorsOf(reg[r.id]?.admins) })))
+      const rows = await Promise.all(service(user).list("").map(async (r) => ({ ...r, siteUrl: `/ws/${encodeURIComponent(r.id)}/index.html`, authors: await authorsOf(reg[r.id]?.admins) })))
       return send(res, 200, { systems: rows })
     }
 
@@ -334,7 +471,8 @@ export async function startServer(cfg: ServerConfig) {
     // ---------------------------------------------------------------- Pixso：状态、连接、读组件（关联用，管理员）、导入设计稿（所有人）
     if (path.startsWith("/api/pixso/")) {
       try {
-        if (method === "GET" && path === "/api/pixso/status") return send(res, 200, { status: pixso.status(user.employeeId) })
+        if (method === "GET" && path === "/api/pixso/status") return send(res, 200, { status: user.employeeId ? pixso.status(user.employeeId) : "disconnected" })
+        needUser(user)
         if (method === "POST" && path === "/api/pixso/connect") return send(res, 200, await pixso.connect(user.employeeId, originOf(req)))
         if (method === "POST" && path === "/api/pixso/resolve") {
           if (!managesAny(user)) throw new HttpError("只有设计系统管理员能关联 Pixso 组件", 403)
@@ -391,6 +529,7 @@ export async function startServer(cfg: ServerConfig) {
     // ---------------------------------------------------------------- Pixso 预览图上传（旧桌面端用，保留兼容）
     const pv = path.match(/^\/pixso\/previews\/([a-f0-9]{64})\.png$/)
     if (pv && method === "PUT") {
+      needUser(user)
       const st = new RawStore(storeRoot, "octo", user.employeeId)
       if (!isPlatformAdmin(user) && !Object.keys(st.registry().systems).some((id) => canManage(user, id))) throw new HttpError("只有设计系统管理员能上传预览图", 403)
       const bytes = await readBody(req, 8 * 1024 * 1024)
@@ -431,13 +570,14 @@ export async function startServer(cfg: ServerConfig) {
       throw new HttpError("接口不存在", 404)
     }
 
-    // 本机草稿的网站预览：/ws/<id>/local/…（数据来自工作区）
-    const lsite = path.match(/^\/ws\/([\w-]+)\/local\/(.*)$/)
+    // 本机草稿的网站预览：/ws/<id>/local/<工号>/…（数据来自这个人的工作区）。
+    // 网站里的数据文件、组件预览是相对路径的子资源，带不上查询参数，所以工号放在路径里；和 /ws/ 一样不设门槛（只读），
+    // 编辑走 /api/ws/<id>/local-draft* 和带 x-ds-draft: local 的接口，那里按 account 判断是不是管理员。
+    const lsite = path.match(/^\/ws\/([\w-]+)\/local\/([A-Za-z0-9_-]{1,64})\/(.*)$/)
     if (method === "GET" && lsite) {
-      const [, id, rel] = lsite
-      needManage(user, id)
-      if (!local.has(user.employeeId, id)) throw new HttpError("服务端没有你的这份草稿，请在 Octo 里重新打开设计系统页", 404)
-      const ds = local.service(user.employeeId, (x) => canManage(user, x))
+      const [, id, owner, rel] = lsite
+      if (!local.has(owner, id)) throw new HttpError("服务端没有这份草稿，请在 Octo 里重新打开设计系统页", 404)
+      const ds = local.service(owner, (x) => kit.canManageUser(storeRoot, owner, x, cfg.platformAdmins))
       if (!rel || rel === "index.html") return serveFile(res, resolve(await ds.siteShell(id), ".."), "index.html")
       if (rel.startsWith("data/")) return serveFile(res, await ds.siteData(id), rel.slice(5))
       throw new HttpError("文件不存在", 404)
@@ -470,7 +610,11 @@ export async function startServer(cfg: ServerConfig) {
       if (method === "POST" && w10[2] === "rollback") {
         needManage(user, w10[1])
         if (!isLocal(req)) throw new HttpError("请在 Octo 的设计系统页里回滚", 403)
-        return send(res, 200, await service(user).rollback(w10[1], String((await body(req)).releaseId)))
+        const from = currentVersion(user, w10[1])
+        const out = await service(user).rollback(w10[1], String((await body(req)).releaseId))
+        const to = currentVersion(user, w10[1])
+        await record(user.employeeId, { type: "回滚", systemId: w10[1], systemName: sysName(user, w10[1]), summary: `回滚到 V${to}`, details: [`当前版本：V${from} → V${to}`] })
+        return send(res, 200, out)
       }
     }
     const pview = path.match(/^\/api\/ws\/([\w-]+)\/pending\/([\w-]+)\/preview$/)
@@ -487,6 +631,8 @@ export async function startServer(cfg: ServerConfig) {
     const view = path.match(/^\/api\/ws\/([\w-]+)\/view$/)
     if (view && method === "POST") {
       if (!registryEntry(user, view[1])) throw new HttpError("找不到这个设计系统", 404)
+      // 匿名打开不记，只返回当前预览数
+      if (!user.employeeId) return send(res, 200, { views: (await views.counts())[view[1]] ?? 0 })
       return send(res, 200, { views: await views.record(view[1], user.employeeId) })
     }
     const ws = path.match(/^\/api\/ws\/([\w-]+)\/(state|publish)$/)
@@ -517,7 +663,7 @@ export async function startServer(cfg: ServerConfig) {
     handle(req, res).catch((error: Error & { status?: number; code?: string }) => {
       const status = error instanceof HttpError || error instanceof DsHttpError ? error.status : typeof error.status === "number" ? error.status : 500
       if (status >= 500) log.error("[ds-server]", error)
-      if (!res.headersSent) send(res, status, { error: error.message, ...(error.code ? { code: error.code } : {}), ...(status === 401 && cfg.loginUrl ? { loginUrl: cfg.loginUrl } : {}) })
+      if (!res.headersSent) send(res, status, { error: error.message, ...(error.code ? { code: error.code } : {}) })
     }),
   )
   // 管理台上传设计系统包可能较大、导入检查要做浏览器渲染：请求超时从 Node 默认的 5 分钟放宽到 15 分钟

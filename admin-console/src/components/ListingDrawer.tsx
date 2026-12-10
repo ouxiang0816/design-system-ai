@@ -4,13 +4,15 @@ import { MAX_COVER_MB } from '../constants/labels'
 import { useToast } from '../hooks/toastContext'
 import type { SystemSummary } from '../types/api'
 import { Cover } from './Cover'
-import { TagInput } from './TagInput'
+import { AdminPicker } from './AdminPicker'
+import { usePeople } from '../hooks/usePeople'
 import { Button, Drawer, Field } from './ui'
 import { inputCls } from '../constants/format'
 
 /** 上架信息：封面、名称、作者、介绍、管理员、启用、默认 */
 export function ListingDrawer({ system, open, onClose, onSaved }: { system: SystemSummary; open: boolean; onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
+  const people = usePeople()
   const [form, setForm] = useState({ name: system.name, author: system.author ?? '', description: system.description ?? '', admins: system.admins ?? [], enabled: system.status !== 'disabled', isDefault: system.default })
   const [cover, setCover] = useState<File | null>(null)
   const [coverUrl, setCoverUrl] = useState<string | null>(null)
@@ -60,8 +62,8 @@ export function ListingDrawer({ system, open, onClose, onSaved }: { system: Syst
         <Field label="一句话介绍" hint="Octo 里选择设计系统时显示">
           <textarea className={`${inputCls} h-20 py-2`} value={form.description} maxLength={200} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </Field>
-        <Field label="管理员" hint="能在 Octo 里编辑和发布这个设计系统的人；暂无账号体系，按名字匹配">
-          <TagInput value={form.admins} onChange={(admins) => setForm({ ...form, admins })} placeholder="输入名字后回车" />
+        <Field label="管理员" hint="能在 Octo 里编辑和发布这个设计系统的人；从人员管理的名单里选，按工号判断权限">
+          <AdminPicker value={form.admins} people={people.data ?? (people.error ? [] : undefined)} onChange={(admins) => setForm({ ...form, admins })} />
         </Field>
         <div className="flex flex-col gap-3 rounded-lg bg-slate-50 p-4">
           <label className="flex items-center justify-between text-sm">

@@ -1,6 +1,18 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { readFileSync } from 'node:fs'
+import { defineConfig, type Plugin } from 'vite'
+
+// 本机开发时的假登录页（统一登录门户 /signIn/index.html 的替身，见 scripts/mock-signin.html）；构建产物里没有它
+const mockSignIn: Plugin = {
+  name: 'mock-signin',
+  configureServer(server) {
+    server.middlewares.use('/signIn/index.html', (_req, res) => {
+      res.setHeader('content-type', 'text/html; charset=utf-8')
+      res.end(readFileSync(new URL('./scripts/mock-signin.html', import.meta.url)))
+    })
+  },
+}
 
 // /api 代理到 admin 角色的工具包服务（scripts/dev.mjs 启动并传入地址和令牌）。
 // 令牌只在代理里加，浏览器拿不到；图片和预览 iframe 也走同一个代理。
@@ -16,7 +28,7 @@ const entry = process.env.VITE_ENTRY === 'portal' ? 'portal.html' : 'index.html'
 export default defineConfig({
   // 部署到后台服务时管理台挂在 /admin/、设计系统页挂在 /ds/ 下
   base: process.env.VITE_BASE ?? '/',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), mockSignIn],
   build: { rollupOptions: { input: entry } },
   server: {
     host: '127.0.0.1',

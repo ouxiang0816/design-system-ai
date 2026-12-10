@@ -6,7 +6,7 @@ import { IssueList } from '../components/IssueList'
 import { Button, Card, Modal, SectionTitle, Spinner } from '../components/ui'
 import { fmtTime, fmtVersion } from '../constants/format'
 import { MAX_PACKAGE_MB } from '../constants/labels'
-import { go } from '../hooks/useHashRoute'
+import { go, href } from '../hooks/useHashRoute'
 import { useToast } from '../hooks/toastContext'
 import { ApiError, type ImportResult, type InspectResult } from '../types/api'
 
@@ -60,6 +60,9 @@ export function ImportPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
+      <nav className="text-sm text-slate-400" aria-label="位置">
+        <a className="hover:text-brand" href={href({ page: 'systems' })}>设计系统管理</a> / <span className="text-slate-600">导入设计系统</span>
+      </nav>
       <header>
         <h1 className="text-xl font-semibold text-slate-900">导入设计系统</h1>
         <p className="mt-1 text-sm text-slate-500">导入包由「规范转化 Skill」导出（.dsimport）。先检查、预览，确认后才写入；导入后在 Octo 里检查并发布。</p>

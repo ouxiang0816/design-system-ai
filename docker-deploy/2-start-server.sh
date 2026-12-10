@@ -1,31 +1,43 @@
 #!/bin/sh
 # 起后台服务（ds-server）。
+# 配置（含数据库连接）全部写进配置文件 $BASE_DIR/conf/ds-server.json，挂给容器（统一登录门户方案：数据库配置不走环境变量）。
+# 文件只给容器里运行服务的 node 用户（uid 1000）读写，密码不出现在命令行、环境变量和 docker inspect 里。
+# 服务不做鉴权（用户字段由前端随请求传），不再需要身份模块、令牌文件和登录页地址。
 . "$(dirname "$0")/common.sh"
-if [ "$IDENTITY" = "tokens" ]; then
-  [ -f "$BASE_DIR/conf/tokens.json" ] || { echo "IDENTITY=tokens 需要 $BASE_DIR/conf/tokens.json" >&2; exit 1; }
-  ID_VAR="DS_IDENTITY_TOKENS_FILE=/etc/ds-server/tokens.json"
-else
-  [ -f "$BASE_DIR/conf/identity.mjs" ] || { echo "缺少身份模块 $BASE_DIR/conf/identity.mjs（写法见 conf-example/identity.example.mjs）" >&2; exit 1; }
-  ID_VAR="DS_IDENTITY_MODULE=/etc/ds-server/identity.mjs"
-fi
-replace ds-server
-ENV_FILE=$(envfile server <<E
-DS_MYSQL_HOST=$MYSQL_HOST
-DS_MYSQL_PORT=3306
-DS_MYSQL_USER=$MYSQL_USER
-DS_MYSQL_PASSWORD=$MYSQL_PASSWORD
-DS_MYSQL_DATABASE=$MYSQL_DATABASE
-DS_MYSQL_SSL=$MYSQL_SSL
-DS_PLATFORM_ADMINS=$DS_PLATFORM_ADMINS
-DS_PIXSO_HOSTS=$DS_PIXSO_HOSTS
-DS_LOGIN_URL=$DS_LOGIN_URL
-$ID_VAR
+# JSON 字符串转义（反斜杠、双引号）
+js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
+ADMINS=$(printf '%s' "$DS_PLATFORM_ADMINS" | tr ',' '\n' | sed 's/^ *//; s/ *$//' | grep -v '^$' | while read -r a; do printf '%s,' "$(js "$a")"; done | sed 's/,$//')
+CONF="$BASE_DIR/conf/ds-server.json"
+( umask 077; cat > "$CONF" <<E
+{
+  "host": "0.0.0.0",
+  "port": 4390,
+  "dataDir": "/data",
+  "resourcesKit": "/app/resources/design-system-kit",
+  "platformAdmins": [$ADMINS],
+  $( [ -n "$DS_PIXSO_HOSTS" ] && printf '"pixsoHosts": %s,' "$(js "$DS_PIXSO_HOSTS")" )
+  $( [ -n "$DS_PUBLIC_URL" ] && printf '"publicUrl": %s,' "$(js "$DS_PUBLIC_URL")" )
+  "mysql": {
+    "host": $(js "$MYSQL_HOST"),
+    "port": ${MYSQL_PORT_IN_NET:-3306},
+    "user": $(js "$MYSQL_USER"),
+    "password": $(js "$MYSQL_PASSWORD"),
+    "database": $(js "$MYSQL_DATABASE"),
+    "ssl": $(js "${MYSQL_SSL:-on}")
+  }
+}
 E
 )
+# 容器里服务以 node 用户（uid 1000）运行：配置文件归它，权限 600
+chown 1000:1000 "$CONF" 2>/dev/null || echo "提示：没能把 $CONF 的归属改成 uid 1000（不是 root 运行？），容器里可能读不到它" >&2
+chmod 600 "$CONF"
+# 旧版本留下的环境变量文件（里面有数据库密码）不再使用
+rm -f "$BASE_DIR/conf/server.env"
+replace ds-server
 # --shm-size：发布前的渲染检查要起无头浏览器，默认 64M 共享内存不够用
 # shellcheck disable=SC2086
 docker run -d --name ds-server --network "$NET" --restart unless-stopped $SERVER_EXTRA_OPTS \
-  --env-file "$ENV_FILE" --shm-size=512m \
+  -e DS_SERVER_CONFIG=/etc/ds-server/ds-server.json --shm-size=512m \
   -p "${BIND_ADDR:-127.0.0.1}:$SERVER_PORT:4390" \
   -v "$BASE_DIR/data:/data" \
   -v "$BASE_DIR/conf:/etc/ds-server:ro" \

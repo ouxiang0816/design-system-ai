@@ -20,6 +20,9 @@ import { createHash, randomBytes } from "node:crypto"
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join, sep } from "node:path"
 import mysql from "mysql2/promise"
+import { mysqlPeople, type PeopleStore } from "./people"
+import { mysqlOpLog, type OpLog } from "./oplog"
+import { mysqlUsers, type UserNames } from "./users"
 export type Logger = { log: (...a: unknown[]) => void; warn: (...a: unknown[]) => void; error: (...a: unknown[]) => void }
 
 export type MysqlConfig = {
@@ -152,6 +155,38 @@ const SCHEMA = [
     PRIMARY KEY (id),
     KEY idx_system_at (system_id, at)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  // 人员名单：管理台「人员管理」维护（姓名 + 工号），指定管理员时从这里选；见 people.ts
+  `CREATE TABLE IF NOT EXISTS ds_person (
+    employee_id VARCHAR(64) NOT NULL,
+    name VARCHAR(64) NOT NULL,
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    created_by VARCHAR(64) NOT NULL DEFAULT '',
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (employee_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  // 操作记录：管理台「操作记录」页（谁、什么时候、什么操作、哪个设计系统、改了什么）；见 oplog.ts
+  `CREATE TABLE IF NOT EXISTS ds_oplog (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    at DATETIME(3) NOT NULL,
+    actor VARCHAR(64) NOT NULL,
+    type VARCHAR(32) NOT NULL,
+    system_id VARCHAR(64) NULL,
+    system_name VARCHAR(128) NULL,
+    summary VARCHAR(500) NOT NULL,
+    details MEDIUMTEXT NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_system (system_id, id),
+    KEY idx_actor (actor, id),
+    KEY idx_type (type, id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  // 名字缓存：工号 → 姓名，请求带来的 name 有变化时顺手写入（统一登录门户方案）；见 users.ts。avatar 预留，头像按工号派生
+  `CREATE TABLE IF NOT EXISTS ds_user (
+    employee_id VARCHAR(64) NOT NULL,
+    name VARCHAR(128) NOT NULL,
+    avatar VARCHAR(1024) NULL,
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (employee_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS ds_meta (
     k VARCHAR(64) NOT NULL,
     v VARCHAR(255) NOT NULL,
@@ -166,6 +201,12 @@ export type MysqlStore = {
   recordView(systemId: string, employeeId: string): Promise<number>
   /** 各设计系统的预览总数 */
   viewCounts(): Promise<Record<string, number>>
+  /** 人员名单（ds_person 表）的读写 */
+  people: PeopleStore
+  /** 操作记录（ds_oplog 表） */
+  oplog: OpLog
+  /** 名字缓存（ds_user 表） */
+  users: UserNames
   close(): Promise<void>
 }
 
@@ -375,6 +416,9 @@ export async function attachMysql(storeRoot: string, cfg: MysqlConfig, kit: TxnK
       const [rows] = (await pool.query("SELECT system_id, COUNT(*) AS n FROM ds_view GROUP BY system_id")) as unknown as [Array<{ system_id: string; n: number }>]
       return Object.fromEntries(rows.map((r) => [r.system_id, Number(r.n)]))
     },
+    people: mysqlPeople(pool),
+    oplog: mysqlOpLog(pool),
+    users: mysqlUsers(pool),
     async close() { kit.setStoreTransaction!(storeRoot, undefined); await pool.end() },
   }
 }
@@ -398,7 +442,7 @@ function connectionSecurity(cfg: MysqlConfig): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   if (mode === "on") out.ssl = { rejectUnauthorized: false }
   else if (mode === "verify") {
-    if (!cfg.sslCa) throw new Error("MySQL ssl=verify 需要 sslCa（DS_MYSQL_SSL_CA）证书文件")
+    if (!cfg.sslCa) throw new Error("MySQL ssl=verify 需要 sslCa 证书文件")
     out.ssl = { ca: readFileSync(cfg.sslCa, "utf8"), rejectUnauthorized: true }
   } else if (mode !== "off") throw new Error(`MySQL ssl 只能是 on / verify / off：${mode}`)
   if (cfg.serverPublicKeyFile) out.serverPublicKey = readFileSync(cfg.serverPublicKeyFile, "utf8")
@@ -406,22 +450,22 @@ function connectionSecurity(cfg: MysqlConfig): Record<string, unknown> {
   return out
 }
 
-/** 从配置文件 + 环境变量得到 MySQL 配置；环境变量优先（密码建议只用环境变量）。都没有时返回 undefined。 */
-export function mysqlConfigFrom(file: Partial<MysqlConfig> | undefined, env: NodeJS.ProcessEnv = process.env): MysqlConfig | undefined {
-  const host = env.DS_MYSQL_HOST ?? file?.host
+/** 从配置文件的 mysql 字段得到 MySQL 配置（只认配置文件，不读环境变量）。没配 host 时返回 undefined（纯文件模式）。 */
+export function mysqlConfigFrom(file: Partial<MysqlConfig> | undefined): MysqlConfig | undefined {
+  const host = file?.host
   if (!host) return undefined
   const cfg: MysqlConfig = {
     host,
-    port: Number(env.DS_MYSQL_PORT ?? file?.port ?? 3306),
-    user: env.DS_MYSQL_USER ?? file?.user ?? "",
-    password: env.DS_MYSQL_PASSWORD ?? file?.password,
-    database: env.DS_MYSQL_DATABASE ?? file?.database ?? "",
+    port: Number(file?.port ?? 3306),
+    user: file?.user ?? "",
+    password: file?.password,
+    database: file?.database ?? "",
     connectionLimit: file?.connectionLimit,
-    ssl: (env.DS_MYSQL_SSL ?? file?.ssl) as MysqlConfig["ssl"],
-    sslCa: env.DS_MYSQL_SSL_CA ?? file?.sslCa,
-    serverPublicKeyFile: env.DS_MYSQL_SERVER_PUBLIC_KEY ?? file?.serverPublicKeyFile,
-    allowPublicKeyRetrieval: env.DS_MYSQL_ALLOW_PUBLIC_KEY_RETRIEVAL ? env.DS_MYSQL_ALLOW_PUBLIC_KEY_RETRIEVAL === "1" : file?.allowPublicKeyRetrieval,
+    ssl: file?.ssl,
+    sslCa: file?.sslCa,
+    serverPublicKeyFile: file?.serverPublicKeyFile,
+    allowPublicKeyRetrieval: file?.allowPublicKeyRetrieval,
   }
-  if (!cfg.user || !cfg.database) throw new Error("MySQL 配置不完整：需要 user 和 database（DS_MYSQL_USER / DS_MYSQL_DATABASE）")
+  if (!cfg.user || !cfg.database) throw new Error("MySQL 配置不完整：配置文件的 mysql 字段需要 user 和 database")
   return cfg
 }

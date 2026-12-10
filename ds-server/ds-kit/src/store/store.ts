@@ -3,7 +3,7 @@
 import { diffPaths } from "./diff.ts"
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import type { Issue, Result, Source } from "../core/types.ts"
@@ -942,6 +942,43 @@ export class Store {
       writeJson(path.join(this.root, "registry.json"), reg)
       return { ok: true, system: { id, ...e, default: reg.default === id } }
     })
+  }
+
+  /**
+   * 删除设计系统（管理后台）：从登记表里去掉，会话绑定一并清掉；默认被删时让给另一个启用中的。
+   * 文件不直接删：整个目录（来源、草稿、发布版本、导入记录）移到仓库外的 <root>/../ds-trash/<id>-<时间>/，误删时可以手工找回。
+   */
+  async deleteSystem(id: string) {
+    this.need("admin")
+    const dir = this.dir(id)
+    return this.withStore(() => {
+      const reg = this.registry()
+      const e = reg.systems[id]
+      if (!e) throw new DsError("NOT_FOUND", `没有设计系统 ${id}`, 404)
+      // 同时拿这个设计系统的锁：正在导入、发布时等它做完（超时报「正被写入」）
+      return withLock(this.sysLock(id), this.role, () => this.removeSystem(id, reg, e.name, dir))
+    })
+  }
+  private removeSystem(id: string, reg: Registry, name: string, dir: string) {
+    delete reg.systems[id]
+    if (reg.default === id) reg.default = Object.keys(reg.systems).find((x) => reg.systems[x].status !== "disabled") ?? null
+    writeJson(path.join(this.root, "registry.json"), reg)
+    const bFile = path.join(this.root, "bindings.json")
+    if (existsSync(bFile)) {
+      const b = readJson<Bindings>(bFile, { $schema: "octo-ds-bindings/1", sessions: {} })
+      let touched = false
+      for (const s of Object.values(b.sessions)) if (s[id]) { delete s[id]; touched = true }
+      if (touched) writeJson(bFile, b)
+    }
+    let trash: string | null = null
+    if (existsSync(dir)) {
+      const trashRoot = path.join(this.root, "..", "ds-trash")
+      mkdirSync(trashRoot, { recursive: true })
+      trash = path.join(trashRoot, `${id}-${now().replace(/[:.]/g, "-")}`)
+      renameSync(dir, trash)
+      rmSync(path.join(trash, ".lock"), { force: true })
+    }
+    return { ok: true, id, name, trash }
   }
 
   /** Cover image (png / jpg / webp, at most 2 MB), stored as <id>/cover.<ext>. */

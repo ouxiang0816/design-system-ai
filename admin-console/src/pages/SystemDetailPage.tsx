@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { api } from '../api/client'
 import { ComponentPreview } from '../components/ComponentPreview'
 import { Cover } from '../components/Cover'
+import { DeleteSystemModal } from '../components/DeleteSystemModal'
 import { ListingDrawer } from '../components/ListingDrawer'
 import { Button, Card, ErrorNote, SectionTitle, Spinner, StatusBadge } from '../components/ui'
 import { fmtTime, fmtVersion } from '../constants/format'
 import { useAsync } from '../hooks/useAsync'
+import { personLabel, usePeople } from '../hooks/usePeople'
 import { go, href } from '../hooks/useHashRoute'
 
 /** 单个设计系统：上架信息、版本、导入历史、当前版本的只读预览 */
@@ -14,6 +16,8 @@ export function SystemDetailPage({ id }: { id: string }) {
   const imports = useAsync(() => api.imports(id), [id])
   const comps = useAsync(() => (sys.data?.current ? api.releaseComponents(id) : Promise.resolve([])), [id, sys.data?.current])
   const [editing, setEditing] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const { byId } = usePeople()
   if (sys.loading && !sys.data) return <Spinner />
   if (sys.error) return <ErrorNote error={sys.error} onRetry={sys.reload} />
   const s = sys.data!
@@ -21,7 +25,7 @@ export function SystemDetailPage({ id }: { id: string }) {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <nav className="text-sm text-slate-400" aria-label="位置">
-        <a className="hover:text-brand" href={href({ page: 'systems' })}>设计系统</a> / <span className="text-slate-600">{s.name}</span>
+        <a className="hover:text-brand" href={href({ page: 'systems' })}>设计系统管理</a> / <span className="text-slate-600">{s.name}</span>
       </nav>
       <Card className="flex gap-6 p-5">
         <Cover system={s} className="aspect-video w-64 shrink-0 rounded-lg ring-1 ring-slate-200" />
@@ -36,13 +40,14 @@ export function SystemDetailPage({ id }: { id: string }) {
             <dt className="text-slate-400">标识</dt><dd>{s.id}</dd>
             <dt className="text-slate-400">作者</dt><dd>{s.author || '—'}</dd>
             <dt className="text-slate-400">当前版本</dt><dd>{s.releases.length ? `V${fmtVersion(s.releases.find((r) => r.releaseId === s.pointer?.current)?.version) || '—'}` : '未发布'}</dd>
-            <dt className="text-slate-400">管理员</dt><dd>{s.admins?.length ? s.admins.join('、') : '超级管理员'}</dd>
+            <dt className="text-slate-400">管理员</dt><dd>{s.admins?.length ? s.admins.map((id) => personLabel(id, byId)).join('、') : '超级管理员'}</dd>
             <dt className="text-slate-400">草稿修订</dt><dd>{s.draft.revision}{needsFix ? ` · ${needsFix} 个待修复` : ''}{s.draft.pending?.length ? ` · ${s.draft.pending.length} 项待确认` : ''}</dd>
             <dt className="text-slate-400">最近导入</dt><dd>{fmtTime(s.lastImport)}</dd>
           </dl>
           <div className="mt-auto flex gap-2 pt-2">
             <Button tone="primary" onClick={() => setEditing(true)}>编辑上架信息</Button>
             <Button onClick={() => go({ page: 'import' })}>再次导入</Button>
+            <Button tone="danger" className="ml-auto" onClick={() => setRemoving(true)}>删除</Button>
           </div>
         </div>
       </Card>
@@ -88,6 +93,7 @@ export function SystemDetailPage({ id }: { id: string }) {
           </Card>
         </div>
       </div>
+      {removing && <DeleteSystemModal system={s} onClose={() => setRemoving(false)} onDeleted={() => go({ page: 'systems' })} />}
       {editing && <ListingDrawer system={s} open onClose={() => setEditing(false)} onSaved={sys.reload} />}
     </div>
   )

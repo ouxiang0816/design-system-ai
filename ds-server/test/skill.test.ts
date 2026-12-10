@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import os from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
-import { tokensFileIdentity } from "../src/identity.ts"
+import { as, USERS } from "./as.ts"
 import { startServer } from "../src/server.ts"
 import { seed } from "./seed.ts"
 
@@ -13,18 +13,16 @@ const here = import.meta.dir
 const pkg = process.env.DS_TEST_PACKAGE ?? path.resolve(here, "../../../交付包/3-设计系统数据/ict.dsimport")
 const tmp = mkdtempSync(path.join(os.tmpdir(), "ds-server-skill-"))
 let base = "", stop: () => Promise<void>, id = ""
-const get = (tok: string, p: string) => fetch(base + p, { headers: { authorization: `Bearer ${tok}` } })
+const get = (tok: string, p: string) => fetch(base + as(tok, p))
 
 beforeAll(async () => {
   if (!existsSync(pkg)) return
-  const tokens = path.join(tmp, "tokens.json")
-  writeFileSync(tokens, JSON.stringify({ "t-admin": "E1001", "t-member": "E2002" }))
   const data = path.join(tmp, "data")
   id = await seed(data, pkg, ["E1001"])
   // 发布要浏览器渲染检查：这里跳过渲染，直接用工具包发布一个版本
   const kit = await import(pathToFileURL(path.resolve(here, "../resources/design-system-kit/v2/ds-kit-lib.mjs")).href)
   await new kit.Store(path.join(data, "ds-store"), "octo", "E1001", { render: async () => [] }).publish(id, { note: "测试发布" })
-  const s = await startServer({ host: "127.0.0.1", port: 0, dataDir: data, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: [], identify: tokensFileIdentity(tokens), log: { log() {}, warn() {}, error() {} } as never })
+  const s = await startServer({ host: "127.0.0.1", port: 0, dataDir: data, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: [], log: { log() {}, warn() {}, error() {} } as never })
   base = `http://127.0.0.1:${s.port}`
   stop = s.stop
 }, 300_000)
@@ -54,18 +52,14 @@ test.skipIf(!existsSync(pkg))("列表带 skillName、skillZipUrl；按地址下�
   expect((await (await get("t-member", "/api/mirror")).json()).systems.find((s: any) => s.id === id).skillName).toBe(`design-system-${id}`)
 }, 60_000)
 
-test.skipIf(!existsSync(pkg))("设计系统网站在 iframe 里打开：地址里的 ds_token 认身份并种 Cookie，网站里的预览靠 Cookie", async () => {
-  expect((await fetch(`${base}/ws/${id}/index.html`)).status).toBe(401)
-  const r = await fetch(`${base}/ws/${id}/index.html?ds_token=t-member`)
+test.skipIf(!existsSync(pkg))("设计系统网站不设门槛：匿名能打开网站和子资源，不再种 Cookie", async () => {
+  const r = await fetch(`${base}/ws/${id}/index.html`)
   expect(r.status).toBe(200)
-  const cookie = (r.headers.get("set-cookie") ?? "").split(";")[0]
-  expect(cookie).toBe("ds_site_token=t-member")
-  expect((await fetch(`${base}/ws/${id}/data/token.json`, { headers: { cookie } })).status).toBe(200)
-  // Cookie 只管网站：接口照样要 Authorization
-  expect((await fetch(`${base}/api/list`, { headers: { cookie } })).status).toBe(401)
+  expect(r.headers.get("set-cookie")).toBeNull()
+  expect((await fetch(`${base}/ws/${id}/data/token.json`)).status).toBe(200)
 }, 120_000)
 
-test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服务地址；脚本用 OCTO_USER_TOKEN 读草稿、校验、提交到待确认", async () => {
+test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服务地址；脚本用 OCTO_USER_ACCOUNT 读草稿、校验、提交到待确认", async () => {
   expect((await (await get("t-member", "/api/admin-skills")).json()).items).toEqual([])
   expect((await get("t-member", "/api/admin-skills/design-system-admin.zip")).status).toBe(403)
   const { items } = await (await get("t-admin", "/api/admin-skills")).json()
@@ -85,7 +79,7 @@ test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服
   const cfgHome = path.join(tmp, "xdg")
   // 服务在本进程里：子进程要异步跑，不能用 spawnSync 卡住事件循环
   const run = (tok: string, ...args: string[]) => new Promise<{ status: number | null; stdout: string; stderr: string }>((done) => {
-    const p = spawn("node", [path.join(dir, "scripts", "ds.mjs"), ...args], { env: { ...process.env, OCTO_USER_TOKEN: tok, XDG_CONFIG_HOME: cfgHome, OCTO_CONFIG_DIR: "" } })
+    const p = spawn("node", [path.join(dir, "scripts", "ds.mjs"), ...args], { env: { ...process.env, OCTO_USER_ACCOUNT: USERS[tok]?.account ?? "", OCTO_USER_NAME: USERS[tok]?.name ?? "", XDG_CONFIG_HOME: cfgHome, OCTO_CONFIG_DIR: "" } })
     let stdout = "", stderr = ""
     p.stdout.on("data", (d) => (stdout += d))
     p.stderr.on("data", (d) => (stderr += d))
@@ -121,6 +115,6 @@ test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服
   const no = await run("t-member", "pull", id)
   expect(no.status).not.toBe(0)
   expect(no.stderr).toContain("403")
-  // 没有令牌：提示重新登录
-  expect((await run("", "systems")).stderr).toContain("OCTO_USER_TOKEN")
+  // 没有工号：提示重新登录
+  expect((await run("", "systems")).stderr).toContain("OCTO_USER_ACCOUNT")
 }, 120_000)

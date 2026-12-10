@@ -9231,6 +9231,345 @@ function intentRules(sys) {
 var join = (xs) => (xs ?? []).filter(Boolean).join("、"), intentsMarkdown = (rules) => rules.map((r) => `- **${r.when}**${r.examples ? `（${r.examples}）` : ""}：${r.action}`).join(`
 `);
 
+// src/build/interactions.ts
+function parseHtml(html) {
+  const root = { tag: "#root", attrs: new Map, classes: [], children: [], inner: html, text: false };
+  const stack = [{ el: root, start: 0 }];
+  const re = /<!--[\s\S]*?-->|<\/([a-zA-Z][\w-]*)\s*>|<([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>|([^<]+)/g;
+  for (const m of html.matchAll(re)) {
+    if (m[4] !== undefined) {
+      if (m[4].trim())
+        for (const s of stack)
+          s.el.text = true;
+      continue;
+    }
+    if (m[1]) {
+      const tag2 = m[1].toLowerCase();
+      const i = stack.map((s) => s.el.tag).lastIndexOf(tag2);
+      if (i <= 0)
+        continue;
+      while (stack.length > i) {
+        const s = stack.pop();
+        s.el.inner = html.slice(s.start, m.index);
+      }
+      continue;
+    }
+    if (!m[2])
+      continue;
+    const tag = m[2].toLowerCase();
+    const attrs = new Map;
+    for (const a of (m[3] ?? "").matchAll(/([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g))
+      attrs.set(a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? "");
+    const el = { tag, attrs, classes: (attrs.get("class") ?? "").split(/\s+/).filter(Boolean), children: [], inner: "", text: false };
+    stack[stack.length - 1].el.children.push(el);
+    if (!VOID.has(tag) && !/\/\s*$/.test(m[3] ?? ""))
+      stack.push({ el, start: m.index + m[0].length });
+  }
+  return root.children;
+}
+function stateOf(c, ctx) {
+  if (ctx.frozen.has(c))
+    return null;
+  const n = bare(c, ctx);
+  return MIXED.test(n) ? "mixed" : OPEN2.test(n) ? "open" : ON.test(n) ? "on" : null;
+}
+function baseOf(e, ctx) {
+  const cls2 = e.classes.filter((c) => !stateOf(c, ctx) && !ctx.frozen.has(c));
+  if (cls2.length && !cls2.every((c) => DISABLED.test(bare(c, ctx))))
+    return cls2.map(cssClass).join("");
+  const role = e.attrs.get("role");
+  return role ? `${e.tag}[role="${role}"]` : null;
+}
+function align(a, b, ctx, diffs, extras) {
+  if (baseOf(a, ctx) && vkey(variantOf(a, ctx)) !== vkey(variantOf(b, ctx)))
+    diffs.push([a, b]);
+  const n = Math.min(a.children.length, b.children.length);
+  for (let i = 0;i < n; i++) {
+    const [x, y] = [a.children[i], b.children[i]];
+    if (x.tag === y.tag && baseOf(x, ctx) === baseOf(y, ctx))
+      align(x, y, ctx, diffs, extras);
+  }
+  if (a.children.length !== b.children.length)
+    extras.push([a, b].flatMap((p) => p.children.slice(n)));
+}
+function computeInteractions(components, opts) {
+  const prefix = opts.prefix ? `${opts.prefix}-` : "";
+  const obs = new Map;
+  const focus = [];
+  const inputs = [];
+  let nativeForms = false;
+  const live = components.filter((c) => c.status !== "deprecated");
+  for (const c of live) {
+    const pfx = c.styles.mode === "vendored" ? "" : prefix;
+    const combos2 = renderCombos(c, { prefix: opts.prefix, identities: opts.identities, keep: opts.keep, unframe: true });
+    if (combos2.some((x) => NATIVE.test(x.html)))
+      nativeForms = true;
+    const im = interactionClasses(c, [...c.styles.rules, ...opts.baseRules ?? []]).map;
+    const ctx = { prefix: pfx, frozen: new Set(Object.keys(im).map((k) => c.styles.mode === "vendored" ? k : pfx + k)) };
+    const sk = c.states.key;
+    const frozenState = new Set(c.states.values.filter((s) => s.interaction).map((s) => s.value));
+    const trees = combos2.map((x) => ({ x, els: parseHtml(x.html) }));
+    const ob = (t) => obs.get(t) ?? obs.set(t, { components: new Set, variants: new Map, textful: false, items: new Set, sibling: false, maxOn: 0, panels: new Set, native: new Set, from: new Set }).get(t);
+    const note = (e, o) => {
+      const v = variantOf(e, ctx);
+      const k = vkey(v);
+      const cur = o.variants.get(k) ?? o.variants.set(k, { ...v, n: 0 }).get(k);
+      cur.n++;
+      if (e.text)
+        o.textful = true;
+      else if (cur.html === undefined)
+        cur.html = e.inner;
+      walk2([e], (x) => {
+        if (x.tag === "input" && /^(checkbox|radio)$/.test(x.attrs.get("type") ?? ""))
+          o.native.add(x.attrs.get("type"));
+      });
+      o.components.add(c.id);
+    };
+    for (const { x, els } of trees) {
+      if (frozenState.has(x.when[sk]))
+        continue;
+      walk2([{ tag: "#", attrs: new Map, classes: [], children: els, inner: "", text: false }], (p) => {
+        const groups = new Map;
+        for (const k of p.children) {
+          const b = baseOf(k, ctx);
+          if (b)
+            groups.set(`${k.tag}|${b}`, [...groups.get(`${k.tag}|${b}`) ?? [], k]);
+        }
+        for (const list of groups.values()) {
+          if (list.length < 2)
+            continue;
+          const item = baseOf(list[0], ctx);
+          const diffs = [];
+          for (const m of list.slice(1))
+            align(list[0], m, ctx, diffs, []);
+          for (const t of new Set(diffs.map(([a]) => baseOf(a, ctx)))) {
+            const o = ob(t);
+            o.sibling = true;
+            o.from.add(`${c.id}：同一片段里的兄弟项`);
+            if (t !== item)
+              o.items.add(item);
+            for (const m of list)
+              for (const e of findAll([m], t, ctx))
+                note(e, o);
+            o.maxOn = Math.max(o.maxOn, list.filter((m) => findAll([m], t, ctx).some((e) => hasOn(e, ctx))).length);
+          }
+        }
+      });
+    }
+    const dims = [...c.props.map((p) => p.key), sk];
+    for (let i = 0;i < trees.length; i++)
+      for (let j = i + 1;j < trees.length; j++) {
+        const [A, B] = [trees[i], trees[j]];
+        const diff = dims.filter((d) => A.x.when[d] !== B.x.when[d]);
+        if (diff.length !== 1)
+          continue;
+        const isFocus = (t) => c.states.values.find((s) => s.value === t.x.when[sk])?.interaction === "focus";
+        const focusPair = diff[0] === sk && [A, B].some(isFocus) && [A, B].some((t) => t.x.when[sk] === c.states.default);
+        if (!focusPair && [A, B].some((t) => frozenState.has(t.x.when[sk])))
+          continue;
+        if (A.els.length !== 1 || B.els.length !== 1 || A.els[0].tag !== B.els[0].tag || baseOf(A.els[0], ctx) !== baseOf(B.els[0], ctx))
+          continue;
+        if (focusPair) {
+          const [d, f] = isFocus(A) ? [B, A] : [A, B];
+          const pairs = [];
+          const walk22 = (a, b) => {
+            if (a.tag !== b.tag)
+              return;
+            const extra = b.classes.filter((k) => !a.classes.includes(k) && /focus/.test(im[bare(k, { prefix: pfx, frozen: new Set })] ?? ""));
+            if (extra.length)
+              pairs.push([b, a]);
+            for (let k = 0;k < Math.min(a.children.length, b.children.length); k++)
+              walk22(a.children[k], b.children[k]);
+          };
+          walk22(d.els[0], f.els[0]);
+          for (const [fe, de] of pairs) {
+            const cls2 = fe.classes.filter((k) => !de.classes.includes(k));
+            const base = de.classes.filter((k) => !stateOf(k, { prefix: pfx, frozen: new Set })).map(cssClass).join("");
+            if (base && !focus.some((r) => r.target === base))
+              focus.push({ component: c.id, target: base, classes: cls2 });
+          }
+          continue;
+        }
+        const diffs = [], extras = [];
+        align(A.els[0], B.els[0], ctx, diffs, extras);
+        if (!diffs.length)
+          continue;
+        const root = A.els[0];
+        for (const t of new Set(diffs.map(([a]) => baseOf(a, ctx)))) {
+          const o = ob(t);
+          o.from.add(`${c.id}：${diff[0]} ${A.x.when[diff[0]]} / ${B.x.when[diff[0]]}`);
+          for (const [a, b] of diffs.filter(([a2]) => baseOf(a2, ctx) === t)) {
+            note(a, o);
+            note(b, o);
+          }
+          const rootBase = baseOf(root, ctx);
+          if (t !== rootBase && findAll([root], t, ctx).length === 1)
+            o.items.add(rootBase);
+          const opens = diffs.some(([a, b]) => baseOf(a, ctx) === t && [a, b].some((e) => e.classes.some((k) => stateOf(k, ctx) === "open") || e.attrs.get("aria-expanded") === "true"));
+          if (!opens)
+            continue;
+          for (const list of extras)
+            for (const e of list) {
+              const b = baseOf(e, ctx);
+              if (b)
+                o.panels.add(b);
+            }
+          if (!extras.length)
+            for (const [a, b] of diffs.filter(([a2]) => baseOf(a2, ctx) === t))
+              for (const tree of [A.els, B.els])
+                walk2(tree, (p) => {
+                  if (!p.children.includes(a) && !p.children.includes(b))
+                    return;
+                  for (const s of p.children) {
+                    const sb = baseOf(s, ctx);
+                    if (s !== a && s !== b && s.attrs.has("hidden") && sb)
+                      o.panels.add(sb);
+                  }
+                });
+        }
+      }
+    if (INPUT_RE.test(c.id) || INPUT_RE.test(c.enName)) {
+      const r = trees.find((t) => t.x.when[sk] === c.states.default)?.els[0] ?? trees[0]?.els[0];
+      if (r?.classes[0])
+        inputs.push({ component: c.id, name: `${c.name} ${c.enName}`, root: r.classes[0] });
+      for (const f of focus.filter((f2) => f2.component === c.id)) {
+        const box = selectorClasses(f.target)[0]?.[0];
+        if (box && !inputs.some((x) => x.root === box))
+          inputs.push({ component: c.id, name: `${c.name} ${c.enName}`, root: box });
+      }
+    }
+  }
+  const kinds = [];
+  for (const [target, o] of obs) {
+    const vs = [...o.variants.values()];
+    const kindOf = (v) => v.classes.some((k) => stateOf(k, { prefix, frozen: new Set }) === "mixed") ? "mixed" : v.classes.some((k) => stateOf(k, { prefix, frozen: new Set }) === "open") || v.attrs["aria-expanded"] === "true" ? "open" : v.classes.length || ["aria-selected", "aria-checked", "aria-pressed"].some((a) => v.attrs[a] === "true") ? "on" : "off";
+    const by = (k) => vs.filter((v) => kindOf(v) === k).sort((a, b) => b.n - a.n);
+    const off = by("off")[0];
+    const open = by("open")[0];
+    const on = open ?? by("on")[0];
+    if (!off || !on)
+      continue;
+    const mixed = open ? undefined : by("mixed")[0];
+    const clean = (v) => ({ classes: v.classes, attrs: v.attrs, ...o.textful || v.html === undefined ? {} : { html: v.html } });
+    const sameHtml = [on, off, ...mixed ? [mixed] : []].every((v) => v.html === off.html);
+    const strip = (v) => sameHtml ? { classes: v.classes, attrs: v.attrs } : v;
+    const mode = open ? "expand" : o.native.has("checkbox") || o.maxOn >= 2 || mixed ? "multi" : o.native.has("radio") || o.sibling ? "single" : "toggle";
+    kinds.push({
+      components: [...o.components].sort(),
+      mode,
+      target,
+      ...o.items.size ? { item: [...o.items].sort().join(",") } : {},
+      ...o.items.size && !o.textful ? { indicator: true } : {},
+      on: strip(clean(on)),
+      off: strip(clean(off)),
+      ...mixed ? { mixed: strip(clean(mixed)) } : {},
+      ...open && o.panels.size ? { panel: [...o.panels].sort() } : {},
+      from: [...o.from].sort()
+    });
+  }
+  kinds.sort((a, b) => a.target < b.target ? -1 : a.target > b.target ? 1 : 0);
+  return { format: "octo-interactions/1", prefix, kinds, focus, nativeForms, inputs: nativeForms ? [] : inputs };
+}
+function inputResetCss(ix, rootClass) {
+  if (ix.nativeForms || !ix.inputs.length)
+    return "";
+  const sel = `:where(.${rootClass}) :where(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=button],[type=submit],[type=reset],[type=image],[type=hidden]),textarea,select)`;
+  return `/* 表单输入：片段是外观，页面在外观里放原生 input / textarea / select；这里只做外观重置，不带颜色 */
+${sel}{box-sizing:border-box;flex:1 1 auto;width:100%;min-width:0;margin:0;padding:0;border:0;outline:0;box-shadow:none;background:transparent;color:inherit;font:inherit;line-height:inherit;letter-spacing:inherit;-webkit-appearance:none;appearance:none}
+:where(.${rootClass}) :where(textarea){resize:vertical}
+${nativeChromeCss(rootClass)}`;
+}
+function interactionsSummary(ix, names) {
+  const label = { multi: "勾选 / 取消", single: "组内单选", toggle: "开关切换", expand: "展开 / 收起" };
+  const byComp = new Map;
+  for (const k of ix.kinds)
+    for (const id of k.components) {
+      const s = byComp.get(id) ?? byComp.set(id, new Set).get(id);
+      s.add(label[k.mode] + (k.mode === "multi" ? k.mixed ? "（含全选、半选）" : "（含全选）" : ""));
+    }
+  return [...byComp].map(([id, s]) => `${names.get(id) ?? id}：${[...s].join("、")}`);
+}
+function optionFeedbackCss(ix, css, prefix) {
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").split("}").map((r) => r.split("{")[0]);
+  const parts = rules.flatMap((r) => splitTop(r)).map((one) => {
+    const last = one.trim().split(/\s*[\s>+~]\s*/).pop() ?? "";
+    return { one, cls: [...last.matchAll(/\.((?:\\.|[\w-])+)/g)].map((m) => m[1].replace(/^\\3(\d) /, "$1").replace(/\\(.)/g, "$1")) };
+  });
+  const defined = (pseudo, compounds) => parts.some((x) => pseudo.test(x.one) && compounds.some((c) => c.length && c.every((k) => x.cls.includes(k))));
+  const p = prefix ? `${prefix}-` : "";
+  const guard = `:where(:not(.${p}dis):not(.${p}disabled):not(.${p}is-disabled):not([disabled]):not([aria-disabled="true"]))`;
+  const out = [];
+  for (const k of optionKinds(ix)) {
+    const items = selectorClasses(k.item), target = selectorClasses(k.target);
+    const cls2 = [...items, ...target];
+    const item = `:is(${k.item})${guard}`, t = `${k.target}${guard}`;
+    if (!defined(/:hover|:active/, cls2))
+      out.push(`${item}:hover ${t}{box-shadow:inset 0 0 0 999px color-mix(in srgb, currentColor 8%, transparent)}`, `${item}:active ${t}{box-shadow:inset 0 0 0 999px color-mix(in srgb, currentColor 14%, transparent)}`);
+    if (!defined(/:focus/, cls2))
+      out.push(`:is(${k.item}):has(:focus-visible) ${k.target},${k.target}:focus-visible{outline:2px solid currentColor;outline-offset:2px}`);
+  }
+  return out.length ? `/* 选项悬停 / 按下 / 焦点：设计系统未定义，只加在指示器上（复选方块、单选圆点、开关），不给整个选项加底色 */
+${[...new Set(out)].join(`
+`)}
+` : "";
+}
+var VOID, walk2 = (els, f) => {
+  for (const e of els) {
+    f(e);
+    walk2(e.children, f);
+  }
+}, ON, MIXED, OPEN2, STATE_ATTRS, INPUT_RE, NATIVE, bare = (c, ctx) => ctx.prefix && c.startsWith(ctx.prefix) ? c.slice(ctx.prefix.length) : c, DISABLED, cssClass = (c) => "." + c.replace(/([^\w-])/g, "\\$1").replace(/^(\d)/, "\\3$1 "), selectorClasses = (sel) => sel.split(/(?<!\\),/).map((one) => one.trim().startsWith(".") ? one.trim().split(/(?<!\\)\./).slice(1).map((c) => c.replace(/^\\3(\d) /, "$1").replace(/\\(.)/g, "$1")) : []).filter((x) => x.length), variantOf = (e, ctx) => ({
+  classes: e.classes.filter((c) => stateOf(c, ctx)).sort(),
+  attrs: Object.fromEntries(STATE_ATTRS.filter((a) => e.attrs.has(a)).map((a) => [a, e.attrs.get(a)]))
+}), vkey = (v) => JSON.stringify([v.classes, Object.entries(v.attrs).sort()]), findAll = (els, base, ctx) => {
+  const out = [];
+  walk2(els, (e) => {
+    if (baseOf(e, ctx) === base)
+      out.push(e);
+  });
+  return out;
+}, hasOn = (e, ctx) => e.classes.some((c) => stateOf(c, ctx) === "on") || ["aria-selected", "aria-checked", "aria-pressed"].some((a) => e.attrs.get(a) === "true"), nativeChromeCss = (rootClass) => {
+  const r = `:where(.${rootClass})`;
+  const dt = `:where(input[type=date],input[type=time],input[type=datetime-local],input[type=month],input[type=week])`;
+  return [
+    `/* 浏览器自带的日历图标、数字上下按钮、搜索清除按钮：外观里已经画了图标，自带的隐藏；日期类点输入框任意位置仍能弹出日历 */`,
+    `${r} ${dt}{position:relative}`,
+    `${r} ${dt}::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;background:transparent;color:transparent;opacity:0;cursor:pointer}`,
+    `${r} ${dt}::-webkit-date-and-time-value{text-align:left}`,
+    `${r} :where(input[type=number])::-webkit-inner-spin-button,${r} :where(input[type=number])::-webkit-outer-spin-button{-webkit-appearance:none;appearance:none;margin:0}`,
+    `${r} :where(input[type=number]){-moz-appearance:textfield;appearance:textfield}`,
+    `${r} :where(input[type=search])::-webkit-search-cancel-button,${r} :where(input[type=search])::-webkit-search-decoration{-webkit-appearance:none;appearance:none}`
+  ].join(`
+`) + `
+`;
+}, optionKinds = (ix) => ix.kinds.filter((k) => k.item && k.indicator && k.mode !== "expand" && !selectorClasses(`${k.item},${k.target}`).flat().some((c) => DISABLED.test(c.slice(ix.prefix.length)) || DISABLED.test(c))), splitTop = (sel) => {
+  const out = [];
+  let d = 0, cur = "";
+  for (const ch of sel) {
+    if (ch === "(" || ch === "[")
+      d++;
+    if (ch === ")" || ch === "]")
+      d--;
+    if (ch === "," && d === 0) {
+      out.push(cur);
+      cur = "";
+    } else
+      cur += ch;
+  }
+  return [...out, cur].filter((x) => x.trim());
+};
+var init_interactions = __esm(() => {
+  init_render();
+  VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+  ON = /^(?:is-)?(?:on|selected|sel|checked|current|cur|active)$|-(?:on|selected|checked|current|active)$/;
+  MIXED = /^(?:is-)?(?:half|indeterminate|mixed|partial)$|-(?:half|indeterminate|mixed|partial)$/;
+  OPEN2 = /^(?:is-)?(?:open|opened|expanded|unfold)$|-(?:open|opened|expanded)$/;
+  STATE_ATTRS = ["aria-selected", "aria-checked", "aria-expanded", "aria-pressed"];
+  INPUT_RE = /(^|[-_\s])(input|textarea|text-?area|search|select|numeric|number|input-?number|picker|date-?picker|time-?picker|cascader|combobox|auto-?complete|form)([-_\s]|$)/i;
+  NATIVE = /<(input|textarea|select)\b/i;
+  DISABLED = /^(?:is-)?(?:dis|disabled)$|-disabled$/;
+});
+
 // src/build/build.ts
 import { readFileSync as readFileSync3 } from "node:fs";
 import path5 from "node:path";
@@ -9394,7 +9733,7 @@ function patternReadme(p) {
   return [`# ${p.name}`, "", p.docs.summary, "", ...list("适用", p.docs.useWhen), ...list("结构", p.docs.structure), ...list("规则", p.docs.rules), "## 起点", "", "用 `cp` 复制 [template.html](template.html)，只编辑内容区开始 / 结束注释之间的部分。", ""].join(`
 `);
 }
-function patternTemplate(p, prefix, css, components, identities, keep) {
+function patternTemplate(p, prefix, css, components, identities, keep, script) {
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -9403,7 +9742,8 @@ function patternTemplate(p, prefix, css, components, identities, keep) {
 <title>${escapeHtml(p.name)}</title>
 <link rel="stylesheet" href="../../tokens/tokens.css">
 <link rel="stylesheet" href="../../layout/layout.css">
-<link rel="stylesheet" href="../../components/${css}">
+<link rel="stylesheet" href="../../components/${css}">${script ? `
+<script src="../../components/${script}" defer></script>` : ""}
 </head>
 <body class="${prefix}-root" style="margin:0">
 ${renderPattern(p, { components, prefix, identities, keep })}
@@ -9451,6 +9791,8 @@ function build(src, opts) {
   const identities = identitiesOf(src.components.map((c) => c.data));
   const want = (id) => !opts.only || opts.only.includes(id);
   const files = new Map;
+  const ix = computeInteractions(comps.map((x) => x.item), { prefix, identities, keep: src.vendoredClasses, baseRules: src.styles?.rules ?? [] });
+  const interactFile = `${prefix}-interact.js`;
   const put = (p, s) => files.set(p, s);
   const guide = (target) => (src.guides?.docs ?? []).filter((d) => d.targets.includes(target)).map((d) => fillTokens(src.guideFiles[d.file] ?? "", doc.tokens)).join(`
 
@@ -9493,12 +9835,16 @@ function build(src, opts) {
     rulesCss((src.styles?.rules ?? []).map((r) => r.selector.trim() === "body" ? { ...r, selector: "body,.root" } : r), { prefix, twinOf: ((t2) => (i) => t2.get(i))(baseTwins(src.styles?.rules ?? [], comps.map((x) => x.item)).twins) }),
     keyframesCss(src.styles?.keyframes),
     ...comps.map((x) => rulesCss(aliasRules(x.item.styles.rules, classAliases(x.item, opts.version)), x.item.styles.mode === "vendored" ? {} : ((r) => ({ prefix, pseudo: r.map, important: r.important }))(interactionClasses(x.item, [...x.item.styles.rules, ...src.styles?.rules ?? []])))),
-    ...pats.map((x) => rulesCss(x.item.styles?.rules ?? [], { prefix }))
+    ...pats.map((x) => rulesCss(x.item.styles?.rules ?? [], { prefix })),
+    inputResetCss(ix, `${prefix}-root`)
   ].join("");
+  const agentCssAll = agentCss + optionFeedbackCss(ix, agentCss, vendored ? "" : prefix);
   const stamp = (what) => `/* ${sys.name} ${opts.version} · ${what} */
 `;
-  put(`agent/components/${cssFile}`, stamp("组件样式") + agentCss);
+  put(`agent/components/${cssFile}`, stamp("组件样式") + agentCssAll);
   put("agent/tokens/tokens.css", stamp("Token") + tcss);
+  put("agent/components/interactions.json", json(ix));
+  put(`agent/components/${interactFile}`, readFileSync3(path5.join(TEMPLATES_DIR, "interact.js"), "utf8").replace("__STAMP__", `${sys.name} ${opts.version} · 交互脚本`).replace("__DATA__", JSON.stringify({ prefix: ix.prefix, kinds: ix.kinds.map(({ from, components: components2, ...k }) => k), focus: ix.focus })).replace(/__NAME__/g, sys.name).replace(/__FILE__/g, interactFile));
   put("agent/tokens/tokens.md", tokensMd(src));
   put("agent/README.md", guide("agent.readme"));
   put("agent/layout/layout.css", stamp("排版积木") + layoutCss);
@@ -9543,7 +9889,7 @@ function build(src, opts) {
       if (!want(p.id))
         continue;
       put(`agent/patterns/${p.id}/README.md`, patternReadme(p));
-      put(`agent/patterns/${p.id}/template.html`, patternTemplate(p, prefix, cssFile, components, identities, src.vendoredClasses));
+      put(`agent/patterns/${p.id}/template.html`, patternTemplate(p, prefix, cssFile, components, identities, src.vendoredClasses, interactFile));
     }
   }
   const own = vendored ? agentCss.slice(src.vendoredCss.trim().length + 1) : agentCss;
@@ -9566,6 +9912,9 @@ function build(src, opts) {
       const root = /^\.([A-Za-z_][\w-]*)/.exec(x.item.styles.rules[0]?.selector.trim() ?? "")?.[1];
       return root ? [[`${prefix}-${root}`, `${x.item.name} ${x.item.enName}`]] : [];
     })),
+    interact: { file: interactFile, compounds: [...new Map(ix.kinds.flatMap((k) => selectorClasses([k.target, k.item ?? ""].filter(Boolean).join(","))).map((x) => [x.join(" "), x])).values()] },
+    inputs: ix.inputs,
+    optionItems: [...new Map(optionKinds(ix).flatMap((k) => selectorClasses(k.item)).map((x) => [x.join(" "), x])).values()],
     mappings: Object.fromEntries(Object.entries(mappings).map(([id, m]) => [id, { fileKey: m.fileKey, nodeId: m.nodeId, name: m.name, folder: m.folder, rootClass: m.rootClass, identityClass: m.identityClass }]))
   };
   put("agent/scripts/check.mjs", readFileSync3(path5.join(TEMPLATES_DIR, "check.mjs"), "utf8").replace("__DATA__", JSON.stringify(checkData)).replace(/__NAME__/g, sys.name).replace(/__KIT__/g, KIT_VERSION).replace(/__PREFIX__/g, `${prefix}-`).replace(/__CSS__/g, cssFile).replace(/__ROOT__/g, `${prefix}-root`));
@@ -9594,6 +9943,11 @@ function build(src, opts) {
     hasTemplates: pats.length > 0,
     noTemplates: pats.length === 0,
     cssFile,
+    interactFile,
+    interactSummary: interactionsSummary(ix, new Map(comps.map((x) => [x.item.id, x.item.name]))).map((l) => `  - ${l}`).join(`
+`) || "  - （本设计系统的片段里没有找到可切换的状态类）",
+    nativeInputs: ix.inputs.length > 0,
+    inputNames: [...new Set(ix.inputs.map((x) => x.name.split(" ")[0]))].join("、"),
     assetDir: `${sys.id}-assets`,
     rootClass: `${prefix}-root`,
     prefixMode: !vendored,
@@ -9614,7 +9968,7 @@ function build(src, opts) {
     version: opts.version,
     domain: sys.domain,
     summary: fillTokens(t.summary, doc.tokens),
-    knowledge: { entry: "SKILL.md", guide: "README.md", tokensCss: "tokens/tokens.css", tokensRef: "tokens/tokens.md", componentsCss: `components/${cssFile}`, layoutCss: "layout/layout.css", layout: "layout/README.md", principles: "principles.md", components: "components/index.md", ...pats.length ? { patterns: "patterns/index.md" } : {}, check: "scripts/check.mjs" },
+    knowledge: { entry: "SKILL.md", guide: "README.md", tokensCss: "tokens/tokens.css", tokensRef: "tokens/tokens.md", componentsCss: `components/${cssFile}`, interactScript: `components/${interactFile}`, interactions: "components/interactions.json", layoutCss: "layout/layout.css", layout: "layout/README.md", principles: "principles.md", components: "components/index.md", ...pats.length ? { patterns: "patterns/index.md" } : {}, check: "scripts/check.mjs" },
     workflows: [
       { id: "generate-prototype", by: "platform", level: "L2", when: "生成或修改页面、组件的 HTML 原型" },
       { id: "spec-qa", by: "platform", level: "L1", when: `询问${sys.name}的颜色、字号、间距、组件用法` },
@@ -9654,6 +10008,7 @@ var init_build = __esm(() => {
   init_css();
   init_aliases();
   init_paths();
+  init_interactions();
   FROZEN = ["hover", "hov", "focus", "active"];
   SECTION = { color: "color", spacing: "spacing", size: "spacing", radius: "radius", shadow: "shadow", typography: "typography", border: "other", other: "other" };
   SECTION_TITLE = { color: "颜色", spacing: "间距", radius: "圆角", typography: "字体", shadow: "阴影" };
@@ -9665,12 +10020,12 @@ var init_build = __esm(() => {
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync as existsSync4, mkdirSync, readdirSync as readdirSync4, readFileSync as readFileSync4, renameSync, rmSync, statSync as statSync2, writeFileSync } from "node:fs";
 import path6 from "node:path";
-function walk2(dir, base = dir) {
+function walk3(dir, base = dir) {
   if (!existsSync4(dir))
     return [];
   return readdirSync4(dir).sort().flatMap((n) => {
     const p = path6.join(dir, n);
-    return statSync2(p).isDirectory() ? walk2(p, base) : [path6.relative(base, p).split(path6.sep).join("/")];
+    return statSync2(p).isDirectory() ? walk3(p, base) : [path6.relative(base, p).split(path6.sep).join("/")];
   });
 }
 function writeTree(dir, files, opts = {}) {
@@ -9688,7 +10043,7 @@ function writeTree(dir, files, opts = {}) {
     report.written.push(rel);
   }
   if (opts.prune) {
-    for (const rel of walk2(dir)) {
+    for (const rel of walk3(dir)) {
       if (files.has(rel) || rel === "release.json")
         continue;
       rmSync(path6.join(dir, rel));
@@ -9710,7 +10065,7 @@ function pruneEmptyDirs(dir) {
 }
 function sourceHash(sourceDir) {
   const h = createHash("sha256");
-  for (const rel of walk2(sourceDir)) {
+  for (const rel of walk3(sourceDir)) {
     if (rel.split("/").some((s) => s.startsWith(".")))
       continue;
     h.update(rel).update("\x00").update(readFileSync4(path6.join(sourceDir, rel))).update("\x00");
@@ -9747,18 +10102,18 @@ var init_write = __esm(() => {
 // src/store/diff.ts
 function diffPaths(a, b, max = 30, base = "") {
   const out = [];
-  const walk3 = (x, y, p) => {
+  const walk4 = (x, y, p) => {
     if (out.length >= max || JSON.stringify(x) === JSON.stringify(y))
       return;
     if (x && y && typeof x === "object" && typeof y === "object" && Array.isArray(x) === Array.isArray(y)) {
       for (const k of [...new Set([...Object.keys(x), ...Object.keys(y)])])
-        walk3(x[k], y[k], p ? `${p}.${k}` : k);
+        walk4(x[k], y[k], p ? `${p}.${k}` : k);
       return;
     }
     const clip = (v) => v === undefined ? undefined : typeof v === "string" ? v.length > 300 ? v.slice(0, 300) + "…" : v : JSON.stringify(v).length > 300 ? JSON.stringify(v).slice(0, 300) + "…" : v;
     out.push({ path: p || "（整体）", before: clip(x), after: clip(y) });
   };
-  walk3(a, b, base);
+  walk4(a, b, base);
   return out;
 }
 
@@ -9928,16 +10283,16 @@ function zipFiles(files) {
 }
 function readTree(dir, prefix = "") {
   const out = new Map;
-  const walk3 = (rel) => {
+  const walk4 = (rel) => {
     for (const name of readdirSync5(path9.join(dir, rel))) {
       const r = rel ? `${rel}/${name}` : name;
       if (statSync3(path9.join(dir, r)).isDirectory())
-        walk3(r);
+        walk4(r);
       else
         out.set(prefix ? `${prefix}/${r}` : r, readFileSync6(path9.join(dir, r)));
     }
   };
-  walk3("");
+  walk4("");
   return out;
 }
 var CRC_TABLE, DOS_TIME = 0, DOS_DATE, zipDir = (dir, top = "") => zipFiles(readTree(dir, top));
@@ -10045,7 +10400,7 @@ var init_package = __esm(() => {
 // src/store/store.ts
 import { spawnSync as spawnSync2 } from "node:child_process";
 import { createHash as createHash2 } from "node:crypto";
-import { cpSync as cpSync2, existsSync as existsSync7, mkdtempSync as mkdtempSync2, readdirSync as readdirSync7, readFileSync as readFileSync8, renameSync as renameSync3, rmSync as rmSync4, statSync as statSync5 } from "node:fs";
+import { cpSync as cpSync2, existsSync as existsSync7, mkdirSync as mkdirSync4, mkdtempSync as mkdtempSync2, readdirSync as readdirSync7, readFileSync as readFileSync8, renameSync as renameSync3, rmSync as rmSync4, statSync as statSync5 } from "node:fs";
 import os3 from "node:os";
 import path11 from "node:path";
 
@@ -10339,16 +10694,16 @@ class Store {
   }
   sourceFiles(dir, exts) {
     const out = [];
-    const walk3 = (d) => {
+    const walk4 = (d) => {
       for (const e of readdirSync7(path11.join(dir, d), { withFileTypes: true })) {
         const r = d ? `${d}/${e.name}` : e.name;
         if (e.isDirectory())
-          walk3(r);
+          walk4(r);
         else if (exts.some((x) => e.name.endsWith(x)))
           out.push(r);
       }
     };
-    walk3("");
+    walk4("");
     return out;
   }
   async renameToken(id, from, to, expectedRevision) {
@@ -10976,6 +11331,44 @@ class Store {
       return { ok: true, system: { id, ...e, default: reg.default === id } };
     });
   }
+  async deleteSystem(id) {
+    this.need("admin");
+    const dir = this.dir(id);
+    return this.withStore(() => {
+      const reg = this.registry();
+      const e = reg.systems[id];
+      if (!e)
+        throw new DsError("NOT_FOUND", `没有设计系统 ${id}`, 404);
+      return withLock(this.sysLock(id), this.role, () => this.removeSystem(id, reg, e.name, dir));
+    });
+  }
+  removeSystem(id, reg, name, dir) {
+    delete reg.systems[id];
+    if (reg.default === id)
+      reg.default = Object.keys(reg.systems).find((x) => reg.systems[x].status !== "disabled") ?? null;
+    writeJson(path11.join(this.root, "registry.json"), reg);
+    const bFile = path11.join(this.root, "bindings.json");
+    if (existsSync7(bFile)) {
+      const b = readJson2(bFile, { $schema: "octo-ds-bindings/1", sessions: {} });
+      let touched = false;
+      for (const s of Object.values(b.sessions))
+        if (s[id]) {
+          delete s[id];
+          touched = true;
+        }
+      if (touched)
+        writeJson(bFile, b);
+    }
+    let trash = null;
+    if (existsSync7(dir)) {
+      const trashRoot = path11.join(this.root, "..", "ds-trash");
+      mkdirSync4(trashRoot, { recursive: true });
+      trash = path11.join(trashRoot, `${id}-${now().replace(/[:.]/g, "-")}`);
+      renameSync3(dir, trash);
+      rmSync4(path11.join(trash, ".lock"), { force: true });
+    }
+    return { ok: true, id, name, trash };
+  }
   async setCover(id, bytes, type) {
     this.need("admin");
     const ext = /png/.test(type) ? "png" : /jpe?g/.test(type) ? "jpg" : /webp/.test(type) ? "webp" : null;
@@ -11074,7 +11467,7 @@ var permissionsFile = (storeRoot) => path13.join(storeRoot, "..", "ds-kit", "per
 var init_permissions = () => {};
 
 // src/migrate/unify.ts
-function parseHtml(html) {
+function parseHtml2(html) {
   const root = { tag: "#root", attrs: [], self: false, children: [] };
   const stack = [root];
   const ATTR = /([^\s=>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"'=<`]+)))?/g;
@@ -11100,7 +11493,7 @@ function parseHtml(html) {
       return [a[1], v === undefined ? null : decode(v)];
     }), self: !!m[5], children: [] };
     top.children.push(el);
-    if (!el.self && !VOID.has(tag))
+    if (!el.self && !VOID2.has(tag))
       stack.push(el);
   }
   return root.children;
@@ -11129,7 +11522,7 @@ function canonical(nodes) {
   flush();
   return out.join("");
 }
-function align(skel, list) {
+function align2(skel, list) {
   const score = (a, b) => {
     if (isText(a) && isText(b))
       return 2;
@@ -11169,7 +11562,7 @@ function mergeLists(lists, values, names, ctx) {
     if (!list)
       return;
     const next = [];
-    for (const [a, b] of align(skel, list)) {
+    for (const [a, b] of align2(skel, list)) {
       if (a >= 0 && b >= 0) {
         skel[a].members.set(ci, list[b]);
         next.push(skel[a]);
@@ -11263,8 +11656,8 @@ function mergeLists(lists, values, names, ctx) {
       open += `{{#${on}}} ${an}="{{${k2}}}"{{/${on}}}`;
     }
     const self = it.proto.self;
-    const inner = self || VOID.has(it.proto.tag) ? "" : mergeLists(lists.map((_l, ci) => els.get(ci)?.children), values, names, base);
-    const body2 = self ? `${open}/>` : VOID.has(it.proto.tag) ? `${open}>` : `${open}>${inner}</${it.proto.tag}>`;
+    const inner = self || VOID2.has(it.proto.tag) ? "" : mergeLists(lists.map((_l, ci) => els.get(ci)?.children), values, names, base);
+    const body2 = self ? `${open}/>` : VOID2.has(it.proto.tag) ? `${open}>` : `${open}>${inner}</${it.proto.tag}>`;
     if (all) {
       tpl += body2;
       continue;
@@ -11326,16 +11719,16 @@ function serializeHtml(nodes) {
     const attrs = n.attrs.map(([k, v]) => v === null ? ` ${k}` : ` ${k}="${escapeHtml(v)}"`).join("");
     if (n.self)
       return `<${n.tag}${attrs}/>`;
-    if (VOID.has(n.tag))
+    if (VOID2.has(n.tag))
       return `<${n.tag}${attrs}>`;
     return `<${n.tag}${attrs}>${serializeHtml(n.children)}</${n.tag}>`;
   }).join("");
 }
-var isEl = (n) => ("tag" in n), isText = (n) => ("text" in n), VOID, decode = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"), firstClass = (el) => (el.attrs.find((a) => a[0] === "class")?.[1] ?? "").split(/\s+/).filter(Boolean)[0], camel = (s) => s.replace(/[^A-Za-z0-9]+(.)?/g, (_m, c) => c ? c.toUpperCase() : "").replace(/^[A-Z]/, (c) => c.toLowerCase()), cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+var isEl = (n) => ("tag" in n), isText = (n) => ("text" in n), VOID2, decode = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"), firstClass = (el) => (el.attrs.find((a) => a[0] === "class")?.[1] ?? "").split(/\s+/).filter(Boolean)[0], camel = (s) => s.replace(/[^A-Za-z0-9]+(.)?/g, (_m, c) => c ? c.toUpperCase() : "").replace(/^[A-Z]/, (c) => c.toLowerCase()), cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 var init_unify = __esm(() => {
   init_tpl();
   init_combos();
-  VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+  VOID2 = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 });
 
 // src/mcp/server.ts
@@ -11346,7 +11739,7 @@ __export(exports_server, {
   adminRemote: () => adminRemote
 });
 import { spawnSync as spawnSync4 } from "node:child_process";
-import { copyFileSync as copyFileSync2, existsSync as existsSync13, mkdirSync as mkdirSync8, readFileSync as readFileSync15, readdirSync as readdirSync12 } from "node:fs";
+import { copyFileSync as copyFileSync2, existsSync as existsSync13, mkdirSync as mkdirSync9, readFileSync as readFileSync15, readdirSync as readdirSync12 } from "node:fs";
 import path18 from "node:path";
 import { createInterface } from "node:readline";
 async function remoteCall(method, p, body2) {
@@ -11523,7 +11916,7 @@ ${read(path18.join(dir, "template.html"))}`;
         const r = current(id);
         const cssFile = readdirCss(path18.join(r.agent, "components"));
         const out = path18.join(String(a.dir), `${id}-assets`);
-        mkdirSync8(out, { recursive: true });
+        mkdirSync9(out, { recursive: true });
         const first = (p) => existsSync13(p) ? read(p).split(`
 `)[0] : "";
         const fresh = first(path18.join(out, "tokens.css")) === first(path18.join(r.agent, "tokens/tokens.css"));
@@ -11726,13 +12119,13 @@ __export(exports_unify, {
   unifyComponent: () => unifyComponent,
   shapeCount: () => shapeCount,
   serializeHtml: () => serializeHtml2,
-  parseHtml: () => parseHtml2,
+  parseHtml: () => parseHtml3,
   isEl: () => isEl2,
   inferTemplate: () => inferTemplate2,
   factor: () => factor2,
   canonical: () => canonical2
 });
-function parseHtml2(html) {
+function parseHtml3(html) {
   const root = { tag: "#root", attrs: [], self: false, children: [] };
   const stack = [root];
   const ATTR = /([^\s=>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"'=<`]+)))?/g;
@@ -11758,7 +12151,7 @@ function parseHtml2(html) {
       return [a[1], v === undefined ? null : decode2(v)];
     }), self: !!m[5], children: [] };
     top.children.push(el);
-    if (!el.self && !VOID2.has(tag))
+    if (!el.self && !VOID3.has(tag))
       stack.push(el);
   }
   return root.children;
@@ -11787,7 +12180,7 @@ function canonical2(nodes) {
   flush();
   return out.join("");
 }
-function align2(skel, list) {
+function align3(skel, list) {
   const score = (a, b) => {
     if (isText2(a) && isText2(b))
       return 2;
@@ -11827,7 +12220,7 @@ function mergeLists2(lists, values, names, ctx) {
     if (!list)
       return;
     const next = [];
-    for (const [a, b] of align2(skel, list)) {
+    for (const [a, b] of align3(skel, list)) {
       if (a >= 0 && b >= 0) {
         skel[a].members.set(ci, list[b]);
         next.push(skel[a]);
@@ -11921,8 +12314,8 @@ function mergeLists2(lists, values, names, ctx) {
       open += `{{#${on}}} ${an}="{{${k2}}}"{{/${on}}}`;
     }
     const self = it.proto.self;
-    const inner = self || VOID2.has(it.proto.tag) ? "" : mergeLists2(lists.map((_l, ci) => els.get(ci)?.children), values, names, base);
-    const body2 = self ? `${open}/>` : VOID2.has(it.proto.tag) ? `${open}>` : `${open}>${inner}</${it.proto.tag}>`;
+    const inner = self || VOID3.has(it.proto.tag) ? "" : mergeLists2(lists.map((_l, ci) => els.get(ci)?.children), values, names, base);
+    const body2 = self ? `${open}/>` : VOID3.has(it.proto.tag) ? `${open}>` : `${open}>${inner}</${it.proto.tag}>`;
     if (all) {
       tpl += body2;
       continue;
@@ -11984,7 +12377,7 @@ function serializeHtml2(nodes) {
     const attrs = n.attrs.map(([k, v]) => v === null ? ` ${k}` : ` ${k}="${escapeHtml(v)}"`).join("");
     if (n.self)
       return `<${n.tag}${attrs}/>`;
-    if (VOID2.has(n.tag))
+    if (VOID3.has(n.tag))
       return `<${n.tag}${attrs}>`;
     return `<${n.tag}${attrs}>${serializeHtml2(n.children)}</${n.tag}>`;
   }).join("");
@@ -11996,7 +12389,7 @@ function shapeCount(template) {
 function unifyComponent(c) {
   const before = shapeCount(c.template);
   const rendered = combos(c);
-  const trees = rendered.map((x) => parseHtml2(x.html));
+  const trees = rendered.map((x) => parseHtml3(x.html));
   const { template, values } = inferTemplate2(trees, c.id);
   const axes = [...c.props.map((p) => p.key), c.states.key];
   const f = factor2(rendered.map((x, i) => ({ when: x.when, v: values[i] ?? {} })), axes);
@@ -12015,16 +12408,16 @@ function unifyComponent(c) {
   if (!next.overrides)
     delete next.overrides;
   const after = combos(next);
-  const mismatches = rendered.flatMap((x, i) => canonical2(parseHtml2(x.html)) === canonical2(parseHtml2(after[i]?.html ?? "")) ? [] : [x.key]);
+  const mismatches = rendered.flatMap((x, i) => canonical2(parseHtml3(x.html)) === canonical2(parseHtml3(after[i]?.html ?? "")) ? [] : [x.key]);
   if (expand(next).length !== rendered.length)
     mismatches.push("组合数量变化");
   return { ok: !mismatches.length, component: next, before, after: shapeCount(template), keys: Object.keys(f.data).length + new Set(Object.values(f.axisData).flatMap((x) => Object.values(x).flatMap((d) => Object.keys(d)))).size, mismatches };
 }
-var isEl2 = (n) => ("tag" in n), isText2 = (n) => ("text" in n), VOID2, decode2 = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"), firstClass2 = (el) => (el.attrs.find((a) => a[0] === "class")?.[1] ?? "").split(/\s+/).filter(Boolean)[0], camel2 = (s) => s.replace(/[^A-Za-z0-9]+(.)?/g, (_m, c) => c ? c.toUpperCase() : "").replace(/^[A-Z]/, (c) => c.toLowerCase()), cap2 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+var isEl2 = (n) => ("tag" in n), isText2 = (n) => ("text" in n), VOID3, decode2 = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"), firstClass2 = (el) => (el.attrs.find((a) => a[0] === "class")?.[1] ?? "").split(/\s+/).filter(Boolean)[0], camel2 = (s) => s.replace(/[^A-Za-z0-9]+(.)?/g, (_m, c) => c ? c.toUpperCase() : "").replace(/^[A-Z]/, (c) => c.toLowerCase()), cap2 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 var init_unify2 = __esm(() => {
   init_tpl();
   init_combos();
-  VOID2 = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+  VOID3 = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 });
 
 // src/core/frameCheck.ts
@@ -12038,16 +12431,16 @@ import { existsSync as existsSync14, readdirSync as readdirSync13, statSync as s
 import path19 from "node:path";
 function previewFiles2(inputs) {
   const out = [];
-  const walk3 = (p) => {
+  const walk4 = (p) => {
     if (!existsSync14(p))
       return;
     if (statSync8(p).isDirectory())
       for (const n of readdirSync13(p).sort())
-        walk3(path19.join(p, n));
+        walk4(path19.join(p, n));
     else if (p.endsWith(".html"))
       out.push(path19.resolve(p));
   };
-  inputs.forEach(walk3);
+  inputs.forEach(walk4);
   return out;
 }
 async function checkPage(page, file) {
@@ -14248,14 +14641,14 @@ var exports_compare = {};
 __export(exports_compare, {
   compareV6: () => compareV6
 });
-import { mkdirSync as mkdirSync9, readFileSync as readFileSync16, writeFileSync as writeFileSync9 } from "node:fs";
+import { mkdirSync as mkdirSync10, readFileSync as readFileSync16, writeFileSync as writeFileSync9 } from "node:fs";
 import path20 from "node:path";
 async function compareV6(LEGACY, SOURCE, BASELINE, REPORT) {
   const src = loadSource(SOURCE);
   const baseline = JSON.parse(readFileSync16(BASELINE, "utf8"));
   const v6Css = readFileSync16(path20.join(LEGACY, "data/token.css"), "utf8") + readFileSync16(path20.join(LEGACY, "data/preview.css"), "utf8");
   const base = tokensCss(src.tokens, src.system?.themes) + rulesCss(src.styles?.rules ?? []) + keyframesCss(src.styles?.keyframes);
-  mkdirSync9(path20.join(REPORT, "diff"), { recursive: true });
+  mkdirSync10(path20.join(REPORT, "diff"), { recursive: true });
   const browser = await openBrowser();
   if (!browser)
     return;
@@ -14301,7 +14694,7 @@ __export(exports_storybook, {
   isStorybookWorkDir: () => isStorybookWorkDir2
 });
 import { createHash as createHash6 } from "node:crypto";
-import { copyFileSync as copyFileSync3, existsSync as existsSync15, mkdirSync as mkdirSync10, readdirSync as readdirSync14, readFileSync as readFileSync17, writeFileSync as writeFileSync10 } from "node:fs";
+import { copyFileSync as copyFileSync3, existsSync as existsSync15, mkdirSync as mkdirSync11, readdirSync as readdirSync14, readFileSync as readFileSync17, writeFileSync as writeFileSync10 } from "node:fs";
 import path21 from "node:path";
 function isStorybookWorkDir2(LEGACY) {
   const css = path21.join(LEGACY, "data/preview.css");
@@ -14324,7 +14717,7 @@ function hostContent2(html, hostClass = "pv-host") {
         return hit;
     }
   };
-  const host = find(parseHtml(body2.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "")));
+  const host = find(parseHtml2(body2.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "")));
   if (!host)
     throw new Error(`预览里没有 .${hostClass}`);
   const clean = (n) => {
@@ -14346,7 +14739,7 @@ function migrateStorybook2(LEGACY, OUT) {
   const read = (p) => JSON.parse(readFileSync17(path21.join(LEGACY, p), "utf8"));
   const agent = existsSync15(path21.join(LEGACY, "_trace/agent.json")) ? read("_trace/agent.json") : {};
   const cssFile = (agent.cssFile ?? "vendor.css").replace(/[^\w.-]/g, "") || "vendor.css";
-  mkdirSync10(path21.join(OUT, "assets"), { recursive: true });
+  mkdirSync11(path21.join(OUT, "assets"), { recursive: true });
   copyFileSync3(path21.join(LEGACY, "data/preview.css"), path21.join(OUT, "assets", cssFile));
   const sysFile = path21.join(OUT, "system.json");
   const sys = JSON.parse(readFileSync17(sysFile, "utf8"));
@@ -14425,7 +14818,7 @@ function migrateStorybook2(LEGACY, OUT) {
     };
     const mismatch = rows.filter((r) => {
       try {
-        return canonical(parseHtml(renderCombo(c, r.when, { attrs: false }).html)) !== canonical(r.nodes);
+        return canonical(parseHtml2(renderCombo(c, r.when, { attrs: false }).html)) !== canonical(r.nodes);
       } catch {
         return true;
       }
@@ -14436,7 +14829,7 @@ function migrateStorybook2(LEGACY, OUT) {
     report2.push({ component: id, combos: rows.length, excluded: exclude.length, templateChars: template.length, waived: [], errors: mismatch.length ? [`RENDER_MISMATCH ${mismatch.length} 个组合渲染结果和源预览不同：${mismatch.slice(0, 3).join("、")}`] : [] });
   }
   const write = (rel, data) => {
-    mkdirSync10(path21.dirname(path21.join(OUT, rel)), { recursive: true });
+    mkdirSync11(path21.dirname(path21.join(OUT, rel)), { recursive: true });
     writeFileSync10(path21.join(OUT, rel), JSON.stringify(data, null, 2) + `
 `);
   };
@@ -14528,7 +14921,7 @@ var exports_compareStorybook = {};
 __export(exports_compareStorybook, {
   compareStorybook: () => compareStorybook
 });
-import { mkdirSync as mkdirSync11, readFileSync as readFileSync18, writeFileSync as writeFileSync11 } from "node:fs";
+import { mkdirSync as mkdirSync12, readFileSync as readFileSync18, writeFileSync as writeFileSync11 } from "node:fs";
 import path22 from "node:path";
 function v6Combo(file) {
   const html = readFileSync18(file, "utf8");
@@ -14547,12 +14940,12 @@ function v6Combo(file) {
   };
   const strip = (n) => isEl(n) ? { ...n, attrs: n.attrs.filter(([k]) => !k.startsWith("data-pv-")).map(([k, v]) => [k, k === "class" && v ? v.split(/\s+/).filter((c) => !c.startsWith("pv-")).join(" ") : v]), children: n.children.map(strip) } : n;
   const body2 = html.slice(Math.max(0, html.search(/<body[\s>]/))).replace(/<script[\s\S]*?<\/script>/g, "");
-  return { css, markup: serializeHtml((find(parseHtml(body2)) ?? []).map(strip)) };
+  return { css, markup: serializeHtml((find(parseHtml2(body2)) ?? []).map(strip)) };
 }
 async function compareStorybook(LEGACY, SOURCE, REPORT) {
   const src = loadSource(SOURCE);
   const base = tokensCss(src.tokens, src.system?.themes) + src.vendoredCss + rulesCss(src.styles?.rules ?? []) + keyframesCss(src.styles?.keyframes);
-  mkdirSync11(path22.join(REPORT, "diff"), { recursive: true });
+  mkdirSync12(path22.join(REPORT, "diff"), { recursive: true });
   const browser = await openBrowser();
   if (!browser)
     return;
@@ -14736,6 +15129,8 @@ async function handleServiceRequest(store, req, res, pathname) {
       return send(res, 200, { ok: true, system: store.getSystem(id) });
     if (m === "GET" && seg[3] === "imports")
       return send(res, 200, { ok: true, imports: store.imports(id) });
+    if (m === "DELETE" && seg.length === 3)
+      return send(res, 200, await store.deleteSystem(id));
     if (m === "PATCH" && seg[3] === "listing")
       return send(res, 200, await store.updateListing(id, await body(req)));
     if (m === "PUT" && seg[3] === "cover")
@@ -14816,7 +15211,7 @@ init_schemas();
 init_validate();
 init_write();
 import { spawnSync as spawnSync3 } from "node:child_process";
-import { cpSync as cpSync3, existsSync as existsSync9, mkdirSync as mkdirSync4, mkdtempSync as mkdtempSync4, readdirSync as readdirSync8, readFileSync as readFileSync11, rmSync as rmSync6, statSync as statSync6, writeFileSync as writeFileSync5 } from "node:fs";
+import { cpSync as cpSync3, existsSync as existsSync9, mkdirSync as mkdirSync5, mkdtempSync as mkdtempSync4, readdirSync as readdirSync8, readFileSync as readFileSync11, rmSync as rmSync6, statSync as statSync6, writeFileSync as writeFileSync5 } from "node:fs";
 import os5 from "node:os";
 import path14 from "node:path";
 var PACKAGE_FORMAT2 = "octo-dsimport/1";
@@ -14844,7 +15239,7 @@ function needsFixOf2(sourceDir, errors) {
 }
 function writePackage(sourceDir, out, opts) {
   rmSync6(out, { recursive: true, force: true });
-  mkdirSync4(out, { recursive: true });
+  mkdirSync5(out, { recursive: true });
   cpSync3(sourceDir, path14.join(out, "source"), { recursive: true });
   if (opts.trace && existsSync9(opts.trace))
     cpSync3(opts.trace, path14.join(out, "trace"), { recursive: true });
@@ -14968,11 +15363,11 @@ function checkPackage2(dir) {
 // src/migrate/v6.ts
 init_tpl();
 import { createHash as createHash5 } from "node:crypto";
-import { existsSync as existsSync12, mkdirSync as mkdirSync7, readFileSync as readFileSync14, readdirSync as readdirSync11, rmSync as rmSync8, writeFileSync as writeFileSync8 } from "node:fs";
+import { existsSync as existsSync12, mkdirSync as mkdirSync8, readFileSync as readFileSync14, readdirSync as readdirSync11, rmSync as rmSync8, writeFileSync as writeFileSync8 } from "node:fs";
 import path17 from "node:path";
 
 // src/migrate/prototype.ts
-import { existsSync as existsSync10, mkdirSync as mkdirSync5, readFileSync as readFileSync12, readdirSync as readdirSync9, rmSync as rmSync7, writeFileSync as writeFileSync6, statSync as statSync7 } from "node:fs";
+import { existsSync as existsSync10, mkdirSync as mkdirSync6, readFileSync as readFileSync12, readdirSync as readdirSync9, rmSync as rmSync7, writeFileSync as writeFileSync6, statSync as statSync7 } from "node:fs";
 import path15 from "node:path";
 import { createHash as createHash3 } from "node:crypto";
 var specNameOf = (LEGACY) => {
@@ -15056,7 +15451,7 @@ function migratePrototype(PROTO, LEGACY, OUT, opts = {}) {
   const read = (p) => JSON.parse(readFileSync12(p, "utf8"));
   const write = (rel, data) => {
     const p = path15.join(OUT, rel);
-    mkdirSync5(path15.dirname(p), { recursive: true });
+    mkdirSync6(path15.dirname(p), { recursive: true });
     writeFileSync6(p, typeof data === "string" ? data : JSON.stringify(data, null, 2) + `
 `);
   };
@@ -15268,7 +15663,7 @@ init_validate();
 init_unify();
 init_render();
 import { createHash as createHash4 } from "node:crypto";
-import { copyFileSync, existsSync as existsSync11, mkdirSync as mkdirSync6, readdirSync as readdirSync10, readFileSync as readFileSync13, writeFileSync as writeFileSync7 } from "node:fs";
+import { copyFileSync, existsSync as existsSync11, mkdirSync as mkdirSync7, readdirSync as readdirSync10, readFileSync as readFileSync13, writeFileSync as writeFileSync7 } from "node:fs";
 import path16 from "node:path";
 function isStorybookWorkDir(LEGACY) {
   const css = path16.join(LEGACY, "data/preview.css");
@@ -15307,7 +15702,7 @@ function hostContent(html, hostClass = "pv-host") {
         return hit;
     }
   };
-  const host = find(parseHtml(body2.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "")));
+  const host = find(parseHtml2(body2.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "")));
   if (!host)
     throw new Error(`预览里没有 .${hostClass}`);
   const clean = (n) => {
@@ -15335,7 +15730,7 @@ function migrateStorybook(LEGACY, OUT) {
   const read = (p) => JSON.parse(readFileSync13(path16.join(LEGACY, p), "utf8"));
   const agent = existsSync11(path16.join(LEGACY, "_trace/agent.json")) ? read("_trace/agent.json") : {};
   const cssFile = (agent.cssFile ?? "vendor.css").replace(/[^\w.-]/g, "") || "vendor.css";
-  mkdirSync6(path16.join(OUT, "assets"), { recursive: true });
+  mkdirSync7(path16.join(OUT, "assets"), { recursive: true });
   copyFileSync(path16.join(LEGACY, "data/preview.css"), path16.join(OUT, "assets", cssFile));
   const sysFile = path16.join(OUT, "system.json");
   const sys = JSON.parse(readFileSync13(sysFile, "utf8"));
@@ -15414,7 +15809,7 @@ function migrateStorybook(LEGACY, OUT) {
     };
     const mismatch = rows.filter((r) => {
       try {
-        return canonical(parseHtml(renderCombo(c, r.when, { attrs: false }).html)) !== canonical(r.nodes);
+        return canonical(parseHtml2(renderCombo(c, r.when, { attrs: false }).html)) !== canonical(r.nodes);
       } catch {
         return true;
       }
@@ -15425,7 +15820,7 @@ function migrateStorybook(LEGACY, OUT) {
     report.push({ component: id, combos: rows.length, excluded: exclude.length, templateChars: template.length, waived: [], errors: mismatch.length ? [`RENDER_MISMATCH ${mismatch.length} 个组合渲染结果和源预览不同：${mismatch.slice(0, 3).join("、")}`] : [] });
   }
   const write = (rel, data) => {
-    mkdirSync6(path16.dirname(path16.join(OUT, rel)), { recursive: true });
+    mkdirSync7(path16.dirname(path16.join(OUT, rel)), { recursive: true });
     writeFileSync7(path16.join(OUT, rel), JSON.stringify(data, null, 2) + `
 `);
   };
@@ -15576,7 +15971,7 @@ function prototypeFromV6(LEGACY) {
   const dir = mkdtempSync5(path17.join(os6.tmpdir(), "dskit-proto-"));
   const r = (p) => JSON.parse(readFileSync14(path17.join(LEGACY, p), "utf8"));
   const w = (rel, data) => {
-    mkdirSync7(path17.dirname(path17.join(dir, rel)), { recursive: true });
+    mkdirSync8(path17.dirname(path17.join(dir, rel)), { recursive: true });
     writeFileSync8(path17.join(dir, rel), typeof data === "string" ? data : JSON.stringify(data, null, 2));
   };
   const agent = r("_trace/agent.json");
@@ -15623,7 +16018,7 @@ function prototypeFromV6(LEGACY) {
   const refText = (t) => t && brandHex ? t.replace(new RegExp(brandHex.replace("#", "#?"), "gi"), "{color-brand}").replace(/`color-brand`（\{color-brand\}）/g, "`color-brand`（{color-brand}）") : t;
   w("system.json", { id: agent.id, name: agent.name, prefix: agent.short ?? agent.id, texts: { summary: refText(agent.summary), ...agent.intro ? { intro: refText(agent.intro) } : {} } });
   w("styles/base.json", { rules: [] });
-  mkdirSync7(path17.join(dir, "components"), { recursive: true });
+  mkdirSync8(path17.join(dir, "components"), { recursive: true });
   if (existsSync12(path17.join(LEGACY, "_agent/README.md")))
     w("guides/README.md", readFileSync14(path17.join(LEGACY, "_agent/README.md"), "utf8"));
   return dir;
@@ -15632,7 +16027,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   const read = (p) => JSON.parse(readFileSync14(p, "utf8"));
   const write = (rel, data) => {
     const p = path17.join(OUT, rel);
-    mkdirSync7(path17.dirname(p), { recursive: true });
+    mkdirSync8(path17.dirname(p), { recursive: true });
     writeFileSync8(p, typeof data === "string" ? data : JSON.stringify(data, null, 2) + `
 `);
   };
@@ -16141,7 +16536,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     categories: [...categories].map(([cat, items]) => ({ id: cat, label: cat, order: order.indexOf(cat) + 1 || 99, items: items.sort((a, b) => itemOrder.map(idOf).indexOf(a) - itemOrder.map(idOf).indexOf(b)) })).sort((a, b) => a.order - b.order)
   };
   write("components/index.json", index);
-  const VOID2 = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+  const VOID3 = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
   function tree(html) {
     const root = { tag: "#root", attrs: [], children: [] };
     const stack = [root];
@@ -16154,7 +16549,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
       else if (t.k === "open") {
         const el = { tag: t.tag, attrs: t.attrs, children: [] };
         top.children.push(el);
-        if (!t.self && !VOID2.has(t.tag))
+        if (!t.self && !VOID3.has(t.tag))
           stack.push(el);
       } else {
         while (stack.length > 1 && stack.pop().tag !== t.tag)
@@ -16165,7 +16560,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   }
   const isEl2 = (n) => ("tag" in n);
   const cls2 = (el) => (el.attrs.find((a) => a[0] === "class")?.[1] ?? "").split(/\s+/).filter(Boolean);
-  const serialize = (n) => ("comment" in n) ? `<!--${n.comment}-->` : ("text" in n) ? escapeHtml(n.text) : `<${n.tag}${n.attrs.map(([k, v]) => v === null ? ` ${k}` : ` ${k}="${escapeHtml(v)}"`).join("")}>${VOID2.has(n.tag) ? "" : `${n.children.map(serialize).join("")}</${n.tag}>`}`;
+  const serialize = (n) => ("comment" in n) ? `<!--${n.comment}-->` : ("text" in n) ? escapeHtml(n.text) : `<${n.tag}${n.attrs.map(([k, v]) => v === null ? ` ${k}` : ` ${k}="${escapeHtml(v)}"`).join("")}>${VOID3.has(n.tag) ? "" : `${n.children.map(serialize).join("")}</${n.tag}>`}`;
   function clean(n) {
     if (!isEl2(n))
       return n;

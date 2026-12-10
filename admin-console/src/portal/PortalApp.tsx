@@ -1,10 +1,12 @@
 // 设计系统页（独立网页）：卡片列表 + 详情（详情是后台出的设计系统网站，编辑 / 关联 / 发布都在网站里）。
-// 浏览器里可以直接打开（只读）；在 Octo 里以 iframe 嵌入，和宿主用 postMessage 通信（身份握手、用 Agent 编辑、读写本机草稿）。
+// 浏览器里可以直接打开（只读，不要求登录）；在 Octo 里以 iframe 嵌入，和宿主用 postMessage 通信（用 Agent 编辑、读写本机草稿；
+// 嵌入时宿主把 userInfo 写进本页 localStorage）。身份统一从 localStorage.userInfo 读（utils/auth.ts）。
 // 界面照搬原来 Octo 里的设计系统页（packages/app/octoapp/pages/design-system），用户看不出区别。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { avatarFallback, avatarUrl, ensureUserInfo, subscribeUserInfo } from "../utils/user"
+import { subscribeUserInfo } from "../utils/auth"
+import { avatarFallback, avatarUrl } from "../utils/avatar"
 import { api, ApiError, coverUrl, siteUrl, type DsItem } from "./api"
-import { embedded, hostWorkspace, postToHost } from "./host"
+import { hostWorkspace, postToHost, waitUserInfo } from "./host"
 import { createDraftSync, type DraftSync } from "./local-draft"
 
 const BRAND = "#0A59F7"
@@ -131,23 +133,17 @@ export default function PortalApp() {
 
   const refetch = useCallback(async () => {
     try {
-      // 在 Octo 里刷新或深链直进时，身份可能晚于页面逻辑到达：先等一次握手
-      await ensureUserInfo()
+      // 在 Octo 里刷新或深链直进时，宿主给的身份可能晚于页面逻辑到达：先等一会儿（没有也照常匿名浏览）
+      await waitUserInfo()
       setLoad({ state: "ok", items: await api.list() })
     } catch (e) {
-      const err = e as ApiError
-      // 浏览器直接打开、没登录：后台配置了单点登录页时跳去登录（在 Octo 里由宿主负责身份，不跳）
-      if (err.status === 401 && err.loginUrl && !embedded()) {
-        location.assign(err.loginUrl.replaceAll("{return}", encodeURIComponent(location.href)))
-        return
-      }
-      setLoad({ state: "error", message: err.message })
+      setLoad({ state: "error", message: (e as ApiError).message })
     }
   }, [])
 
   useEffect(() => {
     void refetch()
-    // 宿主推来新身份（换人、刷新令牌）：重新读列表，权限可能变了
+    // 身份变了（宿主写入新的 userInfo、别的标签页登录登出）：重新读列表，权限可能变了
     return subscribeUserInfo(() => void refetch())
   }, [refetch])
 

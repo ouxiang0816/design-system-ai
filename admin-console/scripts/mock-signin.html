@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 本地联调用的假登录页（统一登录门户的 /signIn/index.html）：填工号、姓名 → 写 localStorage.userInfo → 按 redirect 跳回。
+     只在本机联调（npm run dev、npm run serve:dist）时提供；正式部署不配这个路由，走真门户。 -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>模拟登录（联调用）</title>
+<style>body{font:14px/1.6 -apple-system,system-ui,sans-serif;color:#1e293b;max-width:360px;margin:80px auto;padding:0 16px}h1{font-size:18px}label{display:block;margin:12px 0 4px;color:#64748b}input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}button{margin-top:18px;width:100%;padding:9px;border:0;border-radius:8px;background:#0A59F7;color:#fff;font:inherit;cursor:pointer}p{color:#94a3b8;font-size:12px}</style>
+<h1>模拟登录（联调用）</h1>
+<p>正式环境这里是统一登录门户。这里只把你填的身份写进 localStorage.userInfo，后台不校验。</p>
+<form id="f">
+  <label for="account">工号（account）</label><input id="account" required pattern="[A-Za-z0-9_-]{1,64}" placeholder="如 E9000">
+  <label for="nickName">姓名（nickName）</label><input id="nickName" required placeholder="如 张三">
+  <button type="submit">登录</button>
+</form>
+<script>
+  const q = new URLSearchParams(location.search)
+  try { const u = JSON.parse(localStorage.getItem("userInfo") || "null"); if (u) { account.value = u.account || ""; nickName.value = u.nickName || "" } } catch {}
+  f.onsubmit = (e) => {
+    e.preventDefault()
+    const now = Date.now()
+    const userInfo = { account: account.value.trim(), nickName: nickName.value.trim(), dept: [], deptCode: [], roleID: "", roles: [], uid: 0, userID: account.value.trim(), loginTime: now, expireTime: now + 30 * 24 * 3600 * 1000 }
+    localStorage.setItem("userInfo", JSON.stringify(userInfo))
+    const back = q.get("redirect") || localStorage.getItem("login_redirect") || "/"
+    localStorage.removeItem("login_redirect")
+    // 只跳回同源地址
+    location.href = new URL(back, location.href).origin === location.origin ? back : "/"
+  }
+</script>
+</html>

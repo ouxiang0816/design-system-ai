@@ -720,7 +720,7 @@ export class DesignSystemStore {
   }
 
   /** Rows for the 设计系统 page list. */
-  list(origin: string, token: string) {
+  list(origin: string) {
     // 后台停用的设计系统在 Octo 里不出现（W13）
     return this.store.listSystems().filter((s) => s.status !== "disabled").map((s) => {
       const meta = this.legacyMeta(s.id)
@@ -737,7 +737,7 @@ export class DesignSystemStore {
         version: s.current ? this.store.release(s.id, s.current).version : undefined,
         dirty: s.unpublished,
         linked: this.components(s.id).filter((c) => c.design?.pixso).length,
-        siteUrl: `${origin}/ws/${encodeURIComponent(s.id)}/index.html#token=${token}`,
+        siteUrl: `${origin}/ws/${encodeURIComponent(s.id)}/index.html`,
         canManage: this.canManage(s.id),
         // Make 下拉、@ 用的 Skill 名，和 Skill 包里 SKILL.md 的 name 一致（design-system-<id>）
         skillName: s.skillName,

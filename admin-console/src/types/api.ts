@@ -87,6 +87,33 @@ export type SystemDetail = SystemSummary & {
 
 export type ListingPatch = { name?: string; author?: string; description?: string; enabled?: boolean; admins?: string[]; default?: boolean }
 
+/** 人员管理名单里的一个人（ds-server /admin-api/people） */
+export type Person = {
+  employeeId: string
+  name: string
+  createdAt: string
+  createdBy: string
+  updatedAt: string
+  /** 平台管理员（部署配置里指定，这里只读显示） */
+  platformAdmin?: boolean
+  /** 是哪些设计系统的管理员 */
+  systems?: { id: string; name: string }[]
+}
+
+/** 操作记录（ds-server /admin-api/oplog） */
+export type OpEntry = {
+  id: number
+  at: string
+  /** 操作人工号 */
+  actor: string
+  type: string
+  systemId: string | null
+  systemName: string | null
+  summary: string
+  details: string[]
+}
+export type OpQuery = { system?: string; actor?: string; type?: string; before?: number; limit?: number }
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string

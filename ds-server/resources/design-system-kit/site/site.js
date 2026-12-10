@@ -4,8 +4,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* ---- 读取 data/ ---- */
-const TOK=(()=>{const m=location.hash.match(/token=([^&]*)/);const t=m?decodeURIComponent(m[1]):"";return t&&t!=="cookie"?t:""})();
-const get=p=>fetch(encodeURI(p),{cache:"no-store",credentials:"same-origin",headers:TOK?{authorization:`Bearer ${TOK}`}:{}}).then(async r=>{if(!r.ok){const j=await r.clone().json().catch(()=>({}));throw new Error(j.error||`读取 ${p} 失败（${r.status}）`)}return r});
+const get=p=>fetch(encodeURI(p),{cache:"no-store",credentials:"same-origin"}).then(async r=>{if(!r.ok){const j=await r.clone().json().catch(()=>({}));throw new Error(j.error||`读取 ${p} 失败（${r.status}）`)}return r});
 const json=p=>get(p).then(r=>r.text()).then(t=>{try{return JSON.parse(t)}catch(e){throw new Error(`${p} 不是合法的 JSON：${e.message}`)}});
 /* 组件 / Pattern：按 index.json 列出的顺序逐个读 spec.json（浏览器不能直接列目录） */
 async function list(sub){let ix;try{ix=await json(`data/${sub}/index.json`)}catch(e){if(sub==="patterns")return{groups:[],items:[]};throw e}
@@ -26,13 +25,15 @@ let D;
  $("#app").innerHTML=`<div class="ds-fail"><b>${file?"请双击「预览.command」打开本网站":"数据读取失败"}</b><p>${file?"直接双击 index.html 打开时，浏览器不允许页面读取本地的 data 文件夹。请双击同目录下的 <code>预览.command</code>，它会在本机启动预览并自动打开浏览器。":esc(e.message)}</p></div>`;return}}
 const T=D.tokens;
 
-/* ---- alpha 扩展：嵌入 Octo 时的管理模式（地址形如 /ws/<id>/index.html#token=…）。独立打开时 EMB 为 null，网站行为不变 ---- */
-/* 12-09：设计系统页（独立网页）直连后台 ds-server。#token= 后是登录令牌（uiplusToken，已编码）；写成 cookie 表示没有令牌、靠同域 Cookie 登录 */
-/* 12-09 草稿在本机：Octo 里打开的是 /ws/<id>/local/…（服务端临时工作区，内容来自本机草稿），编辑接口带 x-ds-draft: local；
+/* ---- alpha 扩展：从设计系统页打开时的管理模式（地址形如 /ws/<id>/index.html#embed=1&account=…&name=…）。独立打开时 EMB 为 null，网站行为不变 ---- */
+/* 统一登录门户方案：后台不鉴权，用户字段 account（工号）、name（姓名）由设计系统页从 localStorage.userInfo 读出放在 # 后面，
+   这里拼到每个接口请求的查询串上；没有 account 是匿名（照常浏览，打点不记，编辑不可用） */
+/* 12-09 草稿在本机：Octo 里打开的是 /ws/<id>/local/<工号>/…（服务端临时工作区，内容来自本机草稿），编辑接口带 x-ds-draft: local；
    改完通知外层页面（dsm:draft-changed）把新内容写回本机；发布后通知 dsm:published（外层丢掉本机草稿）。浏览器直接打开 /ws/<id>/ 时只读 */
-const EMB=(()=>{const m=location.hash.match(/token=([^&]*)/),id=(location.pathname.match(/\/ws\/([^/]+)\//)||[])[1];return m&&m[1]&&id?{token:decodeURIComponent(m[1]),id:decodeURIComponent(id),inSession:/[#&]in=session\b/.test(location.hash),local:/\/ws\/[^/]+\/local\//.test(location.pathname)}:null})();
+const EMB=(()=>{const h=new URLSearchParams(location.hash.slice(1)),id=(location.pathname.match(/\/ws\/([^/]+)\//)||[])[1];return (h.get("embed")==="1"||h.get("account"))&&id?{account:h.get("account")||"",name:h.get("name")||"",id:decodeURIComponent(id),inSession:h.get("in")==="session",local:/\/ws\/[^/]+\/local\//.test(location.pathname)}:null})();
+const withUser=u=>EMB&&EMB.account?`${u}${u.includes("?")?"&":"?"}${new URLSearchParams({account:EMB.account,...(EMB.name?{name:EMB.name}:{})})}`:u;
 const toParent=msg=>{try{if(window.parent!==window)window.parent.postMessage(msg,"*")}catch(e){}};
-const api=(p,body,method)=>{const m=method||(body?"POST":"GET");return fetch(p.startsWith("/api/")?p:`/api/ws/${encodeURIComponent(EMB.id)}${p}`,{method:m,cache:"no-store",credentials:"same-origin",headers:{...(EMB.token&&EMB.token!=="cookie"?{authorization:`Bearer ${EMB.token}`,"x-dsm-token":EMB.token}:{}),...(EMB.local?{"x-ds-draft":"local"}:{}),"x-ds-request":"1","content-type":"application/json"},body:body?JSON.stringify(body):undefined})
+const api=(p,body,method)=>{const m=method||(body?"POST":"GET");return fetch(withUser(p.startsWith("/api/")?p:`/api/ws/${encodeURIComponent(EMB.id)}${p}`),{method:m,cache:"no-store",credentials:"same-origin",headers:{...(EMB.local?{"x-ds-draft":"local"}:{}),"content-type":"application/json"},body:body?JSON.stringify(body):undefined})
  .then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||`请求失败（${r.status}）`);
   if(EMB.local&&m!=="GET"&&!p.startsWith("/api/")){if(p==="/publish")toParent({type:"dsm:published",id:EMB.id});else if(p!=="/view"&&p!=="/rollback")toParent({type:"dsm:draft-changed",id:EMB.id})}
   return j})};
@@ -210,7 +211,7 @@ function renderHead(){const s=M.state,dirty=!same(s.mappings,s.publishedMappings
  const pb=$("[data-pendbar]"),np=(s.pending||[]).length;pb.hidden=!s.canManage||!np||M.editing;
  pb.innerHTML=np?`${icon("info")}<span>有 ${np} 项 Agent 提交的修改等待确认</span><button class="btn btn-text" data-act="pending">查看</button>`:""}
 /* ---- W10：表单编辑。进入编辑模式时取草稿数据；改动先记在 M.edits，点「完成」一起校验、写入草稿 ---- */
-function reloadKeep(){sessionStorage.setItem("ds-self-reload","1");history.replaceState(null,"",`${location.pathname}#token=${encodeURIComponent(EMB.token)}${EMB.inSession?"&in=session":""}`);location.reload()}
+function reloadKeep(){sessionStorage.setItem("ds-self-reload","1");history.replaceState(null,"",location.pathname+location.hash);location.reload()}
 /* ---- W11：改名、停用、删除。结构性修改立即写入草稿（不和表单修改合并），之后刷新网站 ---- */
 async function structural(body,ok){if(editCount()){toast("先点「完成」保存或「取消」当前修改，再改名 / 停用 / 删除");return false}
  try{M.state=await api("/structure",{...body,expectedRevision:M.state.revision});toast(ok);setTimeout(reloadKeep,700);return true}catch(e){toast(e.message);return false}}
