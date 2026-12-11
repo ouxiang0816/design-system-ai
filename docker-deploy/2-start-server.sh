@@ -46,7 +46,7 @@ docker run -d --name ds-server --network "$NET" --restart unless-stopped $SERVER
   "$SERVER_IMAGE" >/dev/null
 printf "等待后台服务就绪"
 for i in $(seq 1 60); do
-  if docker exec ds-server wget -qO- http://127.0.0.1:4390/design-system-server/healthz 2>/dev/null; then echo; exit 0; fi
+  if server_healthz 2>/dev/null; then echo; exit 0; fi
   if [ "$(docker inspect -f '{{.State.Running}}' ds-server 2>/dev/null)" != "true" ]; then echo; docker logs --tail 30 ds-server; exit 1; fi
   printf "."; sleep 2
 done

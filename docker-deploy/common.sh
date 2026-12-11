@@ -19,3 +19,7 @@ docker network inspect "$NET" >/dev/null 2>&1 || docker network create "$NET" >/
 replace() { docker rm -f "$1" >/dev/null 2>&1 || true; }
 # 写只有 root 能读的环境变量文件（避免密码出现在命令行和 docker inspect 的 Args 里）
 envfile() { f="$BASE_DIR/conf/$1.env"; umask 077; cat > "$f"; echo "$f"; }
+# 后台健康检查：用 node 自带的 fetch（Debian slim 版基础镜像里没有 wget）
+server_healthz() {
+  docker exec ds-server node -e "fetch('http://127.0.0.1:4390/design-system-server/healthz').then(r=>r.text().then(t=>{console.log(t);process.exit(r.ok?0:1)})).catch(()=>process.exit(1))"
+}

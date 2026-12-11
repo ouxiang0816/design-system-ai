@@ -1,0 +1,54 @@
+# 设计系统后台服务（ds-server）的依赖镜像：node 基础镜像 + 运行要用的系统包，不含任何 npm 依赖。
+# 后台镜像（同目录 Dockerfile）直接基于它构建，构建后台镜像时不再执行 apk / apt-get，只要内网 npm 源。
+# 兼容 Docker 18.09：只用经典构建器支持的语法。
+#
+# 什么时候要（重新）构建：第一次部署；系统包清单变了；换了 node 基础镜像（NODE_IMAGE）。
+# 其余时候（改后台代码、升级 npm 依赖）不用动它。重建时把版本号加一（1.0 → 1.1），deploy.env 的 SERVER_DEPS_IMAGE 同步改。
+#
+# 在能联网（或能访问内网 apk/apt 源）的机器上构建（在本目录）：
+#   docker build -f Dockerfile.deps -t octo-ds-server-deps:1.0 --build-arg NODE_IMAGE=<node 基础镜像> .
+# 可选参数：
+#   --build-arg APK_MIRROR=http://<Alpine 源>      （Alpine 基础镜像：替换 dl-cdn.alpinelinux.org/alpine）
+#   --build-arg APT_MIRROR=http://<Debian 源>      （Debian 基础镜像：替换 deb.debian.org / security.debian.org，
+#                                                    源下面要有 /debian 和 /debian-security 两个目录）
+#   --build-arg CHROMIUM=none                       （不装 chromium；发布前的渲染检查就跑不了）
+# 构建好后用 docker-deploy/save-images.sh 导出，拷进内网 docker load。
+#
+# 基础镜像 Alpine 和 Debian 都支持，自动识别（有 apk 走 Alpine，有 apt-get 走 Debian）。
+# Debian：bookworm 起的新 glibc 会用 clone3 等系统调用，Docker 20.10.10 以前的默认 seccomp 规则会拦截（构建时 apt 报
+#   "无法创建线程"），所以在 Docker ≥ 20.10.10 的机器上构建；Debian 11（bullseye）glibc 较旧，不受影响。
+
+ARG NODE_IMAGE=node:22-alpine
+FROM ${NODE_IMAGE}
+ARG NODE_IMAGE
+ARG APK_MIRROR=
+ARG APT_MIRROR=
+ARG CHROMIUM=yes
+# 记下基于哪个 node 镜像，docker-deploy/0-build-images.sh 用它检查和 deploy.env 的 NODE_IMAGE 是否一致
+LABEL octo.ds-server-deps.node-image="${NODE_IMAGE}"
+# Alpine：Docker 18.09 的默认 seccomp 拦截新版 apk 设置 chrome-sandbox 的特殊权限（setuid），apk 报 1 个错但软件包都已装好；
+#   渲染检查不用 chrome-sandbox（无头浏览器关着沙箱），所以只要软件包都装上就继续。
+# 降权工具 Alpine 用 su-exec、Debian 用 gosu（入口脚本自动选）。
+# tini 在 Alpine 是 /sbin/tini、Debian 是 /usr/bin/tini：统一链接到 /sbin/tini（后台镜像的 ENTRYPOINT 用它）。
+RUN set -eux; \
+    if command -v apk >/dev/null 2>&1; then \
+      if [ -n "$APK_MIRROR" ]; then sed -i "s#https\?://dl-cdn.alpinelinux.org/alpine#${APK_MIRROR}#g" /etc/apk/repositories; fi; \
+      pkgs="python3 font-noto-cjk font-noto-emoji ca-certificates tini su-exec tzdata"; \
+      if [ "$CHROMIUM" != "none" ]; then pkgs="$pkgs chromium"; fi; \
+      apk add --no-cache $pkgs || [ "$(apk info -e $pkgs | wc -l)" -eq "$(echo $pkgs | wc -w)" ]; \
+    elif command -v apt-get >/dev/null 2>&1; then \
+      if [ -n "$APT_MIRROR" ]; then \
+        for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do \
+          if [ -f "$f" ]; then sed -i "s#https\?://\(deb\|security\)\.debian\.org#${APT_MIRROR}#g" "$f"; fi; \
+        done; \
+      fi; \
+      pkgs="python3 fonts-noto-cjk fonts-noto-color-emoji ca-certificates tini gosu tzdata"; \
+      if [ "$CHROMIUM" != "none" ]; then pkgs="$pkgs chromium"; fi; \
+      apt-get update; \
+      DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $pkgs; \
+      rm -rf /var/lib/apt/lists/*; \
+    else \
+      echo "不认识的基础镜像（既没有 apk 也没有 apt-get）：NODE_IMAGE 请用 node 的 alpine 或 debian 版" >&2; exit 1; \
+    fi; \
+    [ -x /sbin/tini ] || ln -s "$(command -v tini)" /sbin/tini; \
+    id node; node --version

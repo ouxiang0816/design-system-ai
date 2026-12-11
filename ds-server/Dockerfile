@@ -1,25 +1,25 @@
 # 设计系统后台服务（ds-server）镜像
 # 兼容 Docker 18.09：只用经典构建器支持的语法（多阶段、FROM 前的 ARG），不用 BuildKit 专有写法。
 #
-# 构建（在本目录）：
-#   docker build -t octo-ds-server:2.0 .
-# 内网镜像源（按需传入）：
-#   --build-arg NODE_IMAGE=<内网仓库>/node:22-alpine      （也可以是 Debian 版，如 node:20 / node:20-bookworm-slim，见下）
-#   --build-arg NPM_REGISTRY=http://<内网 npm 源>/
-#   --build-arg APK_MIRROR=http://<内网 Alpine 源>        （Alpine 基础镜像：替换 dl-cdn.alpinelinux.org/alpine）
-#   --build-arg APT_MIRROR=http://<内网 Debian 源>        （Debian 基础镜像：替换 deb.debian.org 和 security.debian.org，
-#                                                          源下面要有 /debian 和 /debian-security 两个目录）
-#   --build-arg CHROMIUM=apk|none                         （发布前的渲染检查要用无头浏览器，默认装系统的 chromium；none 不装）
+# 构建时不执行任何系统包管理命令（不装系统包）：chromium、python3、中文/emoji 字体、ca-certificates、tini、su-exec/gosu 等系统包
+# 预先装在「依赖镜像」里（同目录 Dockerfile.deps，在能联网的机器上构建，见那个文件开头），本镜像直接基于它构建。
+# 构建本镜像只需要依赖镜像（本机已有或 docker load 进来）+ npm 源。
 #
-# 基础镜像 Alpine 和 Debian 都支持，构建时自动识别（有 apk 走 Alpine，有 apt-get 走 Debian），其余步骤一样。
-# Alpine：用 musl，在 Docker 18.09 上也能构建。
-# Debian：bookworm 起的新 glibc 会用 clone3 等系统调用，Docker 20.10.10 以前的默认 seccomp 规则会拦截（构建时 node/apt 报
-#   "无法创建线程"），所以 Debian 版要求 Docker ≥ 20.10.10；Debian 11（bullseye）glibc 较旧，不受影响。
+# 构建（在本目录）：
+#   docker build -t octo-ds-server:2.0 --build-arg DEPS_IMAGE=octo-ds-server-deps:1.0 .
+# 内网 npm 源（按需传入）：
+#   --build-arg NPM_REGISTRY=http://<内网 npm 源>/
+#
+# 为什么不是「运行层 FROM node 基础镜像，再 COPY --from=依赖镜像 拷系统包」：chromium 依赖上百个 .so（nss、gtk、字体配置等），
+# 逐个列路径容易漏、换发行版就要重列；整目录拷（/usr、/lib、/etc）又等于把整个镜像再存一遍，镜像大一倍，包管理数据库也对不上。
+# 依赖镜像本身就是「node 基础镜像 + 系统包」，直接 FROM 它结果完全一样，系统包一个不缺，体积也不重复。
+# 代价：依赖镜像和 node 基础镜像绑定，换 NODE_IMAGE 要重建依赖镜像（0-build-images.sh 会检查两者是否一致）。
 
-ARG NODE_IMAGE=node:22-alpine
+ARG DEPS_IMAGE=octo-ds-server-deps:1.0
 
 # ---------------------------------------------------------------- 1. 打包源码
-FROM ${NODE_IMAGE} AS build
+# 也基于依赖镜像（同一个 node 版本），只跑 npm，不装系统包
+FROM ${DEPS_IMAGE} AS build
 ARG NPM_REGISTRY=
 WORKDIR /src
 COPY package.json package-lock.json ./
@@ -29,36 +29,11 @@ COPY src ./src
 RUN npm run bundle \
  && npm prune --omit=dev --no-audit --no-fund
 
-# ---------------------------------------------------------------- 2. 运行环境
-FROM ${NODE_IMAGE}
-ARG APK_MIRROR=
-ARG APT_MIRROR=
-ARG CHROMIUM=apk
-# Alpine：Docker 18.09 的默认 seccomp 拦截新版 apk 设置 chrome-sandbox 的特殊权限（setuid），apk 报 1 个错但软件包都已装好；
-#   18.09 构建时又不支持 --security-opt。渲染检查不用 chrome-sandbox（无头浏览器关着沙箱），所以只要软件包都装上就继续。
-# Debian：同样的软件换成 Debian 的包名；降权工具 Alpine 用 su-exec、Debian 用 gosu（入口脚本自动选）。
-# tini 在 Alpine 是 /sbin/tini、Debian 是 /usr/bin/tini：统一链接到 /sbin/tini（ENTRYPOINT 用它）。
-RUN set -eux; \
-    if command -v apk >/dev/null 2>&1; then \
-      if [ -n "$APK_MIRROR" ]; then sed -i "s#https\?://dl-cdn.alpinelinux.org/alpine#${APK_MIRROR}#g" /etc/apk/repositories; fi; \
-      pkgs="python3 font-noto-cjk font-noto-emoji ca-certificates tini su-exec tzdata"; \
-      if [ "$CHROMIUM" != "none" ]; then pkgs="$pkgs chromium"; fi; \
-      apk add --no-cache $pkgs || [ "$(apk info -e $pkgs | wc -l)" -eq "$(echo $pkgs | wc -w)" ]; \
-    elif command -v apt-get >/dev/null 2>&1; then \
-      if [ -n "$APT_MIRROR" ]; then \
-        for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do \
-          if [ -f "$f" ]; then sed -i "s#https\?://\(deb\|security\)\.debian\.org#${APT_MIRROR}#g" "$f"; fi; \
-        done; \
-      fi; \
-      pkgs="python3 fonts-noto-cjk fonts-noto-color-emoji ca-certificates tini gosu tzdata"; \
-      if [ "$CHROMIUM" != "none" ]; then pkgs="$pkgs chromium"; fi; \
-      apt-get update; \
-      DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $pkgs; \
-      rm -rf /var/lib/apt/lists/*; \
-    else \
-      echo "不认识的基础镜像（既没有 apk 也没有 apt-get）：NODE_IMAGE 请用 node 的 alpine 或 debian 版" >&2; exit 1; \
-    fi; \
-    [ -x /sbin/tini ] || ln -s "$(command -v tini)" /sbin/tini; \
+# ---------------------------------------------------------------- 2. 运行环境（系统包都在依赖镜像里）
+FROM ${DEPS_IMAGE}
+# 依赖镜像缺东西时在构建阶段就报出来，不要等到发布时渲染检查才失败
+RUN set -e; [ -x /sbin/tini ]; command -v su-exec >/dev/null 2>&1 || command -v gosu >/dev/null 2>&1; \
+    [ -x /usr/bin/chromium-browser ] || [ -x /usr/bin/chromium ] || echo "提示：依赖镜像里没有 chromium，发布前的渲染检查跑不了"; \
     id node
 
 WORKDIR /app
