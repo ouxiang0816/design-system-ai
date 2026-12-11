@@ -60,7 +60,7 @@ npm run dev:admin    # 起工具包服务（admin 角色）+ Vite，打开 http:
 | 设计系统管理 `#/systems` | 默认列表，可切换成封面卡片（选择记在浏览器里）：状态（已发布 / 未发布 / 已停用）、当前版本、作者、最近导入、管理员；「编辑上架信息」「删除」（输入标识确认，文件移到服务器数据目录的 ds-trash/） |
 | 设计系统详情 `#/systems/:id` | 上架信息、版本列表、导入历史、当前发布版本的只读预览（组件的全部组合） |
 | 导入 `#/import`（设计系统管理右上角「导入设计系统」进入） | 选择 `.dsimport`（zip）→ 检查报告（拒绝原因 / 待修复 / 提醒、统计、来源规范和转化信息）+ 只读预览 → 确认导入；草稿在上次导入后被 Octo 改过时，列出会被覆盖的修改和文件，再确认一次 |
-| 人员管理 `#/people` | 姓名 + 工号的名单：新增、改姓名、删除（还是某个设计系统的管理员时不能删）；显示每人管理的设计系统、是否平台管理员。头像按工号拼 w3 地址 |
+| 人员管理 `#/people` | 姓名 + 工号的名单：新增（输入姓名或工号搜索人员后选中，姓名、工号以搜索结果为准，不能手填）、改姓名、删除（还是某个设计系统的管理员时不能删）；显示每人管理的设计系统、是否平台管理员。头像按工号拼 w3 地址 |
 | 操作记录 `#/oplog` | 操作时间、操作人、操作类型、设计系统、编辑详情（点一行展开）；按类型、设计系统、操作人筛选。记录管理台的导入、上架信息、封面、人员变更，以及 Octo 设计系统页的发布、回滚 |
 
 上架信息说明：
@@ -75,6 +75,7 @@ npm run dev:admin    # 起工具包服务（admin 角色）+ Vite，打开 http:
 package.json                     npm workspaces 根：统一的 dev / build / typecheck / lint / test 命令
 scripts/serve-dist.mjs           不装 nginx 时托管两个网页的构建产物 + 转发接口
 scripts/mock-signin.html         假登录页（统一登录门户的替身，只用于本机联调）
+scripts/mock-user-search.mjs     假人员搜索接口 /user-search?keyword=（规范 USER_SEARCH_API_URL 的替身，数据在 mock-people.json，只用于本机联调）
 deploy/nginx/                    正式部署的 nginx 配置
 packages/shared/src/             auth.ts（身份）、avatar.ts（头像）
 packages/admin/scripts/dev.mjs   启动工具包服务 + Vite
@@ -105,7 +106,8 @@ npm run build            # 产出 packages/admin/dist/（挂在 /admin/）和 pa
 - 两个 `dist/` 交给同一个官方 nginx 容器托管（挂载为只读目录），配置见 `deploy/nginx/default.conf.template`。
 - nginx 把 `/design-system-server/` 整段原样转发到**后端 ds-server**（后端所有接口都在这个前缀下）。
 - 构建时可用的环境变量：`VITE_AUTH=true`（打开管理台登录守卫）、`VITE_API_BASE`（管理台接口地址，默认 `/design-system-server/admin-api`）、
-  `VITE_DS_SERVER`（设计系统页的后端前缀，默认 `/design-system-server`）、`VITE_BASE`（页面挂载路径，默认 `/admin/`、`/ds/`）。
+  `VITE_DS_SERVER`（设计系统页的后端前缀，默认 `/design-system-server`）、`VITE_BASE`（页面挂载路径，默认 `/admin/`、`/ds/`）、
+  `VITE_USER_SEARCH_API_URL`（新增人员时搜索人员用的接口，即规范的 USER_SEARCH_API_URL，浏览器直接调、带会话凭据；不填调同源 `/user-search`，只有本机 mock）。
 - 本机联调不装 nginx 时：`npm run serve:dist`（托管两个网页，接口转发到 `DS_SERVER_URL`，默认 `http://127.0.0.1:4390`），打开 `http://127.0.0.1:5182/ds/` 或 `/admin/`。
 
 ## 检查

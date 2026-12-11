@@ -2,11 +2,12 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
+import { handleUserSearch } from '../../scripts/mock-user-search.mjs'
 
 // 管理台（monorepo 里的 packages/admin）：入口 index.html，构建产物 dist/index.html，部署在 /admin/。
 // 接口：后台 ds-server 的 /design-system-server/admin-api/（src/api/client.ts）。
 
-// 本机开发时的假登录页（统一登录门户 /signIn/index.html 的替身，见仓库的 scripts/mock-signin.html）；构建产物里没有它
+// 本机开发时的假登录页和假人员搜索接口（统一登录门户 /signIn/index.html 的替身，见仓库的 scripts/mock-signin.html）；构建产物里没有它
 const mockSignIn: Plugin = {
   name: 'mock-signin',
   configureServer(server) {
@@ -14,6 +15,8 @@ const mockSignIn: Plugin = {
       res.setHeader('content-type', 'text/html; charset=utf-8')
       res.end(readFileSync(new URL('../../scripts/mock-signin.html', import.meta.url)))
     })
+    // 人员搜索接口的替身（规范 USER_SEARCH_API_URL；新增人员的搜索下拉调它，见 src/utils/userSearch.ts）
+    server.middlewares.use('/user-search', (req, res) => handleUserSearch(req, res))
   },
 }
 
