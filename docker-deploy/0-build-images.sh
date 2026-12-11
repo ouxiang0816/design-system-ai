@@ -6,6 +6,6 @@ SRC="${DS_SERVER_SRC:-$HERE/../ds-server}"
 [ -f "$SRC/Dockerfile" ] || { echo "找不到 $SRC/Dockerfile（后台源码目录，默认是仓库里的 ds-server；目录不同就在 deploy.env 设 DS_SERVER_SRC）" >&2; exit 1; }
 export DOCKER_BUILDKIT=0
 docker build -t "$SERVER_IMAGE" \
-  --build-arg NODE_IMAGE="$NODE_IMAGE" --build-arg NPM_REGISTRY="$NPM_REGISTRY" --build-arg APK_MIRROR="$APK_MIRROR" \
+  --build-arg NODE_IMAGE="$NODE_IMAGE" --build-arg NPM_REGISTRY="$NPM_REGISTRY" --build-arg APK_MIRROR="$APK_MIRROR" --build-arg APT_MIRROR="${APT_MIRROR:-}" \
   "$SRC"
 docker images | grep -E "$(echo "$SERVER_IMAGE" | sed 's/:.*//')"

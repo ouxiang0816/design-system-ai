@@ -4,14 +4,17 @@
 # 构建（在本目录）：
 #   docker build -t octo-ds-server:2.0 .
 # 内网镜像源（按需传入）：
-#   --build-arg NODE_IMAGE=<内网仓库>/node:22-alpine
+#   --build-arg NODE_IMAGE=<内网仓库>/node:22-alpine      （也可以是 Debian 版，如 node:20 / node:20-bookworm-slim，见下）
 #   --build-arg NPM_REGISTRY=http://<内网 npm 源>/
-#   --build-arg APK_MIRROR=http://<内网 Alpine 源>        （替换 dl-cdn.alpinelinux.org）
-#   --build-arg CHROMIUM=apk|none                         （发布前的渲染检查要用无头浏览器，默认装 Alpine 的 chromium）
+#   --build-arg APK_MIRROR=http://<内网 Alpine 源>        （Alpine 基础镜像：替换 dl-cdn.alpinelinux.org/alpine）
+#   --build-arg APT_MIRROR=http://<内网 Debian 源>        （Debian 基础镜像：替换 deb.debian.org 和 security.debian.org，
+#                                                          源下面要有 /debian 和 /debian-security 两个目录）
+#   --build-arg CHROMIUM=apk|none                         （发布前的渲染检查要用无头浏览器，默认装系统的 chromium；none 不装）
 #
-# 为什么用 Alpine：Docker 18.09 的默认 seccomp 规则不认识新版 glibc 用到的 clone3 等系统调用，
-# 在旧 Docker 上跑新的 Debian/Ubuntu 镜像会出现"无法创建线程"之类的错误；而还用旧 glibc 的 Debian 11 已停止维护、软件源里的包会下架。
-# Alpine 用 musl，没有这个问题，软件源也在维护。
+# 基础镜像 Alpine 和 Debian 都支持，构建时自动识别（有 apk 走 Alpine，有 apt-get 走 Debian），其余步骤一样。
+# Alpine：用 musl，在 Docker 18.09 上也能构建。
+# Debian：bookworm 起的新 glibc 会用 clone3 等系统调用，Docker 20.10.10 以前的默认 seccomp 规则会拦截（构建时 node/apt 报
+#   "无法创建线程"），所以 Debian 版要求 Docker ≥ 20.10.10；Debian 11（bullseye）glibc 较旧，不受影响。
 
 ARG NODE_IMAGE=node:22-alpine
 
@@ -29,14 +32,34 @@ RUN npm run bundle \
 # ---------------------------------------------------------------- 2. 运行环境
 FROM ${NODE_IMAGE}
 ARG APK_MIRROR=
+ARG APT_MIRROR=
 ARG CHROMIUM=apk
-# Docker 18.09 的默认 seccomp 拦截新版 apk 设置 chrome-sandbox 的特殊权限（setuid），apk 报 1 个错但软件包都已装好；
-# 18.09 构建时又不支持 --security-opt。渲染检查不用 chrome-sandbox（无头浏览器关着沙箱），所以只要软件包都装上就继续。
+# Alpine：Docker 18.09 的默认 seccomp 拦截新版 apk 设置 chrome-sandbox 的特殊权限（setuid），apk 报 1 个错但软件包都已装好；
+#   18.09 构建时又不支持 --security-opt。渲染检查不用 chrome-sandbox（无头浏览器关着沙箱），所以只要软件包都装上就继续。
+# Debian：同样的软件换成 Debian 的包名；降权工具 Alpine 用 su-exec、Debian 用 gosu（入口脚本自动选）。
+# tini 在 Alpine 是 /sbin/tini、Debian 是 /usr/bin/tini：统一链接到 /sbin/tini（ENTRYPOINT 用它）。
 RUN set -eux; \
-    if [ -n "$APK_MIRROR" ]; then sed -i "s#https\?://dl-cdn.alpinelinux.org/alpine#${APK_MIRROR}#g" /etc/apk/repositories; fi; \
-    pkgs="python3 font-noto-cjk font-noto-emoji ca-certificates tini su-exec tzdata"; \
-    if [ "$CHROMIUM" = "apk" ]; then pkgs="$pkgs chromium"; fi; \
-    apk add --no-cache $pkgs || [ "$(apk info -e $pkgs | wc -l)" -eq "$(echo $pkgs | wc -w)" ]
+    if command -v apk >/dev/null 2>&1; then \
+      if [ -n "$APK_MIRROR" ]; then sed -i "s#https\?://dl-cdn.alpinelinux.org/alpine#${APK_MIRROR}#g" /etc/apk/repositories; fi; \
+      pkgs="python3 font-noto-cjk font-noto-emoji ca-certificates tini su-exec tzdata"; \
+      if [ "$CHROMIUM" != "none" ]; then pkgs="$pkgs chromium"; fi; \
+      apk add --no-cache $pkgs || [ "$(apk info -e $pkgs | wc -l)" -eq "$(echo $pkgs | wc -w)" ]; \
+    elif command -v apt-get >/dev/null 2>&1; then \
+      if [ -n "$APT_MIRROR" ]; then \
+        for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do \
+          if [ -f "$f" ]; then sed -i "s#https\?://\(deb\|security\)\.debian\.org#${APT_MIRROR}#g" "$f"; fi; \
+        done; \
+      fi; \
+      pkgs="python3 fonts-noto-cjk fonts-noto-color-emoji ca-certificates tini gosu tzdata"; \
+      if [ "$CHROMIUM" != "none" ]; then pkgs="$pkgs chromium"; fi; \
+      apt-get update; \
+      DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $pkgs; \
+      rm -rf /var/lib/apt/lists/*; \
+    else \
+      echo "不认识的基础镜像（既没有 apk 也没有 apt-get）：NODE_IMAGE 请用 node 的 alpine 或 debian 版" >&2; exit 1; \
+    fi; \
+    [ -x /sbin/tini ] || ln -s "$(command -v tini)" /sbin/tini; \
+    id node
 
 WORKDIR /app
 COPY --from=build /src/node_modules ./node_modules
