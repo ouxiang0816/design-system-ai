@@ -18,6 +18,7 @@ CONF="$BASE_DIR/conf/ds-server.json"
   "platformAdmins": [$ADMINS],
   $( [ -n "$DS_PIXSO_HOSTS" ] && printf '"pixsoHosts": %s,' "$(js "$DS_PIXSO_HOSTS")" )
   $( [ -n "$DS_PUBLIC_URL" ] && printf '"publicUrl": %s,' "$(js "$DS_PUBLIC_URL")" )
+  "renderCheck": $(case "$DS_RENDER_CHECK" in 0|false|off|no) echo false;; *) echo true;; esac),
   "auth": $(case "$DS_AUTH" in 1|true|on) echo true;; *) echo false;; esac),
   "mysql": {
     "host": $(js "$MYSQL_HOST"),

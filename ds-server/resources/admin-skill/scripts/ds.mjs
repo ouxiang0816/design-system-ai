@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// 设计系统管理 Skill 的命令行。草稿在本机（和 Octo 设计系统页的表单编辑同一份）：
-//   <Octo 配置目录>/workspaces/design-system/<id>/files/   设计系统来源（直接改这里的文件）
-//   <Octo 配置目录>/workspaces/design-system/<id>/meta.json 从哪个发布版本开始改的（baseRelease、baseHash）
-// Octo 配置目录：OCTO_CONFIG_DIR，否则 $XDG_CONFIG_HOME/octo，否则 ~/.config/octo（与 Octo 桌面端同一规则）。
+// 设计系统管理 Skill 的命令行。草稿在编辑会话的工作目录里（编辑数据包，和会话右侧编辑页的可视化编辑同一份，12-11 起）：
+//   <会话工作目录>/ds-draft-<id>/files/      设计系统来源（直接改这里的文件）
+//   <会话工作目录>/ds-draft-<id>/meta.json   从哪个发布版本开始改的（baseRelease、baseHash）
+//   <会话工作目录>/ds-draft-<id>/edit.html、preview.html、engine/   编辑页、预览页、本机编辑引擎（预览在本机生成，编辑期间不连后台）
+// 会话工作目录：DS_DRAFT_ROOT，否则当前目录（Agent 的命令行就在会话工作目录里运行）。
+// 发布只能在会话右侧的编辑页点「发布」，这里没有发布命令。
 // 服务地址：OCTO_DS_SERVER_URL，否则本包 config.json 的 server（下载 Skill 包时由后台写入，已含接口前缀 /design-system-server）。
 // 身份：Octo 注入命令行的 OCTO_USER_ACCOUNT（当前登录用户的工号）、OCTO_USER_NAME（姓名，可缺省），
 // 按统一登录门户方案拼在每个请求的查询串上（account、name）；后台不校验凭证，权限按工号判断。只用 Node 自带模块。
+import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
-import { homedir } from "node:os"
 import { dirname, join, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -21,18 +23,17 @@ const userName = String(process.env.OCTO_USER_NAME || "").trim()
 /** 地址后面拼上用户字段 account / name */
 // 没有工号时不带（后台没开权限校验时照常可用；开了的话会返回 403）
 const withUser = (path) => (account ? `${path}${path.includes("?") ? "&" : "?"}${new URLSearchParams({ account, ...(userName ? { name: userName } : {}) })}` : path)
-const configDir = process.env.OCTO_CONFIG_DIR || join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "octo")
-const wsDir = (id) => join(configDir, "workspaces", "design-system", id)
+const draftRoot = resolve(process.env.DS_DRAFT_ROOT || process.cwd())
+const wsDir = (id) => join(draftRoot, `ds-draft-${id}`)
 const filesDir = (id) => join(wsDir(id), "files")
 const metaFile = (id) => join(wsDir(id), "meta.json")
 
 const USAGE = `用法（<id> 是设计系统 id，如 gts）：
   node ds.mjs systems                       列出设计系统（id、名称、当前发布版本、我能否管理）
-  node ds.mjs pull <id>                     准备本机草稿：没有就从当前发布版本拉一份；已有就保留（打印目录和状态）
-  node ds.mjs status <id>                   本机草稿状态：目录、从哪个版本开始改、改了哪些文件、是否有人发布了更新的版本
-  node ds.mjs check <id>                    把本机草稿交给后台校验并刷新设计系统页的预览（不发布）
-  node ds.mjs publish <id> <一句话说明>       发布本机草稿（管理员明确要求发布时才用），成功后本机草稿清空
-  node ds.mjs discard <id>                  放弃本机草稿（管理员明确要求时才用）
+  node ds.mjs pull <id>                     准备草稿（会话工作目录下的 ds-draft-<id>/）：没有就从当前发布版本拉一份；已有就保留
+  node ds.mjs status <id>                   草稿状态：目录、从哪个版本开始改、有没有改动、是否有人发布了更新的版本
+  node ds.mjs check <id>                    在本机校验草稿并生成预览（不连后台、不发布；右侧编辑页几秒内自动刷新）
+  node ds.mjs discard <id>                  放弃草稿（管理员明确要求时才用）
   node ds.mjs files <id> [前缀]              当前发布版本里的文件（Agent 包在 agent/ 下）
   node ds.mjs cat <id> <路径>                读当前发布版本里的一个文件，如 agent/README.md
   node ds.mjs tokens <id> <关键词…>          在当前发布版本的 Token 表里按关键词找`
@@ -97,7 +98,6 @@ function writeTree(dir, files) {
 }
 const readMeta = (id) => (existsSync(metaFile(id)) ? JSON.parse(readFileSync(metaFile(id), "utf8")) : null)
 const has = (id) => existsSync(join(filesDir(id), "system.json")) && !!readMeta(id)
-const b64 = (files) => Object.fromEntries(Object.entries(files).map(([p, b]) => [p, Buffer.from(b).toString("base64")]))
 const unb64 = (files) => Object.fromEntries(Object.entries(files).map(([p, s]) => [p, Buffer.from(s, "base64")]))
 
 async function currentRelease(id) {
@@ -110,13 +110,19 @@ async function needCurrent(id) {
   return cur
 }
 async function pull(id) {
-  const b = await call(`/api/ws/${encodeURIComponent(id)}/local-draft/base`)
-  const files = unb64(b.files)
-  mkdirSync(wsDir(id), { recursive: true })
-  writeTree(filesDir(id), files)
-  const baseHash = hashOf(files)
-  writeFileSync(metaFile(id), JSON.stringify({ baseRelease: b.baseRelease, baseHash, pulledAt: new Date().toISOString() }, null, 2) + "\n")
-  return { baseRelease: b.baseRelease, baseHash }
+  // 编辑数据包：来源 + 编辑页 / 预览页 + 本机编辑引擎（和点「编辑」时 Octo 下载的是同一个包）
+  const p = await call(`/api/ws/${encodeURIComponent(id)}/edit-package`)
+  const dir = wsDir(id)
+  mkdirSync(dir, { recursive: true })
+  writeTree(filesDir(id), unb64(p.files))
+  for (const [rel, buf] of Object.entries(unb64(p.assets || {}))) {
+    const abs = resolve(dir, rel)
+    if (!abs.startsWith(resolve(dir) + sep) || rel === "meta.json" || rel.startsWith("files/")) fail(`数据包里的文件路径不合法：${rel}`)
+    mkdirSync(dirname(abs), { recursive: true })
+    writeFileSync(abs, buf)
+  }
+  writeFileSync(metaFile(id), JSON.stringify(p.meta, null, 2) + "\n")
+  return p.meta
 }
 async function status(id) {
   if (!has(id)) return { id, localDraft: false, dir: filesDir(id) }
@@ -156,28 +162,22 @@ switch (cmd) {
   }
   case "check": {
     needId()
-    if (!has(id)) fail(`本机还没有 ${id} 的草稿，先运行 pull。`)
-    const meta = readMeta(id)
-    const r = await call(`/api/ws/${encodeURIComponent(id)}/local-draft`, { method: "PUT", body: JSON.stringify({ files: b64(readTree(filesDir(id))), baseRelease: meta.baseRelease }) })
-    out({ ok: r.ok, errors: r.errors, warnings: (r.warnings || []).slice(0, 20), warningCount: (r.warnings || []).length })
-    if (!r.ok) process.exit(2)
+    if (!has(id)) fail(`会话目录里还没有 ${id} 的草稿，先运行 pull。`)
+    const engine = join(wsDir(id), "engine", "ds-local.mjs")
+    if (!existsSync(engine)) fail(`草稿目录里缺少本机编辑引擎（${engine}），请先 discard 再 pull。`)
+    // 本机校验 + 生成预览（右侧编辑页按修订号自动刷新）
+    const r = spawnSync(process.execPath, [engine, "check", "--dir", wsDir(id)], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+    if (r.stdout) process.stdout.write(r.stdout)
+    if (r.status !== 0) { if (r.stderr) process.stderr.write(r.stderr); process.exit(r.status || 2) }
     break
   }
   case "publish": {
-    needId()
-    const note = [a, ...rest].join(" ").trim()
-    if (!note) fail("publish 需要一句话说明这次发布改了什么。")
-    if (!has(id)) fail(`本机没有 ${id} 的草稿，没有可发布的内容。`)
-    const meta = readMeta(id)
-    const r = await call(`/api/ws/${encodeURIComponent(id)}/local-draft/publish`, { method: "POST", body: JSON.stringify({ files: b64(readTree(filesDir(id))), baseRelease: meta.baseRelease, note }) })
-    rmSync(wsDir(id), { recursive: true, force: true })
-    out({ published: true, steps: r.steps, changedFiles: r.changedFiles })
+    fail("发布只能由管理员在会话右侧的编辑页点「发布」，命令行不能发布。请告诉管理员去编辑页发布。")
     break
   }
   case "discard": {
     needId()
     rmSync(wsDir(id), { recursive: true, force: true })
-    await call(`/api/ws/${encodeURIComponent(id)}/local-draft`, { method: "DELETE" }).catch(() => {})
     out({ discarded: true })
     break
   }

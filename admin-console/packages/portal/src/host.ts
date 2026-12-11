@@ -58,11 +58,16 @@ export type OpenAgentSession = {
   title: string
   skill?: string
   prompt?: string
-  /** 进入会话时宿主在右侧打开的预览页 */
-  preview?: { url: string; title: string; pinned?: boolean }
+  /**
+   * 进入会话时宿主在右侧打开的预览页。workspace：这个页面可以读写的本机工作区命名空间，
+   * 宿主把它放在会话工作目录下（<会话目录>/<命名空间>-<键>/），页面经 octo:workspace 读写
+   */
+  preview?: { url: string; title: string; pinned?: boolean; workspace?: string }
   /** 会话里的规范下拉固定显示这个 Skill 并置灰 */
   lockedSkill?: string
   metadata?: Record<string, string>
+  /** 删除这个会话时，宿主在确认框里加的提醒 */
+  deleteNotice?: string
 }
 /** 请宿主在侧边打开一个链接（预览页等） */
 export type OpenSideLink = { type: "octo:open-side-link"; url: string; title?: string }
@@ -81,8 +86,11 @@ export type WorkspaceStat = { hash: string; meta: unknown; files: number }
 export type HostWorkspace = {
   read: (key: string) => Promise<WorkspaceSnapshot | null>
   stat: (key: string) => Promise<WorkspaceStat | null>
-  write: (key: string, files: Record<string, string>, meta?: unknown) => Promise<{ hash: string }>
+  /** assets：放在工作区目录里、files/ 以外的文件（如编辑页、本机引擎） */
+  write: (key: string, files: Record<string, string>, meta?: unknown, assets?: Record<string, string>) => Promise<{ hash: string }>
   remove: (key: string) => Promise<unknown>
+  /** 让宿主在本机运行工作区目录里的服务脚本（entry 相对工作区目录），返回它的地址 http://127.0.0.1:<端口> */
+  serve: (key: string, entry: string, args: string[]) => Promise<{ url: string }>
 }
 
 let seq = 0
@@ -115,8 +123,9 @@ export async function hostWorkspace(probeKey: string): Promise<HostWorkspace | n
   return {
     read: (key) => request("read", key),
     stat: (key) => request("stat", key),
-    write: (key, files, meta) => request("write", key, { files, ...(meta === undefined ? {} : { meta }) }, 60000),
+    write: (key, files, meta, assets) => request("write", key, { files, ...(meta === undefined ? {} : { meta }), ...(assets ? { assets } : {}) }, 60000),
     remove: (key) => request("remove", key),
+    serve: (key, entry, args) => request("serve", key, { entry, args }, 60000),
   }
 }
 

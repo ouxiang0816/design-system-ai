@@ -64,7 +64,8 @@ test.skipIf(!existsSync(pkg))("本机草稿：取发布版本来源 → 上传 �
   expect(back.json.hash).not.toBe(up.json.hash)
   expect(Object.values(back.json.files).map((x) => Buffer.from(String(x), "base64").toString("utf8")).some((t) => t.includes("本机草稿改的说明"))).toBe(true)
   // 浏览器直接打开（不带 x-ds-draft）：只读
-  expect((await call("t-a", `/api/ws/${id}/state`)).json.canManage).toBe(false)
+  expect((await call("t-a", `/api/ws/${id}/state`)).json).toMatchObject({ canManage: false, manageable: true })
+  expect((await call("t-member", `/api/ws/${id}/state`)).json.manageable).toBe(false)
   expect((await call("t-a", `/api/ws/${id}/publish`, { body: { note: "x" } })).status).toBe(403)
   expect((await call("t-a", `/api/ws/${id}/edits`, { method: "PUT", body: { expectedRevision: 0, components: {} } })).status).toBe(403)
   // 网站上点发布（本机模式）
@@ -77,6 +78,7 @@ test.skipIf(!existsSync(pkg))("本机草稿：取发布版本来源 → 上传 �
   expect((await call("t-a", `/api/ws/${id}/state`, { local: true })).json).toMatchObject({ unpublished: false, version: expect.any(String) })
   expect((await call("t-a", `/api/ws/${id}/local-draft`)).json.baseRelease).toBe("r2")
   // 另一位管理员拿自己的本机草稿（基于 r1）整包发布：覆盖（最后发布的为准）
+  // 本机编辑引擎的发布（编辑页点「发布」）：整包交上来
   const p2 = await call("t-b", `/api/ws/${id}/local-draft/publish`, { body: { files: b.json.files, baseRelease: "r1", note: "B 发布" } })
   expect(p2.status).toBe(200)
   expect(p2.json.state.releases.map((r: any) => r.releaseId)).toEqual(["r1", "r2", "r3"])

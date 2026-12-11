@@ -1,4 +1,5 @@
-// 设计系统页（独立网页）：卡片列表 + 详情（详情是后台出的设计系统网站，编辑 / 关联 / 发布都在网站里）。
+// 设计系统页（独立网页）：卡片列表 + 详情（详情是后台出的设计系统网站，只读）。
+// 12-11 用户定：编辑和发布只在 Octo Design 页的编辑会话里做（会话右侧打开 ?view=edit，见 EditSession.tsx）；列表和详情只读，详情里点「编辑」进会话。
 // 浏览器里可以直接打开（只读，不要求登录）；在 Octo 里以 iframe 嵌入，和宿主用 postMessage 通信（用 Agent 编辑、读写本机草稿；
 // 嵌入时宿主把 userInfo 写进本页 localStorage）。身份统一从 localStorage.userInfo 读（utils/auth.ts）。
 // 界面照搬原来 Octo 里的设计系统页（packages/app/octoapp/pages/design-system），用户看不出区别。
@@ -6,8 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { subscribeUserInfo } from "@ds-web/shared/auth"
 import { avatarFallback, avatarUrl } from "@ds-web/shared/avatar"
 import { api, ApiError, coverUrl, siteUrl, type DsItem } from "./api"
-import { hostWorkspace, postToHost, waitUserInfo } from "./host"
-import { createDraftSync, type DraftSync } from "./local-draft"
+import { postToHost, waitUserInfo } from "./host"
 
 const BRAND = "#0A59F7"
 const DEFAULT_AVATAR = `${import.meta.env.BASE_URL}ds-assets/avatar-author.png`
@@ -16,6 +16,9 @@ const ADMIN_AGENT = "octo_make"
 const ADMIN_SKILL = "design-system-admin"
 
 /** 版本号按 1.0、1.1、1.2 显示：末位是 0 时省略 */
+/** 编辑页地址（本页 ?view=edit&id=…） */
+const editPageUrl = (id: string) => `${location.origin}${location.pathname}?${new URLSearchParams({ view: "edit", id })}`
+
 const shortVersion = (v: string) => String(v).replace(/^(\d+\.\d+)\.0$/, "$1")
 
 function SearchIcon() {
@@ -54,66 +57,9 @@ function Card({ item, onOpen }: { item: DsItem; onOpen: (item: DsItem) => void }
   )
 }
 
-/**
- * 详情：设计系统网站。管理员在 Octo 里打开时用本机草稿（可编辑，见 local-draft.ts）；
- * 浏览器直接打开、不是管理员、或宿主不支持本机草稿时看发布内容（只读）。
- */
+/** 只读详情：设计系统网站的发布内容。管理员看到「编辑」按钮，点了进 Design 页的编辑会话（12-11 编辑和发布只在会话里） */
 function Detail({ item }: { item: DsItem }) {
-  const [mode, setMode] = useState<"loading" | "local" | "readonly">("loading")
-  const [error, setError] = useState("")
-  const [frameKey, setFrameKey] = useState(0)
-  const sync = useRef<DraftSync>(undefined)
-
-  useEffect(() => {
-    let alive = true
-    let poll: ReturnType<typeof setInterval> | undefined
-    const fail = (what: string) => (e: unknown) => alive && setError(`${what}：${e instanceof Error ? e.message : String(e)}`)
-    void (async () => {
-      const ws = item.canManage ? await hostWorkspace(item.id) : null
-      if (!alive) return
-      if (!ws) return setMode("readonly")
-      const s = createDraftSync(item.id, ws, api, () => alive && setFrameKey((k) => k + 1))
-      try {
-        await s.open()
-      } catch (e) {
-        fail("准备本机草稿失败，先以只读方式打开")(e)
-        return alive && setMode("readonly")
-      }
-      if (!alive) return
-      sync.current = s
-      setMode("local")
-      // Agent 在本机改了草稿：几秒内同步到网站
-      poll = setInterval(() => {
-        if (document.visibilityState === "visible") s.poll().then(() => alive && setError(""), fail("同步本机草稿失败"))
-      }, 3000)
-    })()
-    const onMessage = (event: MessageEvent) => {
-      const d = event.data as { type?: string; id?: string }
-      if (d?.id !== item.id || !sync.current) return
-      if (d.type === "dsm:draft-changed") sync.current.pullBack().catch(fail("修改没能写回本机草稿，请重试"))
-      if (d.type === "dsm:published") sync.current.published().catch(fail("发布成功，但本机草稿没能更新"))
-    }
-    window.addEventListener("message", onMessage)
-    return () => {
-      alive = false
-      clearInterval(poll)
-      window.removeEventListener("message", onMessage)
-      sync.current = undefined
-    }
-  }, [item.id, item.canManage])
-
-  if (mode === "loading")
-    return <div className="flex h-screen w-full items-center justify-center text-[14px]" style={{ color: "#777777", background: "#fff" }}>正在准备本机草稿…</div>
-  return (
-    <div className="relative h-screen w-full">
-      {error && (
-        <div className="absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-lg px-4 py-2 text-[13px] shadow" style={{ background: "#FFF4E5", color: "#B9660B" }} role="alert">
-          {error}
-        </div>
-      )}
-      <iframe key={frameKey} src={siteUrl(item, { local: mode === "local" })} title={item.name} className="block h-screen w-full border-0" style={{ background: "#fff" }} />
-    </div>
-  )
+  return <iframe src={siteUrl(item)} title={item.name} className="block h-screen w-full border-0" style={{ background: "#fff" }} />
 }
 
 type Load = { state: "loading" } | { state: "ok"; items: DsItem[] } | { state: "error"; message: string }
@@ -159,9 +105,11 @@ export default function PortalApp() {
           skill: ADMIN_SKILL,
           key: `design-system:${data.id}`,
           title: `编辑设计系统：${data.name ?? data.id}`,
-          // 会话右侧打开本机草稿的网站预览（in=session：不显示返回列表和「用 Agent 编辑」），Agent 校验提交后网站自己刷新
-          preview: { url: `${new URL(siteUrl(open, { local: true }), location.href).href}&in=session`, title: `${open.name}（草稿预览）`, pinned: true },
-          prompt: `我要修改设计系统「${data.name ?? data.id}」（id：${data.id}）。请先拉取本机草稿，告诉我现在的状态（是否有未发布的改动、基于哪个版本），然后问我要改什么。`,
+          // 会话右侧打开编辑页（?view=edit：设计系统网站的本机草稿模式，可视化编辑 + 发布）。
+          // workspace：编辑页读写的本机草稿放在会话工作目录下的 ds-draft-<id>/（宿主按会话目录给）
+          preview: { url: editPageUrl(data.id), title: `${open.name}（编辑）`, pinned: true, workspace: "ds-draft" },
+          prompt: `我要修改设计系统「${data.name ?? data.id}」（id：${data.id}）。请先准备会话目录里的草稿，告诉我现在的状态（是否有未发布的改动、基于哪个版本），然后用一句话问我要改什么（直接在回复里问）。`,
+          deleteNotice: `这是设计系统「${data.name ?? data.id}」的编辑会话。删除会话不会删掉工作目录里的草稿 ds-draft-${data.id}/，没发布的改动还在；以后再点「编辑」会接着用这份草稿。`,
           // 会话里的规范下拉固定选中这个设计系统并置灰（编辑会话不能切换规范）
           lockedSkill: open.skillName ?? `design-system-${data.id}`,
           // 字段名不用 designSystem：那是 Make 下拉记录「选中规范」用的，混用会串

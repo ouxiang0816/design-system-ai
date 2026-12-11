@@ -1,7 +1,7 @@
 // 12-09 解耦方案 v3：列表带 Skill 名和 Skill 包地址；Skill 包按发布版本下载。
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import { spawn, spawnSync } from "node:child_process"
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, realpathSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
@@ -76,10 +76,11 @@ test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服
   expect(readFileSync(path.join(dir, "SKILL.md"), "utf8")).toContain("name: design-system-admin")
   expect(JSON.parse(readFileSync(path.join(dir, "config.json"), "utf8")).server).toBe(base)
 
-  const cfgHome = path.join(tmp, "xdg")
+  const session = path.join(realpathSync(tmp), "session") // 编辑会话的工作目录：草稿放在 ds-draft-<id>/
+  mkdirSync(session, { recursive: true })
   // 服务在本进程里：子进程要异步跑，不能用 spawnSync 卡住事件循环
   const run = (tok: string, ...args: string[]) => new Promise<{ status: number | null; stdout: string; stderr: string }>((done) => {
-    const p = spawn("node", [path.join(dir, "scripts", "ds.mjs"), ...args], { env: { ...process.env, OCTO_USER_ACCOUNT: USERS[tok]?.account ?? "", OCTO_USER_NAME: USERS[tok]?.name ?? "", XDG_CONFIG_HOME: cfgHome, OCTO_CONFIG_DIR: "" } })
+    const p = spawn("node", [path.join(dir, "scripts", "ds.mjs"), ...args], { cwd: session, env: { ...process.env, OCTO_USER_ACCOUNT: USERS[tok]?.account ?? "", OCTO_USER_NAME: USERS[tok]?.name ?? "", DS_DRAFT_ROOT: "" } })
     let stdout = "", stderr = ""
     p.stdout.on("data", (d) => (stdout += d))
     p.stderr.on("data", (d) => (stderr += d))
@@ -90,21 +91,23 @@ test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服
   expect(JSON.parse(sys.stdout).find((s: any) => s.id === id)).toMatchObject({ canManage: true, release: "r1", localDraft: false })
   expect((await run("t-admin", "cat", id, "agent/SKILL.md")).stdout).toContain(`name: design-system-${id}`)
   expect((await run("t-admin", "files", id, "agent/tokens")).stdout).toContain("agent/tokens/tokens.md")
-  // 本机草稿：pull → 改文件 → check（后台校验、刷新工作区）→ status 显示有改动
+  // 草稿：pull（下载编辑数据包到会话目录）→ 改文件 → check（本机校验、生成预览，不连后台）→ status 显示有改动
   const pulled = JSON.parse((await run("t-admin", "pull", id)).stdout)
   expect(pulled).toMatchObject({ localDraft: true, baseRelease: "r1", modified: false, newerReleaseExists: false })
-  expect(pulled.dir).toBe(path.join(cfgHome, "octo", "workspaces", "design-system", id, "files"))
+  expect(pulled.dir).toBe(path.join(session, `ds-draft-${id}`, "files"))
+  for (const f of ["edit.html", "preview.html", "engine/ds-local.mjs", "engine/ds-kit-lib.mjs", "meta.json"]) expect(existsSync(path.join(session, `ds-draft-${id}`, f))).toBe(true)
   const sysFile = path.join(pulled.dir, "system.json")
   const sj = JSON.parse(readFileSync(sysFile, "utf8"))
   writeFileSync(sysFile, JSON.stringify({ ...sj, texts: { ...sj.texts, summary: `${sj.texts?.summary ?? ""}（Agent 改）` } }, null, 2))
   // 再 pull 不覆盖本机修改
   expect(JSON.parse((await run("t-admin", "pull", id)).stdout).modified).toBe(true)
   const chk = await run("t-admin", "check", id)
-  expect(chk.status).toBe(0)
+  expect([chk.status, chk.stderr.slice(0, 400)]).toEqual([0, ""])
   expect(JSON.parse(chk.stdout).ok).toBe(true)
-  // 工作区里已是本机内容（设计系统页据此预览）
-  const back = await (await get("t-admin", `/api/ws/${id}/local-draft`)).json()
-  expect(Buffer.from(back.files["system.json"], "base64").toString("utf8")).toContain("（Agent 改）")
+  // 预览在本机生成了
+  expect(existsSync(path.join(session, `ds-draft-${id}`, ".local", "ds-store", id, "preview", "site", "token.json"))).toBe(true)
+  // 不能发布
+  expect((await run("t-admin", "publish", id, "x")).status).not.toBe(0)
   // 改坏了：check 报错、退出码 2
   writeFileSync(sysFile, JSON.stringify({ ...sj, id: "other" }))
   expect((await run("t-admin", "check", id)).status).not.toBe(0)

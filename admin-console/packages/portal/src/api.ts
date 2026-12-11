@@ -47,11 +47,8 @@ const json = (method: string, body: unknown): RequestInit => ({ method, headers:
 
 export const api = {
   list: () => call<{ systems: DsItem[] }>("/api/list").then((r) => r.systems),
-  /** 本机草稿（草稿放在管理员自己的电脑上，服务端只做临时工作区） */
-  localBase: (id: string) => call<{ baseRelease: string | null; hash: string; files: DraftFiles }>(`${ws(id)}/local-draft/base`),
-  putLocal: (id: string, files: DraftFiles, baseRelease: string | null) =>
-    call<{ hash: string; reloaded: boolean; ok: boolean }>(`${ws(id)}/local-draft`, json("PUT", { files, baseRelease })),
-  getLocal: (id: string) => call<{ hash: string; baseRelease: string | null; files: DraftFiles }>(`${ws(id)}/local-draft`),
+  /** 编辑数据包（12-11）：来源 + edit.html / preview.html + 本机编辑引擎；写到会话工作目录的 ds-draft-<id>/ */
+  editPackage: (id: string) => call<{ meta: Record<string, unknown>; files: DraftFiles; assets: DraftFiles }>(`${ws(id)}/edit-package`),
   /** Pixso（后台代为调用，每人各自授权） */
   pixsoStatus: () => call<{ status: "connected" | "disconnected" }>("/api/pixso/status"),
   pixsoConnect: () => call<{ authorizeUrl: string }>("/api/pixso/connect", json("POST", {})),
@@ -68,6 +65,16 @@ export type PixsoImportResult = {
  * 设计系统网站地址。网站不设门槛（子资源不带参数也能打开）；用户字段放在 # 后面（不发给服务器），
  * 网站脚本据此进入管理模式、调接口时拼上 account / name，打点也靠它。匿名时只带 embed=1。
  */
+/** 后台地址（绝对地址，交给本机编辑引擎：发布、版本记录等转给它） */
+export const serverBase = () => new URL(API, location.href).href.replace(/\/+$/, "")
+
+/** 本机编辑引擎上的编辑页地址（本机草稿模式，可编辑、可发布） */
+export const localEditUrl = (origin: string, id: string) => {
+  const u = getUserInfo()
+  const h = new URLSearchParams({ embed: "1", in: "session", ...(u ? { account: u.account, name: u.nickName } : {}) })
+  return `${origin}/ws/${encodeURIComponent(id)}/local/${encodeURIComponent(u?.account ?? "anonymous")}/index.html#${h}`
+}
+
 export const siteUrl = (item: DsItem, opts: { local?: boolean } = {}) => {
   const u = getUserInfo()
   let [path] = item.siteUrl.split("#")

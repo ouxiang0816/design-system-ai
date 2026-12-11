@@ -485,7 +485,7 @@ export async function startServer(cfg: ServerConfig) {
       if (!managesAny(user)) return send(res, 200, { items: [] })
       const { hash } = adminSkillZip(serviceUrl(req))
       return send(res, 200, {
-        items: [{ skillName: ADMIN_SKILL, name: "设计系统管理", description: "用 Agent 修改设计系统：读草稿、校验、提交到待确认", skillZipUrl: `${BASE}/api/admin-skills/${ADMIN_SKILL}.zip?v=${hash}` }],
+        items: [{ skillName: ADMIN_SKILL, name: "设计系统管理", description: "用 Agent 修改设计系统：改会话目录里的草稿、在本机校验和预览（发布由管理员在编辑页点按钮）", skillZipUrl: `${BASE}/api/admin-skills/${ADMIN_SKILL}.zip?v=${hash}` }],
       })
     }
     if (method === "GET" && path === `/api/admin-skills/${ADMIN_SKILL}.zip`) {
@@ -565,6 +565,32 @@ export async function startServer(cfg: ServerConfig) {
       return send(res, 200, { ok: true })
     }
 
+    // ---------------------------------------------------------------- 编辑数据包（12-11）：点「编辑」后下载到会话工作目录的 ds-draft-<id>/
+    // 含：来源（当前发布版本）、edit.html / preview.html（网站外壳）、本机编辑引擎和工具包（编辑期间在本机生成预览，见 local-engine.ts）
+    const ep = path.match(/^\/api\/ws\/([a-z][a-z0-9-]*)\/edit-package$/)
+    if (ep && method === "GET") {
+      const id = ep[1]
+      needManage(user, id)
+      const entry = registryEntry(user, id)
+      if (!entry) throw new HttpError("找不到这个设计系统", 404)
+      const b = local.base(mainStore(user), id)
+      const shell = readFileSync(await service(user).siteShell(id))
+      const engineDir = join(cfg.resourcesKit, "..", "local-engine")
+      const asset = (f: string) => { if (!existsSync(f)) throw new HttpError(`后台缺少文件：${basename(f)}，请重新部署`, 500); return readFileSync(f).toString("base64") }
+      return send(res, 200, {
+        meta: { id, baseRelease: b.baseRelease, baseHash: filesHash(b.files), registry: entry, pulledAt: new Date().toISOString() },
+        files: encodeFiles(b.files),
+        assets: {
+          "edit.html": shell.toString("base64"),
+          "preview.html": shell.toString("base64"),
+          "engine/ds-local.mjs": asset(join(engineDir, "ds-local.mjs")),
+          // 工具包：ds-kit-lib.mjs 和它要读的 schema/、templates/
+          "engine/ds-kit-lib.mjs": asset(join(cfg.resourcesKit, "v2", "ds-kit-lib.mjs")),
+          ...Object.fromEntries(["schema", "templates"].flatMap((d) => readdirSync(join(cfg.resourcesKit, "v2", d)).map((f) => [`engine/${d}/${f}`, asset(join(cfg.resourcesKit, "v2", d, f))]))),
+        },
+      })
+    }
+
     // ---------------------------------------------------------------- 本机草稿：取发布版本来源、上传到工作区、取回、发布、丢弃（只给这个设计系统的管理员）
     const ld = path.match(/^\/api\/ws\/([a-z][a-z0-9-]*)\/local-draft(?:\/(base|publish))?$/)
     if (ld) {
@@ -589,9 +615,13 @@ export async function startServer(cfg: ServerConfig) {
         local.discard(user.employeeId, id)
         return send(res, 200, { ok: true })
       }
+      // 本机编辑引擎（编辑页点「发布」）把会话目录里的草稿整包交上来，按正式流程发布（最后发布的为准）。
+      // 12-11 用户定：只能在编辑页点按钮发布，管理 Skill 不提供发布命令
       if (op === "publish" && method === "POST") {
         const b = JSON.parse((await readBody(req, 48 * 1024 * 1024)).toString("utf8") || "{}")
-        if (b.files) local.load(mainStore(user), user.employeeId, id, decodeFiles(b.files), typeof b.baseRelease === "string" ? b.baseRelease : null)
+        local.load(mainStore(user), user.employeeId, id, decodeFiles(b.files), typeof b.baseRelease === "string" ? b.baseRelease : null)
+        const v = local.validate(user.employeeId, id)
+        if (!v.ok) throw new HttpError(`✗ 发布失败：草稿还有待修复的问题：${v.errors.slice(0, 3).map((e) => e.message).join("；")}`, 422)
         return send(res, 200, await publishLocal(user, id, String(b.note ?? "").trim().slice(0, 200)))
       }
       throw new HttpError("接口不存在", 404)
@@ -669,7 +699,8 @@ export async function startServer(cfg: ServerConfig) {
       const s = st as { changes?: { by?: string }[]; releases?: { by?: string }[]; pending?: { by?: string }[] }
       const ids = [...(s.changes ?? []), ...(s.releases ?? []), ...(s.pending ?? [])].map((x) => x.by ?? "")
       const people = Object.fromEntries((await authorsOf(ids)).map((p) => [p.employeeId, { name: p.name, avatar: p.avatar }]))
-      return send(res, 200, { ...st, authors: await authorsOf(registryEntry(user, ws[1])?.admins), views: (await views.counts())[ws[1]] ?? 0, people })
+      // manageable：这个人能不能编辑（只读的详情页据此显示「编辑」按钮，点了进编辑会话；只读实例的 canManage 恒为 false）
+      return send(res, 200, { ...st, manageable: canManage(user, ws[1]), authors: await authorsOf(registryEntry(user, ws[1])?.admins), views: (await views.counts())[ws[1]] ?? 0, people })
     }
     if (ws && method === "PUT" && ws[2] === "state") {
       const b = await body(req)

@@ -5,7 +5,8 @@
   "type": "module",
   "description": "设计系统后台服务（内网部署）：多人共享的设计系统仓库、按工号鉴权、发布与镜像分发",
   "scripts": {
-    "bundle": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outfile=dist/ds-server.mjs",
+    "bundle": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outfile=dist/ds-server.mjs && npm run bundle:engine",
+    "bundle:engine": "esbuild src/local-engine.ts --bundle --platform=node --format=esm --target=node20 --outfile=resources/local-engine/ds-local.mjs",
     "start": "node dist/ds-server.mjs --config config.json",
     "test": "bun test",
     "typecheck": "tsc --noEmit"

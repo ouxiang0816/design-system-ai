@@ -41,6 +41,8 @@ COPY --from=build /src/node_modules ./node_modules
 COPY --from=build /src/dist ./dist
 COPY --from=build /src/package.json ./package.json
 COPY resources ./resources
+# 本机编辑引擎（编辑数据包里下发给 Octo）：用这次构建打出来的，和后台代码同一版本
+COPY --from=build /src/resources/local-engine ./resources/local-engine
 COPY docker/config.json /app/config.json
 COPY docker/entrypoint.sh /usr/local/bin/ds-entrypoint
 # 后台进程以 node 用户运行：源码里的文件权限可能只有所有者可读（从别的电脑拷来、解压后常见），统一放开读权限
