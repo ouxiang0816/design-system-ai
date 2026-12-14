@@ -25,7 +25,7 @@ export type RenderBrowser = {
 }
 export type RenderSource = ReturnType<Kit["loadSource"]>
 
-/** The subset of octo-ds-kit this module uses (see ds-kit/src/lib.ts). */
+/** The subset of octo-ds-kit this module uses (see 09_设计系统工具包/src/lib.ts). */
 export type Kit = {
   KIT_VERSION: string
   REJECT_CODES?: Set<string>
@@ -724,6 +724,7 @@ export class DesignSystemStore {
     // 后台停用的设计系统在 Octo 里不出现（W13）
     return this.store.listSystems().filter((s) => s.status !== "disabled").map((s) => {
       const meta = this.legacyMeta(s.id)
+      const rel = s.current ? this.store.release(s.id, s.current) : undefined
       const reg = this.store.registry().systems[s.id]
       return {
         id: s.id,
@@ -734,15 +735,17 @@ export class DesignSystemStore {
         // 后台上传的封面优先
         coverUrl: reg?.cover && existsSync(join(this.store.root, s.id, reg.cover)) ? `${origin}/ws/${encodeURIComponent(s.id)}/cover?v=${encodeURIComponent(reg.updatedAt ?? "")}` : undefined,
         managed: true,
-        version: s.current ? this.store.release(s.id, s.current).version : undefined,
+        version: rel?.version ?? null,
+        // 更新时间：当前发布版本的发布时间（ISO 字符串，Octo 用户看到的内容最后一次变化）；没发布过的是 null
+        updatedAt: rel?.publishedAt ?? null,
         dirty: s.unpublished,
         linked: this.components(s.id).filter((c) => c.design?.pixso).length,
         siteUrl: `${origin}/ws/${encodeURIComponent(s.id)}/index.html`,
         canManage: this.canManage(s.id),
         // Make 下拉、@ 用的 Skill 名，和 Skill 包里 SKILL.md 的 name 一致（design-system-<id>）
         skillName: s.skillName,
-        // 当前发布版本的 Skill 包下载地址（地址里带版本号，内容不变可长期缓存）；没发布过的没有
-        skillZipUrl: s.current ? `${origin}/api/ws/${encodeURIComponent(s.id)}/releases/${s.current}/skill.zip` : undefined,
+        // 当前发布版本的 Skill 包下载地址（地址里带版本号，内容不变可长期缓存）；没发布过的是 null（字段始终返回）
+        skillZipUrl: s.current ? `${origin}/api/ws/${encodeURIComponent(s.id)}/releases/${s.current}/skill.zip` : null,
       }
     })
   }
