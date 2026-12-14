@@ -41,8 +41,10 @@ export type ServerConfig = {
   auth?: boolean
   /** 接口前缀，默认 /design-system-server；传空字符串表示不加前缀（仅测试用） */
   basePath?: string
-  /** 允许的 Pixso 链接域名（正则），默认公网 pixso.cn / pixso.net；内网私有部署时改成内网域名 */
+  /** 允许的 Pixso 链接域名（正则），默认公网 pixso.cn / pixso.net 和 Octo 的 Pixso（octo-cd2 / octo-v2beta.hdesign.huawei.com）；内网私有部署时改成内网域名 */
   pixsoHosts?: string
+  /** 关联的 Pixso 链接允许 http（DS_PIXSO_ALLOW_HTTP=1）：只给本地联调用（如 http://localhost:3667），正式环境保持关闭 */
+  pixsoAllowHttp?: boolean
   /** MySQL：可编辑数据（登记表、草稿、来源）以数据库为准，发布产物留在 dataDir。不配置时只用本地文件（仅联调用） */
   mysql?: MysqlConfig
   /**
@@ -129,21 +131,22 @@ async function serveFile(res: http.ServerResponse, root: string, relative: strin
   res.end(data)
 }
 
-export function parsePixsoLink(value: unknown, hosts: RegExp) {
+export function parsePixsoLink(value: unknown, hosts: RegExp, allowHttp = false) {
   let url: URL
   try { url = new URL(String(value ?? "").trim()) } catch { throw new HttpError("请输入完整的 HTTPS Pixso 链接") }
-  if (url.protocol !== "https:" || url.username || url.password || !hosts.test(url.hostname)) throw new HttpError("仅接受 HTTPS Pixso 链接")
+  const okProtocol = url.protocol === "https:" || (allowHttp && url.protocol === "http:")
+  if (!okProtocol || url.username || url.password || !hosts.test(url.hostname)) throw new HttpError(allowHttp ? "不是允许的 Pixso 链接" : "仅接受 HTTPS Pixso 链接")
   const fileKey = url.pathname.match(/\/(?:app\/)?(?:design|editor)\/([A-Za-z0-9_-]+)(?:\/|$)/)?.[1]
   const nodeId = decodeURIComponent(url.searchParams.get("item-id") || url.searchParams.get("node-id") || "")
   if (!fileKey) throw new HttpError("链接里没有 Pixso 文件信息")
   return { url: url.toString(), fileKey, nodeId }
 }
-function cleanMappings(input: unknown, hosts: RegExp) {
+function cleanMappings(input: unknown, hosts: RegExp, allowHttp = false) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new HttpError("关联数据格式无效")
   return Object.fromEntries(
     Object.entries(input as Record<string, Record<string, unknown>>).map(([key, value]) => {
       if (!/^[^/.][^]*$/.test(key) || key.includes("..") || !value || typeof value !== "object") throw new HttpError("关联数据格式无效")
-      const link = parsePixsoLink(value.url, hosts)
+      const link = parsePixsoLink(value.url, hosts, allowHttp)
       if (link.fileKey !== value.fileKey || link.nodeId !== value.nodeId) throw new HttpError(`「${key}」的关联与链接不一致`)
       const { url, fileKey, nodeId, componentKey, designName, library, nodeType, width, height, variantCount, variants, previewUrl, readAt } = value as Record<string, any>
       return [key, { url, fileKey, nodeId, componentKey, designName: String(designName || nodeId), library, nodeType, width, height, variantCount, variants, previewUrl, readAt }]
@@ -187,7 +190,7 @@ export async function startServer(cfg: ServerConfig) {
   mkdirSync(storeRoot, { recursive: true })
   const previews = join(cfg.dataDir, "pixso-previews")
   mkdirSync(previews, { recursive: true })
-  const hosts = new RegExp(cfg.pixsoHosts ?? "^(?:[a-z0-9-]+\\.)*pixso\\.(cn|net)$")
+  const hosts = new RegExp(cfg.pixsoHosts ?? "^(?:(?:[a-z0-9-]+\\.)*pixso\\.(cn|net)|octo-(?:cd2|v2beta)\\.hdesign\\.huawei\\.com)$")
   const home = await installKit(cfg.dataDir, cfg.resourcesKit, log)
   const kit = (await loadKit(home)) as FullKit
   for (const f of ["canManageUser", "handleServiceRequest", "isPlatformAdminUser", "zipFiles", "readTree", "openBrowser"] as const)
@@ -704,7 +707,7 @@ export async function startServer(cfg: ServerConfig) {
     }
     if (ws && method === "PUT" && ws[2] === "state") {
       const b = await body(req)
-      return send(res, 200, await siteService(user, req, ws[1]).saveDraft(ws[1], { mappings: cleanMappings(b.mappings, hosts), expectedRevision: b.expectedRevision }))
+      return send(res, 200, await siteService(user, req, ws[1]).saveDraft(ws[1], { mappings: cleanMappings(b.mappings, hosts, cfg.pixsoAllowHttp === true), expectedRevision: b.expectedRevision }))
     }
     if (ws && method === "POST" && ws[2] === "publish") {
       if (!isLocal(req)) throw new HttpError("请在 Octo 的设计系统页里发布（草稿在本机）", 403)

@@ -1,0 +1,32 @@
+// 本地联调：Pixso 组件库明细接口和缩略图的替身（组件库接入方案 1.2）。正式环境这两个地址由统一网关提供。
+//   GET /main/rest.root/workspace/pixsoFile/library?fileKey=…   要求带 uiplusToken 请求头（门户中继会带上）；
+//       响应是双重编码：{ content: "<组件明细 JSON 字符串>" }，数据在 mock-pixso-library.json
+//   GET /api/static/design-systems/pixso-thumbs/<guid>.png        返回一张写着组件 guid 的示意图（SVG）
+import { readFileSync } from 'node:fs'
+
+const data = JSON.parse(readFileSync(new URL('./mock-pixso-library.json', import.meta.url), 'utf8'))
+const LIB = '/main/rest.root/workspace/pixsoFile/library'
+const THUMB = '/api/static/design-systems/pixso-thumbs/'
+
+/** 处理了返回 true；不是这两个地址返回 false */
+export function handlePixsoLibrary(req, res) {
+  const url = new URL(req.url ?? '/', 'http://localhost')
+  if (url.pathname === LIB) {
+    if (!req.headers.uiplustoken) {
+      res.writeHead(401, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ error: '缺少 uiplusToken 请求头（本地假登录页登录后会写入）' }))
+      return true
+    }
+    const lib = data.libraries[url.searchParams.get('fileKey') ?? '']
+    res.writeHead(lib ? 200 : 404, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+    res.end(JSON.stringify(lib ? { content: JSON.stringify(lib) } : { error: '没有这个组件库' }))
+    return true
+  }
+  if (url.pathname.startsWith(THUMB)) {
+    const guid = decodeURIComponent(url.pathname.slice(THUMB.length)).replace(/\.png$/, '').replace(/[^\w:-]/g, '')
+    res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' })
+    res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120"><rect x="1" y="1" width="238" height="118" rx="10" fill="#eaf1ff" stroke="#9bbcff"/><text x="120" y="66" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#0a59f7">${guid}</text></svg>`)
+    return true
+  }
+  return false
+}

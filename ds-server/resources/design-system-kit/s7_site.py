@@ -44,6 +44,9 @@ need = ["sec-overview", "sec-color", "sec-type", "sec-spacing", "sec-radius", "s
 icons = json.loads(subprocess.run(["node", "-e", f'global.window={{}};require({json.dumps(str(ICONJS))});const I=window.ICONS;console.log(JSON.stringify(Object.fromEntries({json.dumps(need)}.map(k=>[k,I[k]||""]))))'], capture_output=True, text=True, check=True).stdout)
 CSS = css + "\n" + (HERE / "extra.css").read_text() + "\n" + (HERE / "manage.css").read_text()  # alpha 扩展：嵌入 Octo 时的管理模式样式
 JS = (HERE / "site.js").read_text().replace("</", "<\\/")
+# 订阅的 Pixso 组件库列表（ESM 模块，正式环境由运维替换这个文件）：以模块脚本写进页面，挂到 window 上给 site.js 用；没有这个文件就不放
+_LIB = HERE / "pixso-libraries.mjs"
+LIBJS = (_LIB.read_text() + "\nwindow.fetchSubscribedLibraries=fetchSubscribedLibraries;\n").replace("</", "<\\/") if _LIB.exists() else ""
 INIT = ("window.ICONS=" + json.dumps(icons, ensure_ascii=False) + ";window.SITE=" + json.dumps(CFG, ensure_ascii=False) + ";").replace("</", "<\\/")
 
 (work / "index.html").write_text(f"""<!doctype html>
@@ -52,6 +55,7 @@ INIT = ("window.ICONS=" + json.dumps(icons, ensure_ascii=False) + ";window.SITE=
 <style>{CSS}</style></head>
 <body><div class="dsd" id="app"></div>
 <script>{INIT}</script>
+{f'<script type="module">{LIBJS}</script>' if LIBJS else ""}
 <script>
 {JS}</script>
 </body></html>

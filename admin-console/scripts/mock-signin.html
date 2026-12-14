@@ -20,6 +20,8 @@
     const now = Date.now()
     const userInfo = { account: account.value.trim(), nickName: nickName.value.trim(), dept: [], deptCode: [], roleID: "", roles: [], uid: 0, userID: account.value.trim(), loginTime: now, expireTime: now + 30 * 24 * 3600 * 1000 }
     localStorage.setItem("userInfo", JSON.stringify(userInfo))
+    // 统一网关接口（组件库明细等）要的请求头 uiplusToken：正式门户登录后写入，这里写一个假的
+    localStorage.setItem("uiplusToken", "mock-uiplus-token-" + userInfo.account)
     const back = q.get("redirect") || localStorage.getItem("login_redirect") || "/"
     localStorage.removeItem("login_redirect")
     // 只跳回同源地址

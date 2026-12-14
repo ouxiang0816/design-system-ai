@@ -1,0 +1,210 @@
+{
+ "_说明": "本地联调用的 Pixso 组件库明细（组件库接入方案 1.2 的格式）：按 fileKey 给 components 字典。覆盖组件集（变体）、普通组件和要过滤掉的噪音条目（. 前缀、TUI-SVG、Text-to-UI Icon）。",
+ "libraries": {
+  "8mM_mVuB2jY7d4T0oqFCTg": {
+   "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+   "components": {
+    "222:117": {
+     "node_id": "222:117",
+     "name": "State=Collapsed",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "19:1341",
+      "pageName": "NewComponents",
+      "nodeId": "222:129",
+      "name": "导航类",
+      "containingStateGroup": {
+       "nodeId": "222:144",
+       "name": "Accordion"
+      }
+     },
+     "component_key": "2221172221172221172221172221172221172221",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/222-117.png",
+     "min_node_width": 320,
+     "min_node_height": 24
+    },
+    "222:118": {
+     "node_id": "222:118",
+     "name": "State=Expanded",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "19:1341",
+      "pageName": "NewComponents",
+      "nodeId": "222:129",
+      "name": "导航类",
+      "containingStateGroup": {
+       "nodeId": "222:144",
+       "name": "Accordion"
+      }
+     },
+     "component_key": "2221182221182221182221182221182221182221",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/222-118.png",
+     "min_node_width": 320,
+     "min_node_height": 120
+    },
+    "230:10": {
+     "node_id": "230:10",
+     "name": "Type=Primary, State=Default",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "19:1341",
+      "pageName": "NewComponents",
+      "nodeId": "222:200",
+      "name": "基础类",
+      "containingStateGroup": {
+       "nodeId": "230:1",
+       "name": "Button"
+      }
+     },
+     "component_key": "2301023010230102301023010230102301023010",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/230-10.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "230:11": {
+     "node_id": "230:11",
+     "name": "Type=Primary, State=Hover",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "19:1341",
+      "pageName": "NewComponents",
+      "nodeId": "222:200",
+      "name": "基础类",
+      "containingStateGroup": {
+       "nodeId": "230:1",
+       "name": "Button"
+      }
+     },
+     "component_key": "2301123011230112301123011230112301123011",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/230-11.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "230:12": {
+     "node_id": "230:12",
+     "name": "Type=Secondary, State=Default",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "19:1341",
+      "pageName": "NewComponents",
+      "nodeId": "222:200",
+      "name": "基础类",
+      "containingStateGroup": {
+       "nodeId": "230:1",
+       "name": "Button"
+      }
+     },
+     "component_key": "2301223012230122301223012230122301223012",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/230-12.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "230:13": {
+     "node_id": "230:13",
+     "name": "Type=Secondary, State=Hover",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "19:1341",
+      "pageName": "NewComponents",
+      "nodeId": "222:200",
+      "name": "基础类",
+      "containingStateGroup": {
+       "nodeId": "230:1",
+       "name": "Button"
+      }
+     },
+     "component_key": "2301323013230132301323013230132301323013",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/230-13.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "240:5": {
+     "node_id": "240:5",
+     "name": "Divider",
+     "isVariant": false,
+     "containing_frame": {
+      "pageId": "19:1341",
+      "pageName": "NewComponents",
+      "nodeId": "222:200",
+      "name": "基础类"
+     },
+     "component_key": "2405240524052405240524052405240524052405",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/240-5.png",
+     "min_node_width": 200,
+     "min_node_height": 1
+    },
+    "240:7": {
+     "node_id": "240:7",
+     "name": "Icon/Close",
+     "isVariant": false,
+     "containing_frame": {
+      "pageId": "19:1341",
+      "pageName": "NewComponents",
+      "nodeId": "222:200",
+      "name": "基础类"
+     },
+     "component_key": "2407240724072407240724072407240724072407",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/240-7.png",
+     "min_node_width": 16,
+     "min_node_height": 16
+    },
+    "240:9": {
+     "node_id": "240:9",
+     "name": ".base/Shape",
+     "isVariant": false,
+     "containing_frame": {
+      "pageId": "19:1341",
+      "pageName": "NewComponents",
+      "nodeId": "222:200",
+      "name": "基础类"
+     },
+     "component_key": "2409240924092409240924092409240924092409",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/240-9.png",
+     "min_node_width": 10,
+     "min_node_height": 10
+    },
+    "240:11": {
+     "node_id": "240:11",
+     "name": "TUI-SVG/arrow",
+     "isVariant": false,
+     "containing_frame": {
+      "pageId": "19:1341",
+      "pageName": "NewComponents",
+      "nodeId": "222:200",
+      "name": "基础类"
+     },
+     "component_key": "2401124011240112401124011240112401124011",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/240-11.png",
+     "min_node_width": 16,
+     "min_node_height": 16
+    },
+    "240:13": {
+     "node_id": "240:13",
+     "name": "Text-to-UI Icon/home",
+     "isVariant": false,
+     "containing_frame": {
+      "pageId": "19:1341",
+      "pageName": "NewComponents",
+      "nodeId": "222:200",
+      "name": "基础类"
+     },
+     "component_key": "2401324013240132401324013240132401324013",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/240-13.png",
+     "min_node_width": 16,
+     "min_node_height": 16
+    }
+   }
+  }
+ }
+}

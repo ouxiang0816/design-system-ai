@@ -3,9 +3,10 @@
 //   打开时：会话工作目录下没有 ds-draft-<id>/ → 下载编辑数据包（来源 + edit.html + preview.html + 本机编辑引擎）放进去；
 //   请 Octo 在本机运行引擎（ds-draft-<id>/engine/ds-local.mjs），显示引擎上的 edit.html。
 //   Agent 改了 files/、网页里可视化编辑、生成预览都在本机（见 ds-server/src/local-engine.ts）；点「发布」时引擎把整包交给后台。
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { api, ApiError, localEditUrl, serverBase, type DsItem } from "./api"
-import { hostWorkspace, waitUserInfo } from "./host"
+import { hostWorkspace, postToHost, waitUserInfo } from "./host"
+import { installRelay } from "./relay"
 
 const Msg = ({ text, tone = "#777777" }: { text: string; tone?: string }) => (
   <div className="flex h-screen w-full items-center justify-center px-8 text-center text-[14px]" style={{ color: tone, background: "#fff" }}>{text}</div>
@@ -16,6 +17,21 @@ export default function EditSession({ id }: { id: string }) {
   const [fatal, setFatal] = useState("")
   const [step, setStep] = useState("正在准备草稿…")
   const [url, setUrl] = useState("")
+  const frame = useRef<HTMLIFrameElement>(null)
+
+  // 编辑页（iframe）发来的消息：组件库请求的中继（见 relay.ts）；打开外部页面（如 Pixso 授权页）交给 Octo 打开
+  useEffect(() => installRelay(() => frame.current), [])
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; url?: string }
+      if (data?.type !== "dsm:open-link" || event.source !== frame.current?.contentWindow) return
+      const link = data.url ?? ""
+      if (!/^https?:\/\//.test(link)) return
+      if (!postToHost({ type: "octo:open-side-link", url: link, title: "Pixso 授权" })) window.open(link, "_blank", "noopener")
+    }
+    window.addEventListener("message", onMessage)
+    return () => window.removeEventListener("message", onMessage)
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -50,5 +66,5 @@ export default function EditSession({ id }: { id: string }) {
 
   if (fatal) return <Msg text={fatal} tone="#D33E36" />
   if (!url || !item) return <Msg text={step} />
-  return <iframe src={url} title={item.name} className="block h-screen w-full border-0" style={{ background: "#fff" }} />
+  return <iframe ref={frame} src={url} title={item.name} className="block h-screen w-full border-0" style={{ background: "#fff" }} />
 }

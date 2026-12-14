@@ -189,8 +189,8 @@ function typeLabel(t){return {COMPONENT_SET:"组件集",COMPONENT:"组件",INSTA
 function mapCell(k){const mp=cur()[k],pub=(M.state.publishedMappings||{})[k];
  const tag=M.editing&&!same(mp,M.state.mappings[k])?`<span class="ct-map-tag new">本次修改</span>`:!same(mp,pub)?`<span class="ct-map-tag">未发布</span>`:"";
  if(!mp)return `${tag}<span class="ct-map-none">${pub&&tag?"已解除关联":"未关联设计组件"}</span>`;
- return `<a class="ct-map-name" href="${esc(mp.url)}" target="_blank" rel="noreferrer">${esc(mp.designName)}</a><span class="ct-map-sub">${[mp.library,typeLabel(mp.nodeType),mp.variantCount?mp.variantCount+" 个变体":""].filter(Boolean).map(esc).join(" · ")}</span>${tag}<div class="ct-map-preview">${mp.previewUrl?`<img class="${mp.nodeType==="COMPONENT_SET"?"px-set":""}" src="${esc(withBase(mp.previewUrl))}" alt="${esc(mp.designName)}的设计组件预览">`:`<span class="ct-map-none">没有预览图</span>`}</div>`}
-function refreshMaps(){$$("[data-map]").forEach(c=>c.innerHTML=mapCell(c.dataset.map))}
+ return `<a class="ct-map-name" href="${esc(mp.url)}" target="_blank" rel="noreferrer">${esc(mp.designName)}</a><span class="ct-map-sub">${[mp.library,typeLabel(mp.nodeType),mp.variantCount?mp.variantCount+" 个变体":""].filter(Boolean).map(esc).join(" · ")}</span>${tag}<div class="ct-map-preview">${mp.previewUrl?`<img class="${mp.nodeType==="COMPONENT_SET"?"px-set":""}" ${/^https?:/.test(mp.previewUrl)?"data-thumb":""} src="${esc(withBase(mp.previewUrl))}" alt="${esc(mp.designName)}的设计组件预览">`:`<span class="ct-map-none">没有预览图</span>`}</div>`}
+function refreshMaps(){$$("[data-map]").forEach(c=>c.innerHTML=mapCell(c.dataset.map));thumbFallback(document)}
 function toast(t){const d=document.createElement("div");d.className="toast-lite";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function modal({title,body,foot,wide,cls,onClose}){const el=document.createElement("div");el.className="mask";
  el.innerHTML=`<div class="modal ${wide?"wide":""} ${cls||""}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-head"><h3>${esc(title)}</h3><button class="x" data-x aria-label="关闭">${icon("close")}</button></div><div class="modal-body">${body}</div>${foot?`<div class="modal-foot">${foot}</div>`:""}</div>`;
@@ -395,12 +395,90 @@ function setEditing(on){M.editing=on;$("#app").classList.toggle("editing",on);to
   const d=document.createElement("div");d.className="ct-actions";d.innerHTML=r.classList.contains("ct-th")?"操作":`<button class="cmp-edit btn-edit" data-link="${esc(r.dataset.key)}">编辑</button>`;r.appendChild(d)});
  renderHead();refreshMaps()}
 
+/* ---- 从订阅组件库选设计组件（组件库接入方案）：库列表 → 组件明细 → 选中后组装成和手贴链接一样的关联数据 ----
+   组件明细走统一网关 /main/…（要门户会话的 uiplusToken 头和 cookie）：网站在 iframe 里时由外层页面中继请求
+   （dsm:relay-fetch → dsm:relay-fetch-result，外层只放行组件库明细和缩略图两类地址）；单独打开、和网关同域时直接请求。
+   缩略图地址、Pixso 域名用外层页面的域名：Agent 编辑会话里网站跑在本机 127.0.0.1 上，自己的域名不能用。 */
+const PIXSP_URL_MAP={
+ "octo-beta.hdesign.huawei.com":"https://octo-v2beta.hdesign.huawei.com/app",
+ "octo-uat.hdesign.huawei.com":"https://octo-v2beta.hdesign.huawei.com/app",
+ "octo.hdesign.huawei.com":"https://octo-cd2.hdesign.huawei.com/app",
+ "octo-g.hdesign.huawei.com":"https://octo-cd2.hdesign.huawei.com/app",
+ /* 本地联调（按实际 host 增删）：5182 是 serve-dist，5183 是设计系统页的开发服务 */
+ "localhost:5182":"http://localhost:3667","127.0.0.1:5182":"http://localhost:3667",
+ "localhost:5183":"http://localhost:3667","127.0.0.1:5183":"http://localhost:3667"};
+const PIXSO_DEFAULT="https://octo-cd2.hdesign.huawei.com/app";
+const LIB_DETAIL="/main/rest.root/workspace/pixsoFile/library";
+let HOST=window.parent===window?{origin:location.origin,host:location.host}:null;
+const relayWait=new Map();let relaySeq=0;
+window.addEventListener("message",e=>{const d=e.data;if(!d||d.type!=="dsm:relay-fetch-result"||e.source!==window.parent||!relayWait.has(d.id))return;
+ const w=relayWait.get(d.id);relayWait.delete(d.id);clearTimeout(w.t);if(d.origin&&d.host)HOST={origin:d.origin,host:d.host};d.error?w.no(new Error(d.error)):w.ok(d.data)});
+/* as: "text"（默认，返回响应文本）/ "dataurl"（图片，返回 data: 地址） */
+function relayFetch(url,as){
+ if(window.parent===window){const tk=(()=>{try{return localStorage.getItem("uiplusToken")||""}catch(e){return ""}})();
+  return fetch(url,{credentials:"include",cache:"no-store",headers:tk?{uiplusToken:tk}:{}}).then(async r=>{if(!r.ok)throw new Error(`请求失败（${r.status}）`);
+   if(as!=="dataurl")return r.text();const b=await r.blob();return await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>no(new Error("读取图片失败"));f.readAsDataURL(b)})})}
+ return new Promise((ok,no)=>{const id=`r${Date.now().toString(36)}-${++relaySeq}`;
+  relayWait.set(id,{ok,no,t:setTimeout(()=>{relayWait.delete(id);no(new Error("外层页面没有响应：组件库只能在 Octo 的设计系统编辑页里使用"))},20000)});
+  toParent({type:"dsm:relay-fetch",id,url,as:as||"text"})})}
+const pixsoBase=()=>(HOST&&PIXSP_URL_MAP[HOST.host])||PIXSO_DEFAULT;
+const pixsoLink=(fileKey,guid)=>`${pixsoBase()}/design/${encodeURIComponent(fileKey)}?item-id=${encodeURIComponent(guid).replace(/%3A/gi,":")}`;
+const thumbUrl=t=>t?(/^https?:\/\//.test(t)?t:`${HOST?HOST.origin:location.origin}/api${t.startsWith("/")?"":"/"}${t}`):"";
+/* 缩略图：先直接加载；加载失败（跨域带不上登录信息）再经外层页面中继取一次 */
+function thumbFallback(root){$$("img[data-thumb]",root).forEach(img=>{if(img.dataset.bound)return;img.dataset.bound="1";
+ const retry=()=>{if(img.dataset.relayed)return;img.dataset.relayed="1";const u=new URL(img.src);
+  relayFetch(u.pathname+u.search,"dataurl").then(d=>{img.src=d}).catch(()=>{img.replaceWith(Object.assign(document.createElement("span"),{className:"lib-noimg",textContent:"无缩略图"}))})};
+ img.addEventListener("error",retry);if(img.complete&&img.src&&!img.naturalWidth)retry()})}
+/* 树摊平：有 children 的是分组（只展示），没有的是库（可选）；带上层级和路径 */
+function flatLibs(tree,depth=0,path=[]){return (tree||[]).flatMap(n=>Array.isArray(n.children)?[{group:true,name:n.name,depth},...flatLibs(n.children,depth+1,[...path,n.name])]:[{...n,depth,path}])}
+/* 组件明细：响应是双重编码（{content:"<JSON 字符串>"}），解两次；过滤噪音条目，按跳转锚点分组 */
+const NOISE=n=>/^\.|^TUI-SVG|^Text-to-UI Icon/.test(String(n||"").trim());
+function libCards(text){let env=JSON.parse(text);let inner=typeof env.content==="string"?JSON.parse(env.content):(env.content||env);
+ const comps=inner.components||{},by=new Map();
+ Object.entries(comps).forEach(([guid,c])=>{if(!c)return;const fr=c.containing_frame||{},set=fr.containingStateGroup;
+  if(NOISE(c.name)||(set&&NOISE(set.name)))return;
+  const anchor=set?set.nodeId:(c.node_id||guid),name=set?set.name:String(c.name||"").split("/")[0].trim();
+  if(!anchor||!name)return;
+  if(!by.has(anchor))by.set(anchor,{anchor,name,full:set?set.name:c.name,set:!!set||c.isVariant===true,category:fr.name||"",page:fr.pageName||"",fileKey:c.file_key||inner.file_key,items:[]});
+  by.get(anchor).items.push({id:c.node_id||guid,name:c.name,key:c.component_key,thumb:c.thumbnail_url,w:c.min_node_width,h:c.min_node_height})});
+ return {fileKey:inner.file_key,cards:[...by.values()].sort((a,b)=>(a.category||"").localeCompare(b.category||"","zh")||a.name.localeCompare(b.name,"zh"))}}
+/* 选中的组件 → 关联数据（字段和手贴链接读出来的一样：design.pixso） */
+function libMapping(card,lib){const first=card.items[0]||{},fileKey=card.fileKey||lib.fileKey;
+ return {url:pixsoLink(fileKey,card.anchor),fileKey,nodeId:card.anchor,componentKey:first.key,designName:card.name,library:lib.libraryName||lib.name,
+  nodeType:card.set?"COMPONENT_SET":"COMPONENT",width:first.w,height:first.h,
+  ...(card.set?{variantCount:card.items.length,variants:card.items.map(i=>({id:i.id,name:i.name,key:i.key}))}:{}),
+  previewUrl:thumbUrl(first.thumb)||undefined,readAt:new Date().toISOString()}}
+/* 选择弹层：第一步选库，第二步选组件；onPick(关联数据) */
+async function openLibPicker(onPick){
+ const m=modal({title:"从组件库选择设计组件",cls:"lib-modal",body:`<div class="lib" data-lib><div class="lib-empty"><span class="spin"></span> 正在读取组件库…</div></div>`,
+  foot:`<span class="foot-note" data-lnote></span><button class="btn btn-ghost" data-no>取消</button><button class="btn btn-primary" data-ok disabled>选用</button>`});
+ const box=$("[data-lib]",m.el),ok=$("[data-ok]",m.el),note=$("[data-lnote]",m.el);$("[data-no]",m.el).onclick=m.close;
+ let libs=[],lib=null,cards=[],pick=null,q="",seq=0;
+ const choose=()=>{if(!pick||!lib)return;onPick(libMapping(pick,lib));m.close()};ok.onclick=choose;
+ const showLibs=()=>{lib=null;pick=null;ok.disabled=true;note.textContent=libs.length?"":"";
+  const leaves=libs.filter(x=>!x.group);
+  box.innerHTML=leaves.length?`<div class="lib-tree">${libs.map((x,i)=>x.group?`<div class="lib-grp" style="padding-left:${x.depth*16}px">${esc(x.name)}</div>`:`<button type="button" class="lib-leaf" data-li="${i}" style="margin-left:${x.depth*16}px"><span class="lib-ico">${esc(String(x.icon||x.name||"库").slice(0,3).toUpperCase())}</span><span class="lib-nm"><b>${esc(x.name)}</b><small>${[x.version&&`v${x.version}`,x.componentCount!=null&&`${x.componentCount} 个组件`].filter(Boolean).map(esc).join(" · ")}</small></span>${icon("chevron-right")}</button>`).join("")}</div>`:`<div class="lib-empty">还没有订阅组件库</div>`;
+  $$("[data-li]",box).forEach(b=>b.onclick=()=>showComps(libs[+b.dataset.li]))};
+ const grid=()=>{const s=q.trim().toLowerCase(),list=s?cards.filter(c=>`${c.name} ${c.full} ${c.category} ${c.items.map(i=>i.name).join(" ")}`.toLowerCase().includes(s)):cards;
+  $("[data-grid]",box).innerHTML=list.length?list.map(c=>{const i=cards.indexOf(c),t=thumbUrl((c.items[0]||{}).thumb);return `<button type="button" class="lib-card ${pick===c?"on":""}" data-ci="${i}" title="${esc(c.full)}"><span class="lib-thumb">${t?`<img data-thumb src="${esc(t)}" alt="" loading="lazy">`:'<span class="lib-noimg">无缩略图</span>'}</span><b>${esc(c.name)}</b><small>${[c.category,c.set?`组件集 · ${c.items.length} 个变体`:"组件"].filter(Boolean).map(esc).join(" · ")}</small>${c.set&&c.items.length?`<span class="lib-vars">${c.items.slice(0,3).map(v=>esc(v.name)).join("<br>")}${c.items.length>3?"<br>…":""}</span>`:""}</button>`}).join(""):`<div class="lib-empty">${s?"没有匹配的组件":"这个库里没有可关联的组件"}</div>`;
+  thumbFallback(box);
+  $$("[data-ci]",box).forEach(b=>{b.onclick=()=>{pick=cards[+b.dataset.ci];ok.disabled=false;note.textContent=`已选：${pick.name}`;$$(".lib-card",box).forEach(x=>x.classList.toggle("on",x===b))};b.ondblclick=()=>{pick=cards[+b.dataset.ci];choose()}})};
+ const showComps=async l=>{lib=l;pick=null;ok.disabled=true;note.textContent="";q="";const my=++seq;
+  box.innerHTML=`<div class="lib-bar"><button type="button" class="btn btn-text" data-back>${icon("chevron-left")}换个组件库</button><b class="lib-cur">${esc(l.name)}</b><label class="dl-search">${icon("search")}<input data-q placeholder="搜索组件、分类、变体"></label></div><div class="lib-grid" data-grid><div class="lib-empty"><span class="spin"></span> 正在读取组件…</div></div>`;
+  $("[data-back]",box).onclick=()=>{seq++;showLibs()};
+  try{const text=await relayFetch(`${LIB_DETAIL}?fileKey=${encodeURIComponent(l.fileKey)}`);if(my!==seq)return;cards=libCards(text).cards;
+   const inp=$("[data-q]",box);inp.addEventListener("input",()=>{q=inp.value;grid()});grid()}
+  catch(e){if(my!==seq)return;$("[data-grid]",box).innerHTML=`<div class="lib-empty error">读取组件失败：${esc(e.message)}<button type="button" class="btn btn-ghost" data-retry>重试</button></div>`;$("[data-retry]",box).onclick=()=>showComps(l)}};
+ try{if(typeof window.fetchSubscribedLibraries!=="function")throw new Error("网站里没有组件库列表（pixso-libraries.mjs）");
+  const r=await window.fetchSubscribedLibraries();libs=flatLibs(r&&r.tree);showLibs()}
+ catch(e){box.innerHTML=`<div class="lib-empty error">读取组件库列表失败：${esc(e.message)}</div>`}}
+
 async function pixsoStatus(){try{return (await api("/api/pixso/status")).status}catch(e){return "disconnected"}}
 async function openEditor(k){const x=D.components.find(c=>c.key===k);if(!x)return;const old=M.draft[k];try{await loadDraftData()}catch(e){}let panes=null;const paneDirty=()=>!!panes&&panes.dirty();
  let url=old?old.url:"",fresh=null,busy=false,err="",seq=0,poll;
  const m=modal({title:`编辑组件 · ${x.zh} ${x.name}`,cls:"ce-modal",onClose:()=>{seq++;clearInterval(poll)},
   body:`<div class="ce"><section class="ce-l">${x.preview?`<iframe data-proto sandbox="allow-scripts" title="组件预览" src="${esc(x.preview)}"></iframe>`:`<div class="ce-empty">没有预览</div>`}</section>
-  <aside class="ce-r"><div data-pane="pixso" style="display:none"><div class="ce-conn" data-conn hidden></div>
+  <aside class="ce-r"><div data-pane="pixso" style="display:none"><button type="button" class="btn btn-primary lib-open" data-libpick>从组件库选择</button><div class="ce-or">或粘贴 Pixso 链接关联</div><div class="ce-conn" data-conn hidden></div>
    <div class="link-ctl"><input data-url type="url" value="${esc(url)}" placeholder="Pixso 组件链接（含 item-id）"><button class="btn btn-ghost" data-resolve>关联</button></div>
    <p class="ed-feedback" data-fb aria-live="polite"></p>
    <div class="ce-design"><div class="ce-design-h"><b data-dname></b><span class="cmp2-tags" data-dtags></span></div><div class="cmp2-stage" data-dstage></div><div class="cmp2-meta" data-dmeta></div></div></div></aside></div>`,
@@ -411,7 +489,7 @@ async function openEditor(k){const x=D.components.find(c=>c.key===k);if(!x)retur
   $("[data-resolve]",el).disabled=!v||busy;$("[data-resolve]",el).innerHTML=busy?'<span class="spin"></span>':shown||err?"重新关联":"关联";
   $("[data-dname]",el).textContent=busy?"正在读取…":shown?shown.designName:"未关联";
   $("[data-dtags]",el).innerHTML=shown?`${shown.library?`<span>${esc(shown.library)}</span>`:""}<span class="ok">${fresh?"已读取":"已关联"}</span>`:"";
-  $("[data-dstage]",el).innerHTML=shown&&shown.previewUrl?`<img class="${shown.nodeType==="COMPONENT_SET"?"px-set":""}" src="${esc(withBase(shown.previewUrl))}" alt="${esc(shown.designName)}">`:`<div class="cmp2-empty">${busy?'<span class="spin"></span>':"—"}</div>`;
+  $("[data-dstage]",el).innerHTML=shown&&shown.previewUrl?`<img class="${shown.nodeType==="COMPONENT_SET"?"px-set":""}" ${/^https?:/.test(shown.previewUrl)?"data-thumb":""} src="${esc(withBase(shown.previewUrl))}" alt="${esc(shown.designName)}">`:`<div class="cmp2-empty">${busy?'<span class="spin"></span>':"—"}</div>`;thumbFallback($("[data-dstage]",el));
   $("[data-dmeta]",el).textContent=shown?[typeLabel(shown.nodeType),shown.width&&`${Math.round(shown.width)}×${Math.round(shown.height)}`,shown.variantCount&&`${shown.variantCount} 个变体`].filter(Boolean).join(" · "):"";
   $("[data-save]",el).disabled=busy||!(fresh&&fresh.url===v||fresh&&v===fresh.input||unlink||paneDirty());$("[data-save]",el).textContent=unlink?"解除关联":"保存"};
  const conn=async()=>{const st=await pixsoStatus(),c=$("[data-conn]",el);if(!c)return st;
@@ -423,6 +501,8 @@ async function openEditor(k){const x=D.components.find(c=>c.key===k);if(!x)retur
  inp.addEventListener("input",()=>{seq++;busy=false;fresh=null;err="";draw()});
  inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&inp.value.trim())resolve()});
  $("[data-resolve]",el).onclick=resolve;$("[data-no]",el).onclick=m.close;
+ /* 从组件库选：选中后和手贴链接读出来的结果一样处理（链接框填上拼好的链接，点保存生效） */
+ $("[data-libpick]",el).onclick=()=>openLibPicker(mp=>{seq++;busy=false;err="";inp.value=mp.url;fresh={...mp,input:mp.url};draw()});
  $("[data-save]",el).onclick=()=>{const v=inp.value.trim();if(panes&&!panes.apply())return;if(old&&!v)delete M.draft[k];else if(fresh){const {input,...mp}=fresh;M.draft[k]=mp}m.close();refreshMaps();renderHead()};
  conn();draw()}
 
@@ -452,7 +532,7 @@ if(M){
  const lazy=$$(".cp-frame[loading=lazy]");
  const io=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const f=e.target;io.unobserve(f);if(f.dataset.src){f.src=f.dataset.src;delete f.dataset.src}}),{root:main,rootMargin:"800px 0px"}):null;
  lazy.forEach(f=>{f.removeAttribute("loading");if(!io)return;f.dataset.src=f.getAttribute("src");f.removeAttribute("src");io.observe(f)});
- renderHead();
+ renderHead();thumbFallback(document);
  $("[data-pendbar]")?.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(a)openPending()});
 $("[data-head]").addEventListener("click",e=>{if(e.target.closest("[data-back]"))return parent.postMessage({type:"dsm:back"},"*");
   const a=e.target.closest("[data-act]");if(!a||a.disabled)return;({edit:()=>setEditing(true),cancel,done,publish,pending:openPending,changes:()=>openHistory("changes"),history:()=>openHistory("history"),agent:()=>parent.postMessage({type:"dsm:agent-edit",id:EMB.id,name:M.state.name||D.name},"*")})[a.dataset.act]()});

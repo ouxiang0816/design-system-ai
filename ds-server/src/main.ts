@@ -1,7 +1,7 @@
 // 启动：node ds-server.mjs --config config.json
 // 配置里的相对路径相对于配置文件所在目录。字段见 config.example.json 和 README。
 // 部分字段可以用环境变量覆盖（优先于配置文件）：
-//   DS_HOST / DS_PORT / DS_DATA_DIR / DS_PLATFORM_ADMINS（逗号分隔工号）/ DS_PIXSO_HOSTS / DS_PIXSO_URL / DS_PUBLIC_URL
+//   DS_HOST / DS_PORT / DS_DATA_DIR / DS_PLATFORM_ADMINS（逗号分隔工号）/ DS_PIXSO_HOSTS / DS_PIXSO_ALLOW_HTTP（1 = 关联链接允许 http，仅联调）/ DS_PIXSO_URL / DS_PUBLIC_URL
 //   DS_AUTH（1 = 打开权限校验，默认不开）/ DS_BASE_PATH（接口前缀，默认 /design-system-server）
 // 数据库连接只认配置文件的 mysql 字段（不读环境变量）。
 // 身份：服务不做鉴权，用户字段 account / name 由前端随请求传（见 users.ts），没有身份模块、令牌文件和登录页配置。
@@ -19,6 +19,8 @@ type FileConfig = {
   resourcesKit?: string
   platformAdmins?: string[]
   pixsoHosts?: string
+  /** 关联的 Pixso 链接允许 http（DS_PIXSO_ALLOW_HTTP=1，仅本地联调） */
+  pixsoAllowHttp?: boolean
   /** Pixso 地址（DS_PIXSO_URL），默认 https://pixso.cn */
   pixsoUrl?: string
   /** 权限校验开关（DS_AUTH=1）：默认 false，这一期不校验 */
@@ -60,6 +62,7 @@ const list = (v: string | undefined) => v?.split(/[,\s]+/).map((x) => x.trim()).
 if (env.DS_DATA_DIR) cfg.dataDir = resolve(env.DS_DATA_DIR)
 if (env.DS_PLATFORM_ADMINS !== undefined) cfg.platformAdmins = list(env.DS_PLATFORM_ADMINS)
 if (env.DS_PIXSO_HOSTS) cfg.pixsoHosts = env.DS_PIXSO_HOSTS
+if (env.DS_PIXSO_ALLOW_HTTP !== undefined) cfg.pixsoAllowHttp = /^(1|true|on)$/i.test(env.DS_PIXSO_ALLOW_HTTP)
 if (env.DS_PIXSO_URL) cfg.pixsoUrl = env.DS_PIXSO_URL
 if (cfg.pixsoUrl && !/^https:\/\//.test(cfg.pixsoUrl)) throw new Error(`Pixso 地址必须是 https 地址：${cfg.pixsoUrl}`)
 if (env.DS_PUBLIC_URL) cfg.publicUrl = env.DS_PUBLIC_URL
@@ -88,6 +91,7 @@ await startServer({
   resourcesKit: abs(cfg.resourcesKit) ?? resolve(here, "../resources/design-system-kit"),
   platformAdmins: cfg.platformAdmins ?? [],
   pixsoHosts: cfg.pixsoHosts,
+  pixsoAllowHttp: cfg.pixsoAllowHttp === true,
   pixsoUrl: cfg.pixsoUrl,
   publicUrl: cfg.publicUrl,
   auth: cfg.auth === true,
