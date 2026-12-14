@@ -6,7 +6,7 @@
 // 数据库连接只认配置文件的 mysql 字段（不读环境变量）。
 // 身份：服务不做鉴权，用户字段 account / name 由前端随请求传（见 users.ts），没有身份模块、令牌文件和登录页配置。
 // 管理台接口（/admin-api/*）也在这里（12-09 合并了原来的 ds-admin-server）。
-import { existsSync, readFileSync } from "node:fs"
+import { readFileSync, statSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { mysqlConfigFrom, type MysqlConfig } from "./mysql-store"
@@ -37,9 +37,23 @@ type FileConfig = {
 }
 
 const arg = (k: string) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : undefined }
-const configPath = resolve(arg("--config") ?? process.env.DS_SERVER_CONFIG ?? "config.json")
-const cfg = (existsSync(configPath) ? JSON.parse(readFileSync(configPath, "utf8")) : {}) as FileConfig
-const base = existsSync(configPath) ? dirname(configPath) : process.cwd()
+const explicitConfig = arg("--config") ?? process.env.DS_SERVER_CONFIG
+const configPath = resolve(explicitConfig ?? "config.json")
+// 配置文件读不到时不能悄悄当成「没配置」：那样 MySQL 等配置全丢，服务照样起来，只剩一条「没有配置 MySQL」的提醒。
+// 指定了配置文件（--config / DS_SERVER_CONFIG）却读不到，直接报错退出；常见原因是上级目录不让运行用户（容器里是 uid 1000）进入。
+const configFound = (() => {
+  try { statSync(configPath); readFileSync(configPath); return true } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code
+    if (!explicitConfig && code === "ENOENT") return false
+    const uid = typeof process.getuid === "function" ? process.getuid() : "?"
+    throw new Error(code === "EACCES"
+      ? `读不到配置文件 ${configPath}：没有权限（当前用户 uid ${uid}）。检查文件和它所在的每一级目录：运行用户要能进入目录（目录至少 711）、能读文件`
+      : `读不到配置文件 ${configPath}（${code ?? e}）。检查路径和挂载`)
+  }
+})()
+const cfg = (configFound ? JSON.parse(readFileSync(configPath, "utf8")) : {}) as FileConfig
+const base = configFound ? dirname(configPath) : process.cwd()
+console.log(`[ds-server] 配置文件：${configFound ? configPath : "（没有，只用环境变量）"}；MySQL：${cfg.mysql?.host ? `${cfg.mysql.host}:${cfg.mysql.port ?? 3306}/${cfg.mysql.database ?? ""}` : "没配置"}`)
 const env = process.env
 const list = (v: string | undefined) => v?.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean)
 // 环境变量里的路径按当前目录解析，配置文件里的按配置文件所在目录解析

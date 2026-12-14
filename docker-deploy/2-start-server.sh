@@ -34,6 +34,9 @@ E
 # 容器里服务以 node 用户（uid 1000）运行：配置文件归它，权限 600
 chown 1000:1000 "$CONF" 2>/dev/null || echo "提示：没能把 $CONF 的归属改成 uid 1000（不是 root 运行？），容器里可能读不到它" >&2
 chmod 600 "$CONF"
+# 容器里的 node 用户要能进入配置目录才读得到上面的文件：目录给 711（只能进入、不能列目录），里面其他文件（MySQL 容器的环境变量文件）仍是 600。
+# 服务器 umask 是 077 时 common.sh 建出的目录是 700，node 用户进不去，服务会读不到配置（以前表现为「没有配置 MySQL」）。
+chmod 711 "$BASE_DIR/conf"
 # 旧版本留下的环境变量文件（里面有数据库密码）不再使用
 rm -f "$BASE_DIR/conf/server.env"
 replace ds-server
