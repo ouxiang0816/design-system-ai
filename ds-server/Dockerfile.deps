@@ -2,11 +2,14 @@
 # 后台镜像（同目录 Dockerfile）直接基于它构建，构建后台镜像时不再执行 apk / apt-get，只要内网 npm 源。
 # 兼容 Docker 18.09：只用经典构建器支持的语法。
 #
+# 系统包：python3（生成设计系统网站外壳）、unzip（管理台导入设计系统包时解压）、chromium + 中文 / emoji 字体（发布前渲染检查）、
+#   tini、su-exec / gosu（容器入口）、ca-certificates、tzdata。1.1 起加了 unzip（1.0 缺它，管理台导入报「解压失败：spawnSync unzip ENOENT」）。
+#
 # 什么时候要（重新）构建：第一次部署；系统包清单变了；换了 node 基础镜像（NODE_IMAGE）。
 # 其余时候（改后台代码、升级 npm 依赖）不用动它。重建时把版本号加一（1.0 → 1.1），deploy.env 的 SERVER_DEPS_IMAGE 同步改。
 #
 # 在能联网（或能访问内网 apk/apt 源）的机器上构建（在本目录）：
-#   docker build -f Dockerfile.deps -t octo-ds-server-deps:1.0 --build-arg NODE_IMAGE=<node 基础镜像> .
+#   docker build -f Dockerfile.deps -t octo-ds-server-deps:1.1 --build-arg NODE_IMAGE=<node 基础镜像> .
 # 可选参数：
 #   --build-arg APK_MIRROR=http://<Alpine 源>      （Alpine 基础镜像：替换 dl-cdn.alpinelinux.org/alpine）
 #   --build-arg APT_MIRROR=http://<Debian 源>      （Debian 基础镜像：替换 deb.debian.org / security.debian.org，
@@ -33,7 +36,7 @@ LABEL octo.ds-server-deps.node-image="${NODE_IMAGE}"
 RUN set -eux; \
     if command -v apk >/dev/null 2>&1; then \
       if [ -n "$APK_MIRROR" ]; then sed -i "s#https\?://dl-cdn.alpinelinux.org/alpine#${APK_MIRROR}#g" /etc/apk/repositories; fi; \
-      pkgs="python3 font-noto-cjk font-noto-emoji ca-certificates tini su-exec tzdata"; \
+      pkgs="python3 unzip font-noto-cjk font-noto-emoji ca-certificates tini su-exec tzdata"; \
       if [ "$CHROMIUM" != "none" ]; then pkgs="$pkgs chromium"; fi; \
       apk add --no-cache $pkgs || [ "$(apk info -e $pkgs | wc -l)" -eq "$(echo $pkgs | wc -w)" ]; \
     elif command -v apt-get >/dev/null 2>&1; then \
@@ -42,7 +45,7 @@ RUN set -eux; \
           if [ -f "$f" ]; then sed -i "s#https\?://\(deb\|security\)\.debian\.org#${APT_MIRROR}#g" "$f"; fi; \
         done; \
       fi; \
-      pkgs="python3 fonts-noto-cjk fonts-noto-color-emoji ca-certificates tini gosu tzdata"; \
+      pkgs="python3 unzip fonts-noto-cjk fonts-noto-color-emoji ca-certificates tini gosu tzdata"; \
       if [ "$CHROMIUM" != "none" ]; then pkgs="$pkgs chromium"; fi; \
       apt-get update; \
       DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $pkgs; \
@@ -51,4 +54,4 @@ RUN set -eux; \
       echo "不认识的基础镜像（既没有 apk 也没有 apt-get）：NODE_IMAGE 请用 node 的 alpine 或 debian 版" >&2; exit 1; \
     fi; \
     [ -x /sbin/tini ] || ln -s "$(command -v tini)" /sbin/tini; \
-    id node; node --version
+    command -v unzip; command -v python3; id node; node --version

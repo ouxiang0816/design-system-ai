@@ -9,7 +9,7 @@
 . "$(dirname "$0")/common.sh"
 SRC="${DS_SERVER_SRC:-$HERE/../ds-server}"
 [ -f "$SRC/Dockerfile" ] || { echo "找不到 $SRC/Dockerfile（后台源码目录，默认是仓库里的 ds-server；目录不同就在 deploy.env 设 DS_SERVER_SRC）" >&2; exit 1; }
-: "${SERVER_DEPS_IMAGE:?deploy.env 里没有 SERVER_DEPS_IMAGE（依赖镜像，例如 octo-ds-server-deps:1.0），参考 deploy.env.example 补上}"
+: "${SERVER_DEPS_IMAGE:?deploy.env 里没有 SERVER_DEPS_IMAGE（依赖镜像，例如 octo-ds-server-deps:1.1），参考 deploy.env.example 补上}"
 export DOCKER_BUILDKIT=0
 
 # ---- 1. 依赖镜像 ----

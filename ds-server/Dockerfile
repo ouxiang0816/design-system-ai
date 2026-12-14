@@ -6,7 +6,7 @@
 # 构建本镜像只需要依赖镜像（本机已有或 docker load 进来）+ npm 源。
 #
 # 构建（在本目录）：
-#   docker build -t octo-ds-server:2.0 --build-arg DEPS_IMAGE=octo-ds-server-deps:1.0 .
+#   docker build -t octo-ds-server:2.0 --build-arg DEPS_IMAGE=octo-ds-server-deps:1.1 .
 # 内网 npm 源（按需传入）：
 #   --build-arg NPM_REGISTRY=http://<内网 npm 源>/
 #
@@ -15,7 +15,7 @@
 # 依赖镜像本身就是「node 基础镜像 + 系统包」，直接 FROM 它结果完全一样，系统包一个不缺，体积也不重复。
 # 代价：依赖镜像和 node 基础镜像绑定，换 NODE_IMAGE 要重建依赖镜像（0-build-images.sh 会检查两者是否一致）。
 
-ARG DEPS_IMAGE=octo-ds-server-deps:1.0
+ARG DEPS_IMAGE=octo-ds-server-deps:1.1
 
 # ---------------------------------------------------------------- 1. 打包源码
 # 也基于依赖镜像（同一个 node 版本），只跑 npm，不装系统包
@@ -33,6 +33,8 @@ RUN npm run bundle \
 FROM ${DEPS_IMAGE}
 # 依赖镜像缺东西时在构建阶段就报出来，不要等到发布时渲染检查才失败
 RUN set -e; [ -x /sbin/tini ]; command -v su-exec >/dev/null 2>&1 || command -v gosu >/dev/null 2>&1; \
+    command -v unzip >/dev/null 2>&1 || { echo "依赖镜像里没有 unzip（管理台导入设计系统包要用），请用 octo-ds-server-deps:1.1 及以上" >&2; exit 1; }; \
+    command -v python3 >/dev/null 2>&1 || { echo "依赖镜像里没有 python3（生成设计系统网站要用）" >&2; exit 1; }; \
     [ -x /usr/bin/chromium-browser ] || [ -x /usr/bin/chromium ] || echo "提示：依赖镜像里没有 chromium，发布前的渲染检查跑不了"; \
     id node
 
