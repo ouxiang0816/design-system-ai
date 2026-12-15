@@ -389,9 +389,9 @@ export async function startServer(cfg: ServerConfig) {
     if (!user.employeeId) throw new HttpError("没有登录身份（请求没带 account），请先登录", 403)
   }
 
-  // ---------------------------------------------------------------- 设计系统管理 Skill（design-system-admin）
+  // ---------------------------------------------------------------- 设计系统管理 Skill（Skill 名就是「设计系统管理」）
   // 管理员的 Octo 按 /api/admin-skills 列表自动安装；包里的 config.json 写本服务地址，脚本带当前用户令牌调 /api/ws/<id>/local-draft*
-  const ADMIN_SKILL = "design-system-admin"
+  const ADMIN_SKILL = "设计系统管理"
   const adminSkillDir = cfg.adminSkillDir ?? resolve(cfg.resourcesKit, "..", "admin-skill")
   const originOf = (req: http.IncomingMessage) => {
     if (cfg.publicUrl) return cfg.publicUrl.replace(/\/+$/, "")
@@ -488,13 +488,13 @@ export async function startServer(cfg: ServerConfig) {
       if (!managesAny(user)) return send(res, 200, { items: [] })
       const { hash } = adminSkillZip(serviceUrl(req))
       return send(res, 200, {
-        items: [{ skillName: ADMIN_SKILL, name: "设计系统管理", description: "用 Agent 修改设计系统：改会话目录里的草稿、在本机校验和预览（发布由管理员在编辑页点按钮）", skillZipUrl: `${BASE}/api/admin-skills/${ADMIN_SKILL}.zip?v=${hash}` }],
+        items: [{ skillName: ADMIN_SKILL, name: "设计系统管理", description: "用 Agent 修改设计系统：改会话目录里的草稿、在本机校验和预览（发布由管理员在编辑页点按钮）", skillZipUrl: `${BASE}/api/admin-skills/${encodeURIComponent(ADMIN_SKILL)}.zip?v=${hash}` }],
       })
     }
     if (method === "GET" && path === `/api/admin-skills/${ADMIN_SKILL}.zip`) {
       if (!managesAny(user)) throw new HttpError("只有设计系统管理员能下载管理 Skill", 403)
       const { zip } = adminSkillZip(serviceUrl(req))
-      res.writeHead(200, { "content-type": "application/zip", "content-disposition": `attachment; filename="${ADMIN_SKILL}.zip"`, "cache-control": "no-store", "x-content-type-options": "nosniff" })
+      res.writeHead(200, { "content-type": "application/zip", "content-disposition": `attachment; filename="admin-skill.zip"; filename*=UTF-8''${encodeURIComponent(ADMIN_SKILL)}.zip`, "cache-control": "no-store", "x-content-type-options": "nosniff" })
       return res.end(zip)
     }
 

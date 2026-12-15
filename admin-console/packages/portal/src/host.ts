@@ -82,7 +82,7 @@ export function waitUserInfo(timeoutMs = 800): Promise<UserInfo | null> {
 
 /**
  * 请宿主用指定 Agent 打开或找回一个会话：
- *   agent     配置里定义的 Agent 名（设计系统管理 Agent：design-system-admin）
+ *   agent     配置里定义的 Agent 名（编辑会话用 octo_make）
  *   key       会话找回键：同一个 key 再次打开时回到原来的会话
  *   title     会话标题
  *   skill     打开会话时预先加载的 Skill（设计系统管理 Skill）

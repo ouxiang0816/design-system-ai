@@ -11,9 +11,9 @@ import { postToHost, waitUserInfo } from "./host"
 
 const BRAND = "#0A59F7"
 const DEFAULT_AVATAR = `${import.meta.env.BASE_URL}ds-assets/avatar-author.png`
-// 编辑会话用 Octo 现有的 octo_make Agent，再加管理 Skill design-system-admin（由 Octo 按远端 Skill 列表自动安装）
+// 编辑会话用 Octo 现有的 octo_make Agent，再加管理 Skill「设计系统管理」（Skill 名就是这个中文名，由 Octo 按远端 Skill 列表自动安装）
 const ADMIN_AGENT = "octo_make"
-const ADMIN_SKILL = "design-system-admin"
+const ADMIN_SKILL = "设计系统管理"
 
 /** 版本号按 1.0、1.1、1.2 显示：末位是 0 时省略 */
 /** 编辑页地址（本页 ?view=edit&id=…） */
@@ -108,7 +108,7 @@ export default function PortalApp() {
           // 会话右侧打开编辑页（?view=edit：设计系统网站的本机草稿模式，可视化编辑 + 发布）。
           // workspace：编辑页读写的本机草稿放在会话工作目录下的 ds-draft-<id>/（宿主按会话目录给）
           preview: { url: editPageUrl(data.id), title: `${open.name}（编辑）`, pinned: true, workspace: "ds-draft" },
-          prompt: `我要修改设计系统「${data.name ?? data.id}」（id：${data.id}）。请先准备会话目录里的草稿，告诉我现在的状态（是否有未发布的改动、基于哪个版本），然后用一句话问我要改什么（直接在回复里问）。`,
+          prompt: `我要修改设计系统「${data.name ?? data.id}」（id：${data.id}）。本会话的所有改动都必须按「设计系统管理」Skill 的规则执行：先准备会话目录里的草稿，告诉我现在的状态（是否有未发布的改动、基于哪个版本），然后用一句话问我要改什么（直接在回复里问）。`,
           deleteNotice: `这是设计系统「${data.name ?? data.id}」的编辑会话。删除会话不会删掉工作目录里的草稿 ds-draft-${data.id}/，没发布的改动还在；以后再点「编辑」会接着用这份草稿。`,
           // 会话里的规范下拉固定选中这个设计系统并置灰（编辑会话不能切换规范）
           lockedSkill: open.skillName ?? `design-system-${data.id}`,

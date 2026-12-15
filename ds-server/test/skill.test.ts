@@ -61,19 +61,19 @@ test.skipIf(!existsSync(pkg))("设计系统网站不设门槛：匿名能打开�
 
 test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服务地址；脚本用 OCTO_USER_ACCOUNT 读草稿、校验、提交到待确认", async () => {
   expect((await (await get("t-member", "/api/admin-skills")).json()).items).toEqual([])
-  expect((await get("t-member", "/api/admin-skills/design-system-admin.zip")).status).toBe(403)
+  expect((await get("t-member", "/api/admin-skills/" + encodeURIComponent("设计系统管理") + ".zip")).status).toBe(403)
   const { items } = await (await get("t-admin", "/api/admin-skills")).json()
   expect(items).toHaveLength(1)
-  expect(items[0].skillName).toBe("design-system-admin")
-  expect(items[0].skillZipUrl).toMatch(/^\/api\/admin-skills\/design-system-admin\.zip\?v=[a-f0-9]{16}$/)
+  expect(items[0].skillName).toBe("设计系统管理")
+  expect(items[0].skillZipUrl).toMatch(new RegExp("^/api/admin-skills/" + encodeURIComponent("设计系统管理") + "\\.zip\\?v=[a-f0-9]{16}$"))
   const r = await get("t-admin", items[0].skillZipUrl)
   expect(r.status).toBe(200)
   const zip = path.join(tmp, "admin.zip")
   writeFileSync(zip, Buffer.from(await r.arrayBuffer()))
   const out = path.join(tmp, "admin-unz")
   expect(spawnSync("unzip", ["-q", zip, "-d", out]).status).toBe(0)
-  const dir = path.join(out, "design-system-admin")
-  expect(readFileSync(path.join(dir, "SKILL.md"), "utf8")).toContain("name: design-system-admin")
+  const dir = path.join(out, "设计系统管理")
+  expect(readFileSync(path.join(dir, "SKILL.md"), "utf8")).toContain("name: 设计系统管理")
   expect(JSON.parse(readFileSync(path.join(dir, "config.json"), "utf8")).server).toBe(base)
 
   const session = path.join(realpathSync(tmp), "session") // 编辑会话的工作目录：草稿放在 ds-draft-<id>/
