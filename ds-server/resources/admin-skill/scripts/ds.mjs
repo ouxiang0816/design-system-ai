@@ -97,7 +97,8 @@ function writeTree(dir, files) {
   renameSync(tmp, dir)
 }
 const readMeta = (id) => (existsSync(metaFile(id)) ? JSON.parse(readFileSync(metaFile(id), "utf8")) : null)
-const has = (id) => existsSync(join(filesDir(id), "system.json")) && !!readMeta(id)
+// 草稿齐全：files/ 有 system.json，meta.json 带 baseHash（缺任何一样都按没有草稿处理，重新下载）
+const has = (id) => existsSync(join(filesDir(id), "system.json")) && typeof readMeta(id)?.baseHash === "string"
 const unb64 = (files) => Object.fromEntries(Object.entries(files).map(([p, s]) => [p, Buffer.from(s, "base64")]))
 
 async function currentRelease(id) {
@@ -151,7 +152,11 @@ switch (cmd) {
   }
   case "pull": {
     needId()
-    if (!has(id)) await pull(id)
+    if (!has(id)) {
+      // files/ 里已经有东西但 meta.json 坏了：可能是管理员没发布的修改，不覆盖，让管理员决定
+      if (Object.keys(readTree(filesDir(id))).length) fail(`草稿目录 ${wsDir(id)} 里有文件，但 meta.json 缺失或没有 baseHash，没法判断是从哪个版本改的。要放弃这些修改请先 discard 再 pull。`)
+      await pull(id)
+    }
     out(await status(id))
     break
   }
