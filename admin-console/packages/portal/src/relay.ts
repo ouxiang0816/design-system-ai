@@ -4,14 +4,14 @@
 //   网站 → { type: "dsm:relay-fetch", id, url, as }   url 是网关上的路径（/main/… 或 /api/static/…），as = "text" | "dataurl"
 //   本页 → { type: "dsm:relay-fetch-result", id, data | error, origin, host }   origin / host 是本页的域名（网站拼缩略图地址、查 Pixso 域名用）
 // 只放行下面两类地址，网站不能借本页请求别的接口。
+// 凭证：在 Octo 里用宿主握手时给的 uiplusToken（请求头）和 uiplusCookie（写进本页域名的 cookie），见 host.ts；
+// 浏览器直接打开时用门户的 localStorage.uiplusToken 和浏览器自己的 cookie。
 // 注意：统一登录 v1.0 约定前端不读 uiplusToken，这里是唯一的例外（网关接口要求这个请求头）。
+import { gatewayToken } from "./host"
 const ALLOWED = [/^\/main\/rest\.root\/workspace\/pixsoFile\/library(\?|$)/, /^\/api\/static\//]
 
 type RelayRequest = { type?: string; id?: string; url?: string; as?: string }
 
-const readToken = () => {
-  try { return localStorage.getItem("uiplusToken") ?? "" } catch { return "" }
-}
 
 const toDataUrl = (blob: Blob) => new Promise<string>((ok, no) => {
   const r = new FileReader()
@@ -32,7 +32,7 @@ export function installRelay(frame: () => HTMLIFrameElement | null | undefined) 
     const path = String(data.url ?? "")
     if (!path.startsWith("/") || path.startsWith("//") || !ALLOWED.some((re) => re.test(path))) return reply({ error: "不允许的地址" })
     try {
-      const token = readToken()
+      const token = gatewayToken()
       const res = await fetch(new URL(path, location.origin), { credentials: "include", cache: "no-store", headers: token ? { uiplusToken: token } : {} })
       if (!res.ok) return reply({ error: `请求失败（${res.status}）` })
       reply({ data: data.as === "dataurl" ? await toDataUrl(await res.blob()) : await res.text() })

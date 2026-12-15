@@ -13,6 +13,41 @@ export const embedded = () => window.parent !== window
 // localStorage.userInfo，之后仍统一按 auth.ts 读。浏览器直接打开时什么也不做（门户登录写的 userInfo 直接可读）。
 const USER_KEY = "userInfo"
 let hostListening = false
+
+// ---------------------------------------------------------------- 网关凭证（在 Octo 里嵌入时，只给 relay.ts 用）
+// 宿主握手时还会发 {type:"uiplusToken", data} 和 {type:"uiplusCookie", data}（cookie 字符串「a=1; b=2」，可能为空）。
+// 本页在 Octo 里是跨站 iframe，门户登录时网关种的 cookie 不一定带得上，所以：
+//   · token 只放内存，relay 请求网关时放进 uiplusToken 请求头；
+//   · cookie 逐个写进本页域名（Path=/；https 下加 SameSite=None; Secure，跨站 iframe 里的请求才会带上），
+//     relay 用 credentials:"include" 请求同域网关时由浏览器带上。宿主刷新登录后再发时覆盖成新值（HttpOnly 的同名 cookie 浏览器不让改，照旧用它）。
+// 浏览器直接打开时宿主不发这两条，relay 照旧读门户的 localStorage.uiplusToken 和浏览器自己的 cookie。
+let hostToken = ""
+export const gatewayToken = () => {
+  if (hostToken) return hostToken
+  try { return localStorage.getItem("uiplusToken") ?? "" } catch { return "" }
+}
+const COOKIE_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/
+function applyHostCookie(raw: string) {
+  const secure = location.protocol === "https:" ? "; SameSite=None; Secure" : ""
+  for (const part of raw.split(";")) {
+    const i = part.indexOf("=")
+    if (i <= 0) continue
+    const name = part.slice(0, i).trim(), value = part.slice(i + 1).trim()
+    if (!COOKIE_NAME.test(name) || /[;\r\n]/.test(value)) continue
+    document.cookie = `${name}=${value}; Path=/${secure}`
+  }
+}
+function takeHostCredential(type: string, data: unknown) {
+  if (type === "uiplusToken") {
+    const d = data as { token?: unknown; cookie?: unknown } | string
+    if (typeof d === "string") hostToken = d
+    else if (d && typeof d === "object") {
+      if (typeof d.token === "string") hostToken = d.token
+      if (typeof d.cookie === "string") applyHostCookie(d.cookie)
+    }
+  }
+  if (type === "uiplusCookie" && typeof data === "string") applyHostCookie(data)
+}
 export function syncUserInfoFromHost() {
   if (!embedded() || hostListening) return
   hostListening = true
@@ -20,7 +55,9 @@ export function syncUserInfoFromHost() {
     if (e.source !== window.parent) return
     let d = e.data as { type?: unknown; data?: unknown } | string
     if (typeof d === "string") { try { d = JSON.parse(d) } catch { return } }
-    if (!d || typeof d !== "object" || d.type !== "userInfo") return
+    if (!d || typeof d !== "object") return
+    if (d.type === "uiplusToken" || d.type === "uiplusCookie") return takeHostCredential(d.type, d.data)
+    if (d.type !== "userInfo") return
     const raw = typeof d.data === "string" ? d.data : JSON.stringify(d.data ?? null)
     if (!parseUserInfo(raw)) return
     if (localStorage.getItem(USER_KEY) === raw) return
