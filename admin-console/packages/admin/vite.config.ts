@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import { handleUserSearch } from '../../scripts/mock-user-search.mjs'
 
-// 管理台（monorepo 里的 packages/admin）：入口 index.html，构建产物 dist/index.html，部署在 /admin/。
+// 管理台（monorepo 里的 packages/admin）：入口 index.html，构建产物 dist/index.html，部署在 /designAssets/designSystemAdmin/。
 // 接口：后台 ds-server 的 /design-system-server/admin-api/（src/api/client.ts）。
 
 // 本机开发时的假登录页和假人员搜索接口（统一登录门户 /signIn/index.html 的替身，见仓库的 scripts/mock-signin.html）；构建产物里没有它
@@ -26,8 +26,8 @@ const target = process.env.DS_SERVICE_URL ?? 'http://127.0.0.1:4381'
 const token = process.env.DS_TOKEN ?? ''
 
 export default defineConfig(({ command }) => ({
-  // 构建时挂在 /admin/ 下（VITE_BASE 可改）；开发时在根路径
-  base: process.env.VITE_BASE ?? (command === 'build' ? '/admin/' : '/'),
+  // 构建时挂在 /designAssets/designSystemAdmin/ 下（VITE_BASE 可改）；开发时在根路径
+  base: process.env.VITE_BASE ?? (command === 'build' ? '/designAssets/designSystemAdmin/' : '/'),
   plugins: [react(), tailwindcss(), mockSignIn],
   server: {
     host: '127.0.0.1',

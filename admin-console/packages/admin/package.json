@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "管理台：导入、上架管理、人员管理、操作记录。部署在 /admin/，接口 /design-system-server/admin-api/",
+  "description": "管理台：导入、上架管理、人员管理、操作记录。部署在 /designAssets/designSystemAdmin/，接口 /design-system-server/admin-api/",
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:ui": "vite",

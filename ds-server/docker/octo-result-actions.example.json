@@ -4,7 +4,7 @@
       "id": "pixso-import",
       "label": "导入 Pixso",
       "tooltip": "导入 Pixso（带设计组件）",
-      "url": "https://ds.example.intra/ds/?view=pixso-import",
+      "url": "https://ds.example.intra/designAssets/designSystem/?view=pixso-import",
       "types": ["html"],
       "match": "data-pixso-node-id=",
       "width": 420,

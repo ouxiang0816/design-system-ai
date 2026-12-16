@@ -4,8 +4,8 @@
 >
 > | 包 | 内容 | 构建产物 | 部署位置 |
 > | --- | --- | --- | --- |
-> | `packages/admin`（`@ds-web/admin`） | **管理台**：导入、上架管理、人员管理、操作记录 | `packages/admin/dist/index.html` | `/admin/` |
-> | `packages/portal`（`@ds-web/portal`） | **设计系统页**：卡片列表 + 设计系统网站；在 Octo 里以 iframe 嵌入，和宿主用 postMessage 通信（`src/host.ts`） | `packages/portal/dist/index.html` | `/ds/` |
+> | `packages/admin`（`@ds-web/admin`） | **管理台**：导入、上架管理、人员管理、操作记录 | `packages/admin/dist/index.html` | `/designAssets/designSystemAdmin/` |
+> | `packages/portal`（`@ds-web/portal`） | **设计系统页**：卡片列表 + 设计系统网站；在 Octo 里以 iframe 嵌入，和宿主用 postMessage 通信（`src/host.ts`） | `packages/portal/dist/index.html` | `/designAssets/designSystem/` |
 > | `packages/shared`（`@ds-web/shared`） | 两边共用的身份读取（`auth`）、头像（`avatar`），只有源码，不单独构建 | — | — |
 >
 > - 后端：两个网页调同一个 ds-server，接口都在 **`/design-system-server/`** 前缀下（内网域名下挂了很多服务，避免重名）：
@@ -100,15 +100,15 @@ packages/portal/src/             设计系统页：PortalApp、PixsoImport、api
 
 ```bash
 npm ci
-npm run build            # 产出 packages/admin/dist/（挂在 /admin/）和 packages/portal/dist/（挂在 /ds/），入口都是 index.html
+npm run build            # 产出 packages/admin/dist/（挂在 /designAssets/designSystemAdmin/）和 packages/portal/dist/（挂在 /designAssets/designSystem/），入口都是 index.html
 ```
 
 - 两个 `dist/` 交给同一个官方 nginx 容器托管（挂载为只读目录），配置见 `deploy/nginx/default.conf.template`。
 - nginx 把 `/design-system-server/` 整段原样转发到**后端 ds-server**（后端所有接口都在这个前缀下）。
 - 构建时可用的环境变量：`VITE_AUTH=true`（打开管理台登录守卫）、`VITE_API_BASE`（管理台接口地址，默认 `/design-system-server/admin-api`）、
-  `VITE_DS_SERVER`（设计系统页的后端前缀，默认 `/design-system-server`）、`VITE_BASE`（页面挂载路径，默认 `/admin/`、`/ds/`）、
+  `VITE_DS_SERVER`（设计系统页的后端前缀，默认 `/design-system-server`）、`VITE_BASE`（页面挂载路径，默认 `/designAssets/designSystemAdmin/`、`/designAssets/designSystem/`）、
   `VITE_USER_SEARCH_API_URL`（新增人员时搜索人员用的接口，即规范的 USER_SEARCH_API_URL，浏览器直接调、带会话凭据；不填调同源 `/user-search`，只有本机 mock）。
-- 本机联调不装 nginx 时：`npm run serve:dist`（托管两个网页，接口转发到 `DS_SERVER_URL`，默认 `http://127.0.0.1:4390`），打开 `http://127.0.0.1:5182/ds/` 或 `/admin/`。
+- 本机联调不装 nginx 时：`npm run serve:dist`（托管两个网页，接口转发到 `DS_SERVER_URL`，默认 `http://127.0.0.1:4390`），打开 `http://127.0.0.1:5182/ds/` 或 `/designAssets/designSystemAdmin/`。
 
 ## 检查
 

@@ -1,4 +1,4 @@
-// 联调用：不装 nginx 时，在本机托管两个网页（管理台 packages/admin/dist 在 /admin/，设计系统页 packages/portal/dist 在 /ds/，入口都是 index.html），
+// 联调用：不装 nginx 时，在本机托管两个网页（管理台 packages/admin/dist 在 /designAssets/designSystemAdmin/，设计系统页 packages/portal/dist 在 /designAssets/designSystem/，入口都是 index.html），
 // 并把 /design-system-server/ 转发到后端 ds-server（后端接口都在这个前缀下；管理台和设计系统页共用这一个后端）。
 // 和 deploy/nginx/default.conf.template 做的事一样；正式部署用 nginx。
 // 另外提供假登录页 /signIn/index.html（scripts/mock-signin.html，统一登录门户的替身）：填工号、姓名写 localStorage.userInfo 后跳回。
@@ -15,8 +15,8 @@ import { handlePixsoLibrary } from './mock-pixso-library.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const sites = [
-  { base: '/admin/', dir: path.resolve(here, '..', 'packages', 'admin', 'dist'), index: 'index.html', build: 'npm run build:admin' },
-  { base: '/ds/', dir: path.resolve(here, '..', 'packages', 'portal', 'dist'), index: 'index.html', build: 'npm run build:portal' },
+  { base: '/designAssets/designSystemAdmin/', dir: path.resolve(here, '..', 'packages', 'admin', 'dist'), index: 'index.html', build: 'npm run build:admin' },
+  { base: '/designAssets/designSystem/', dir: path.resolve(here, '..', 'packages', 'portal', 'dist'), index: 'index.html', build: 'npm run build:portal' },
 ]
 const upstream = new URL(process.env.DS_SERVER_URL ?? process.env.DS_ADMIN_SERVER_URL ?? 'http://127.0.0.1:4390')
 const port = Number(process.env.PORT ?? 5182)
@@ -41,8 +41,8 @@ http.createServer((req, res) => {
   if (url.pathname === '/user-search') return handleUserSearch(req, res)
   // Pixso 组件库明细接口和缩略图的替身（组件库接入方案；正式环境由统一网关提供）
   if (handlePixsoLibrary(req, res)) return
-  if (url.pathname === '/' || url.pathname === '/ds') { res.writeHead(302, { location: '/ds/' + url.search }); return res.end() }
-  if (url.pathname === '/admin') { res.writeHead(302, { location: '/admin/' + url.search }); return res.end() }
+  if (url.pathname === '/' || url.pathname === '/designAssets/designSystem') { res.writeHead(302, { location: '/designAssets/designSystem/' + url.search }); return res.end() }
+  if (url.pathname === '/designAssets/designSystemAdmin') { res.writeHead(302, { location: '/designAssets/designSystemAdmin/' + url.search }); return res.end() }
   const site = sites.find((s) => url.pathname.startsWith(s.base))
   if (!site) { res.writeHead(404); return res.end() }
   const rel = decodeURIComponent(url.pathname.slice(site.base.length))
@@ -50,4 +50,4 @@ http.createServer((req, res) => {
   if (!file.startsWith(site.dir + path.sep) || !existsSync(file) || statSync(file).isDirectory()) file = path.join(site.dir, site.index)
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': file.endsWith(site.index) ? 'no-store' : 'public, max-age=3600' })
   createReadStream(file).pipe(res)
-}).listen(port, '127.0.0.1', () => console.log(`设计系统页：http://127.0.0.1:${port}/ds/  管理台：http://127.0.0.1:${port}/admin/  接口转发到 ${upstream.href}`))
+}).listen(port, '127.0.0.1', () => console.log(`设计系统页：http://127.0.0.1:${port}/designAssets/designSystem/  管理台：http://127.0.0.1:${port}/designAssets/designSystemAdmin/  接口转发到 ${upstream.href}`))
