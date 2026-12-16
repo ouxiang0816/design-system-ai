@@ -9,7 +9,8 @@
     "bundle:engine": "esbuild src/local-engine.ts --bundle --platform=node --format=esm --target=node20 --outfile=resources/local-engine/ds-local.mjs",
     "start": "node dist/ds-server.mjs --config config.json",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "pack:admin-skill": "node scripts/pack-admin-skill.mjs"
   },
   "dependencies": {
     "mysql2": "3",

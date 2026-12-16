@@ -5,9 +5,8 @@
 //   <会话工作目录>/ds-draft-<id>/edit.html、preview.html、engine/   编辑页、预览页、本机编辑引擎（预览在本机生成，编辑期间不连后台）
 // 会话工作目录：DS_DRAFT_ROOT，否则当前目录（Agent 的命令行就在会话工作目录里运行）。
 // 发布只能在会话右侧的编辑页点「发布」，这里没有发布命令。
-// 服务地址：OCTO_DS_SERVER_URL，否则本包 config.json 的 server（下载 Skill 包时由后台写入，已含接口前缀 /design-system-server）。
-// 身份：Octo 注入命令行的 OCTO_USER_ACCOUNT（当前登录用户的工号）、OCTO_USER_NAME（姓名，可缺省），
-// 按统一登录门户方案拼在每个请求的查询串上（account、name）；后台不校验凭证，权限按工号判断。只用 Node 自带模块。
+// 服务地址：OCTO_DS_SERVER_URL，否则本包 config.json 的 server（成品包里写死，已含接口前缀 /design-system-server）。
+// 不带用户身份：请求里不放工号和姓名，后台按不校验权限的方式处理（后台日志里操作人记为匿名）。只用 Node 自带模块。
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
@@ -18,11 +17,6 @@ const here = dirname(fileURLToPath(import.meta.url))
 const cfgFile = join(here, "..", "config.json")
 const cfg = existsSync(cfgFile) ? JSON.parse(readFileSync(cfgFile, "utf8")) : {}
 const server = String(process.env.OCTO_DS_SERVER_URL || cfg.server || "").replace(/\/+$/, "")
-const account = String(process.env.OCTO_USER_ACCOUNT || "").trim()
-const userName = String(process.env.OCTO_USER_NAME || "").trim()
-/** 地址后面拼上用户字段 account / name */
-// 没有工号时不带（后台没开权限校验时照常可用；开了的话会返回 403）
-const withUser = (path) => (account ? `${path}${path.includes("?") ? "&" : "?"}${new URLSearchParams({ account, ...(userName ? { name: userName } : {}) })}` : path)
 const draftRoot = resolve(process.env.DS_DRAFT_ROOT || process.cwd())
 const wsDir = (id) => join(draftRoot, `ds-draft-${id}`)
 const filesDir = (id) => join(wsDir(id), "files")
@@ -45,10 +39,10 @@ function fail(msg, code = 1) {
 const out = (v) => process.stdout.write((typeof v === "string" ? v : JSON.stringify(v, null, 2)) + "\n")
 
 async function call(path, init = {}) {
-  if (!server) fail("不知道设计系统后台地址：本包缺 config.json，也没有设置 OCTO_DS_SERVER_URL。请重新安装管理 Skill 或联系平台管理员。")
+  if (!server) fail("不知道设计系统后台地址：本包缺 config.json，也没有设置 OCTO_DS_SERVER_URL。请重新安装「设计系统管理」Skill 或联系平台管理员。")
   let res
   try {
-    res = await fetch(server + withUser(path), {
+    res = await fetch(server + path, {
       ...init,
       headers: { ...(init.body ? { "content-type": "application/json" } : {}) },
     })
@@ -59,7 +53,6 @@ async function call(path, init = {}) {
   const data = type.includes("json") ? await res.json().catch(() => ({})) : await res.text()
   if (!res.ok) {
     const msg = typeof data === "object" ? data.error || JSON.stringify(data) : data
-    if (res.status === 403) fail(`没有权限（403）：${msg}${account ? "" : "（没拿到当前登录用户的工号 OCTO_USER_ACCOUNT，请在 Octo 里重新登录后再试）"}`)
     fail(`后台返回 ${res.status}：${msg}`)
   }
   return data

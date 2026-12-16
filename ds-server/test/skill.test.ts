@@ -12,7 +12,7 @@ import { seed } from "./seed.ts"
 const here = import.meta.dir
 const pkg = process.env.DS_TEST_PACKAGE ?? path.resolve(here, "../../../交付包/3-设计系统数据/ict.dsimport")
 const tmp = mkdtempSync(path.join(os.tmpdir(), "ds-server-skill-"))
-let base = "", stop: () => Promise<void>, id = ""
+let base = "", stop: () => Promise<void>, id = "", openBase = "", stopOpen: () => Promise<void>
 const get = (tok: string, p: string) => fetch(base + as(tok, p))
 
 beforeAll(async () => {
@@ -25,8 +25,12 @@ beforeAll(async () => {
   const s = await startServer({ host: "127.0.0.1", port: 0, auth: true, basePath: "", dataDir: data, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: [], log: { log() {}, warn() {}, error() {} } as never })
   base = `http://127.0.0.1:${s.port}`
   stop = s.stop
+  // 同一份数据再开一个不校验权限的后台（正式环境默认就是这样）：成品 Skill 包不带用户身份，跑在这种后台上
+  const o = await startServer({ host: "127.0.0.1", port: 0, basePath: "", dataDir: data, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: [], log: { log() {}, warn() {}, error() {} } as never })
+  openBase = `http://127.0.0.1:${o.port}`
+  stopOpen = o.stop
 }, 300_000)
-afterAll(async () => { await stop?.(); rmSync(tmp, { recursive: true, force: true }) })
+afterAll(async () => { await stop?.(); await stopOpen?.(); rmSync(tmp, { recursive: true, force: true }) })
 
 test.skipIf(!existsSync(pkg))("列表带 skillName、skillZipUrl；按地址下载的 zip 解开是 design-system-<id>/SKILL.md", async () => {
   const list = await (await get("t-member", "/api/list")).json()
@@ -59,7 +63,7 @@ test.skipIf(!existsSync(pkg))("设计系统网站不设门槛：匿名能打开�
   expect((await fetch(`${base}/ws/${id}/data/token.json`)).status).toBe(200)
 }, 120_000)
 
-test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服务地址；脚本用 OCTO_USER_ACCOUNT 读草稿、校验、提交到待确认", async () => {
+test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服务地址；脚本不带用户身份，在不校验权限的后台上拉草稿、校验、放弃", async () => {
   expect((await (await get("t-member", "/api/admin-skills")).json()).items).toEqual([])
   expect((await get("t-member", "/api/admin-skills/" + encodeURIComponent("设计系统管理") + ".zip")).status).toBe(403)
   const { items } = await (await get("t-admin", "/api/admin-skills")).json()
@@ -80,7 +84,7 @@ test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服
   mkdirSync(session, { recursive: true })
   // 服务在本进程里：子进程要异步跑，不能用 spawnSync 卡住事件循环
   const run = (tok: string, ...args: string[]) => new Promise<{ status: number | null; stdout: string; stderr: string }>((done) => {
-    const p = spawn("node", [path.join(dir, "scripts", "ds.mjs"), ...args], { cwd: session, env: { ...process.env, OCTO_USER_ACCOUNT: USERS[tok]?.account ?? "", OCTO_USER_NAME: USERS[tok]?.name ?? "", DS_DRAFT_ROOT: "" } })
+    const p = spawn("node", [path.join(dir, "scripts", "ds.mjs"), ...args], { cwd: session, env: { ...process.env, OCTO_DS_SERVER_URL: openBase, OCTO_USER_ACCOUNT: USERS[tok]?.account ?? "", OCTO_USER_NAME: USERS[tok]?.name ?? "", DS_DRAFT_ROOT: "" } })
     let stdout = "", stderr = ""
     p.stdout.on("data", (d) => (stdout += d))
     p.stderr.on("data", (d) => (stderr += d))
@@ -114,10 +118,6 @@ test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服
   // 放弃
   expect(JSON.parse((await run("t-admin", "discard", id)).stdout).discarded).toBe(true)
   expect(existsSync(pulled.dir)).toBe(false)
-  // 不是管理员：403，退出码非 0
-  const no = await run("t-member", "pull", id)
-  expect(no.status).not.toBe(0)
-  expect(no.stderr).toContain("403")
-  // 没有工号（权限校验开着）：403，并提示重新登录
-  expect((await run("", "pull", id)).stderr).toContain("OCTO_USER_ACCOUNT")
+  // 没有工号也能用（脚本本来就不带身份）
+  expect((await run("", "pull", id)).status).toBe(0)
 }, 120_000)
