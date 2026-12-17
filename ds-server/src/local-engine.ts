@@ -157,6 +157,13 @@ export async function serve(engine: LocalEngine, opts: { server: string; port?: 
       throw new DsHttpError("文件不存在", 404)
     }
     if (path === "/preview.html" || path === "/edit.html") return sendFile(res, engine.dir, path.slice(1))
+    // 组件库取数脚本：不放进草稿目录，每次转给后台取（内网在后台替换后，本机编辑页马上用新的）
+    if (path === "/fetch-subscribe.js" && method === "GET") {
+      const r = await fetch(`${server}/fetch-subscribe.js`)
+      if (!r.ok) throw new DsHttpError(`后台没有 fetch-subscribe.js（${r.status}）`, r.status === 404 ? 404 : 502)
+      res.writeHead(200, { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" })
+      return res.end(Buffer.from(await r.arrayBuffer()))
+    }
     const api = path.match(/^\/api\/ws\/([\w-]+)\/(state|draft|edits|structure|publish)$/)
     if (api && api[1] === id) {
       const op = api[2]

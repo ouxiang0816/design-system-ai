@@ -54,6 +54,11 @@ export type ServerConfig = {
   publicUrl?: string
   /** 设计系统管理 Skill 的源目录（SKILL.md、scripts/），默认 resources/admin-skill */
   adminSkillDir?: string
+  /**
+   * 组件库取数脚本 fetch-subscribe.js（设计系统网站运行时按 <后台地址>/fetch-subscribe.js 加载）。
+   * 内网替换成自己的脚本时配这个路径（DS_FETCH_SUBSCRIBE）；默认 resources/design-system-kit/site/fetch-subscribe.js（本地演示数据）
+   */
+  fetchSubscribeFile?: string
   /** Pixso 地址（内网私有部署时改，DS_PIXSO_URL），默认 https://pixso.cn */
   pixsoUrl?: string
   /** 测试用：替换访问 Pixso 的网络请求（同时允许 http 的 Pixso 地址） */
@@ -422,6 +427,11 @@ export async function startServer(cfg: ServerConfig) {
     if (BASE && full !== BASE && !full.startsWith(BASE + "/")) throw new HttpError(`接口不存在（本服务的接口都在 ${BASE}/ 下）`, 404)
     const path = full.slice(BASE.length) || "/"
     const method = req.method ?? "GET"
+    // 组件库取数脚本（内网替换点，见 resources/design-system-kit/site/fetch-subscribe.js 开头）：不缓存，替换后网站下次打开弹窗就用新的
+    if (method === "GET" && path === "/fetch-subscribe.js") {
+      const f = cfg.fetchSubscribeFile ?? join(cfg.resourcesKit, "site", "fetch-subscribe.js")
+      return serveFile(res, resolve(f, ".."), basename(f))
+    }
     if (method === "GET" && path === "/healthz") {
       const mysqlOk = db ? await db.ping() : null
       return send(res, mysqlOk === false ? 503 : 200, { ok: mysqlOk !== false, kit: kit.KIT_VERSION, mysql: mysqlOk === null ? "off" : mysqlOk ? "ok" : "down" })

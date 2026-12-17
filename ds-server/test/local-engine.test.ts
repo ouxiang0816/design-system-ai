@@ -50,6 +50,11 @@ test.skipIf(!existsSync(pkg))("编辑数据包 + 本机引擎：页面、预览�
   const q = "?account=E1001"
   const get = async (u: string) => (await fetch(L + u + (u.includes("?") ? "" : q))).json() as any
   try {
+    // 组件库取数脚本不在草稿目录里：本机服务转给后台取（内网在后台替换后本机马上用新的）
+    const fs = await fetch(`${L}/fetch-subscribe.js`)
+    expect(fs.status).toBe(200)
+    expect(fs.headers.get("content-type")).toContain("javascript")
+    expect(await fs.text()).toContain("export async function fetchSubscribedLibraries")
     // 页面和预览数据都在本机
     expect((await fetch(`${L}/ws/${id}/local/E1001/index.html`)).status).toBe(200)
     expect((await fetch(`${L}/ws/${id}/local/E1001/data/token.json`)).status).toBe(200)

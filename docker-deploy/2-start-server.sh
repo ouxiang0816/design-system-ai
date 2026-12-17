@@ -18,6 +18,7 @@ CONF="$BASE_DIR/conf/ds-server.json"
   "platformAdmins": [$ADMINS],
   $( [ -n "$DS_PIXSO_HOSTS" ] && printf '"pixsoHosts": %s,' "$(js "$DS_PIXSO_HOSTS")" )
   $( [ -n "$DS_PUBLIC_URL" ] && printf '"publicUrl": %s,' "$(js "$DS_PUBLIC_URL")" )
+  $( [ -f "$BASE_DIR/conf/fetch-subscribe.js" ] && printf '"fetchSubscribeFile": "/etc/ds-server/fetch-subscribe.js",' )
   "renderCheck": $(case "$DS_RENDER_CHECK" in 0|false|off|no) echo false;; *) echo true;; esac),
   "auth": $(case "$DS_AUTH" in 1|true|on) echo true;; *) echo false;; esac),
   "mysql": {
@@ -37,6 +38,9 @@ chmod 600 "$CONF"
 # 容器里的 node 用户要能进入配置目录才读得到上面的文件：目录给 711（只能进入、不能列目录），里面其他文件（MySQL 容器的环境变量文件）仍是 600。
 # 服务器 umask 是 077 时 common.sh 建出的目录是 700，node 用户进不去，服务会读不到配置（以前表现为「没有配置 MySQL」）。
 chmod 711 "$BASE_DIR/conf"
+# 内网的组件库取数脚本：$BASE_DIR/conf/fetch-subscribe.js 存在就用它（容器里是 /etc/ds-server/fetch-subscribe.js），不存在用镜像自带的演示版。
+# 它不含密码，给容器里的 node 用户可读（644）。替换后不用重启：后台每次现读这个文件，网站下次打开组件库弹窗就用新的。
+if [ -f "$BASE_DIR/conf/fetch-subscribe.js" ]; then chmod 644 "$BASE_DIR/conf/fetch-subscribe.js"; echo "组件库取数脚本：使用 $BASE_DIR/conf/fetch-subscribe.js"; fi
 # 旧版本留下的环境变量文件（里面有数据库密码）不再使用
 rm -f "$BASE_DIR/conf/server.env"
 replace ds-server

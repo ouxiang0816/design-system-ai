@@ -410,7 +410,6 @@ const PIXSP_URL_MAP={
  "localhost:5182":"http://localhost:3667","127.0.0.1:5182":"http://localhost:3667",
  "localhost:5183":"http://localhost:3667","127.0.0.1:5183":"http://localhost:3667"};
 const PIXSO_DEFAULT="https://octo-cd2.hdesign.huawei.com/app";
-const LIB_DETAIL="/main/rest.root/workspace/pixsoFile/library";
 let HOST=window.parent===window?{origin:location.origin,host:location.host}:null;
 const relayWait=new Map();let relaySeq=0;
 window.addEventListener("message",e=>{const d=e.data;if(!d||d.type!=="dsm:relay-fetch-result"||e.source!==window.parent||!relayWait.has(d.id))return;
@@ -423,9 +422,17 @@ function relayFetch(url,as){
  return new Promise((ok,no)=>{const id=`r${Date.now().toString(36)}-${++relaySeq}`;
   relayWait.set(id,{ok,no,t:setTimeout(()=>{relayWait.delete(id);no(new Error("外层页面没有响应：组件库只能在 Octo 的设计系统编辑页里使用"))},20000)});
   toParent({type:"dsm:relay-fetch",id,url,as:as||"text"})})}
+/* 组件库相关的取数都在独立脚本 fetch-subscribe.js 里（内网整个替换那个文件，不用重新生成网站）：
+   打开组件库弹窗时按 <后台地址>/fetch-subscribe.js 现取（Octo 本机编辑页经本机预览服务转给后台）。接口约定见该文件开头。 */
+let FSM=null,fsLoading=null;
+const fsCtx=()=>({relayFetch,host:HOST});
+function loadFetchSubscribe(){return FSM?Promise.resolve(FSM):fsLoading||(fsLoading=import(`${location.origin}${BASE}/fetch-subscribe.js?t=${Date.now()}`)
+ .then(m=>{if(typeof m.fetchSubscribedLibraries!=="function"||typeof m.fetchLibraryComponents!=="function")throw new Error("fetch-subscribe.js 缺少 fetchSubscribedLibraries / fetchLibraryComponents");return FSM=m})
+ .catch(e=>{fsLoading=null;throw new Error(`组件库脚本 fetch-subscribe.js 加载失败：${e.message}`)}))}
+async function libComponents(fileKey){const m=await loadFetchSubscribe();return libCards(await m.fetchLibraryComponents(fileKey,fsCtx())).cards}
 const pixsoBase=()=>(HOST&&PIXSP_URL_MAP[HOST.host])||PIXSO_DEFAULT;
-const pixsoLink=(fileKey,guid)=>`${pixsoBase()}/design/${encodeURIComponent(fileKey)}?item-id=${encodeURIComponent(guid).replace(/%3A/gi,":")}`;
-const thumbUrl=t=>t?(/^https?:\/\//.test(t)?t:`${HOST?HOST.origin:location.origin}/api${t.startsWith("/")?"":"/"}${t}`):"";
+const pixsoLink=(fileKey,guid)=>FSM&&typeof FSM.pixsoDesignUrl==="function"?FSM.pixsoDesignUrl(fileKey,guid,fsCtx()):`${pixsoBase()}/design/${encodeURIComponent(fileKey)}?item-id=${encodeURIComponent(guid).replace(/%3A/gi,":")}`;
+const thumbUrl=t=>!t?"":FSM&&typeof FSM.thumbnailUrl==="function"?FSM.thumbnailUrl(t,fsCtx())||"":/^https?:\/\//.test(t)?t:`${HOST?HOST.origin:location.origin}/api${t.startsWith("/")?"":"/"}${t}`;
 /* 缩略图：先直接加载；加载失败（跨域带不上登录信息）再经外层页面中继取一次 */
 function thumbFallback(root){$$("img[data-thumb]",root).forEach(img=>{if(img.dataset.bound)return;img.dataset.bound="1";
  const retry=()=>{if(img.dataset.relayed)return;img.dataset.relayed="1";const u=new URL(img.src);
@@ -441,7 +448,7 @@ function libMapping(card,lib){const first=card.items[0]||{},fileKey=card.fileKey
   previewUrl:thumbUrl(first.thumb)||undefined,readAt:new Date().toISOString()}}
 /* 选择弹层：第一步选库，第二步选组件；onPick(关联数据) */
 /* ---- 关联设计组件（选库自动匹配）：选一个订阅的组件库 → 取组件明细 → 按名称匹配本设计系统的组件 → 确定后写进 design.pixso ----
-   库列表：fetchSubscribedLibraries（pixso-libraries.mjs，内网替换那个文件）；组件明细：relayFetch(LIB_DETAIL)（门户中继请求网关 /main/…）。
+   库列表、组件明细：fetch-subscribe.js 的 fetchSubscribedLibraries / fetchLibraryComponents（内网替换那个文件）。
    匹配规则在 PixsoMatch.matchComponents：名称不区分大小写；已经有关联的组件保留、不覆盖。
    「确定」只改编辑中的关联（M.draft），点「完成」存进本机草稿，发布后生效（和单个组件「编辑」走同一条链路）。 */
 /* 选库弹窗的图标都取自设计稿（Pixso 2:5270 导出的 SVG）：库图标 = 蓝底圆角方块 + 白色 logo；对勾、箭头、搜索、关闭 */
@@ -454,8 +461,8 @@ const LK_SEARCH='<svg viewBox="0 0 16 16"><path fill="rgba(0,0,0,.6)" fill-rule=
 const LK_X='<svg viewBox="0 0 18 18"><path fill="rgba(0,0,0,.9)" d="M14.8351 3.95999C14.9401 3.83999 14.9926 3.70499 14.9926 3.55499C14.9926 3.40499 14.9401 3.27499 14.8351 3.16499C14.7251 3.04499 14.5926 2.98499 14.4376 2.98499C14.2826 2.98499 14.1501 3.04499 14.0401 3.16499L9.00007 8.20498L3.96007 3.16499C3.85007 3.04499 3.71757 2.98499 3.56257 2.98499C3.40757 2.98499 3.27007 3.04499 3.15007 3.16499C3.05507 3.27499 3.00757 3.40499 3.00757 3.55499C3.00757 3.70499 3.05507 3.83999 3.15007 3.95999L8.20507 8.99999L3.15007 14.025C3.05507 14.145 3.00757 14.2825 3.00757 14.4375C3.00757 14.5925 3.05507 14.725 3.15007 14.835C3.27007 14.93 3.40757 14.98 3.56257 14.985C3.71757 14.99 3.85007 14.94 3.96007 14.835L9.00007 9.79498L14.0401 14.835C14.1501 14.94 14.2826 14.9925 14.4376 14.9925C14.5926 14.9925 14.7251 14.94 14.8351 14.835C14.9401 14.725 14.9926 14.5925 14.9926 14.4375C14.9926 14.2825 14.9401 14.145 14.8351 14.025L9.79507 8.99999L14.8351 3.95999Z"/></svg>';
 /* 选库界面（设计稿 Pixso 2:5270）：左侧领域、右侧可折叠的分组树。批量「关联设计组件」和单个组件「从组件库选择」共用。
    lkLoadLibs 读订阅的组件库；lkPickView 把选库界面画进 box，选中一个库时调 onSelect，双击调 onGo。 */
-async function lkLoadLibs(){if(typeof window.fetchSubscribedLibraries!=="function")throw new Error("网站里没有组件库列表（pixso-libraries.mjs）");
- const r=await window.fetchSubscribedLibraries(),all=[];
+async function lkLoadLibs(){const m=await loadFetchSubscribe();
+ const r=await m.fetchSubscribedLibraries(fsCtx()),all=[];
  /* 叶子补上所在分组路径，树里和 all 用同一份对象（选中态靠它对上） */
  const tag=(ns,path)=>ns.map(n=>Array.isArray(n.children)?{...n,children:tag(n.children,[...path,n.name])}:(all.push({...n,path}),all[all.length-1]));
  return {all,doms:PM.domains(tag((r&&r.tree)||[],[])),di:0,q:"",pick:null,shut:new Set()}}
@@ -519,7 +526,7 @@ async function openLibPicker(onPick,prefer){let seq=0;const dft=lkDefaultLib(pre
   if(!l){setNote(null);box.innerHTML=`<div class="lp"><div class="lp-tree"><div class="lib-empty">还没有关联过组件库，先选一个组件库<button type="button" class="btn btn-ghost" data-golib>选择组件库</button></div></div></div>`;$("[data-golib]",box).onclick=showLibs;return}
   lib=l;setNote(l);
   box.innerHTML=`<div class="lp"><label class="dl-search lk-q">${LK_SEARCH}<input data-q placeholder="搜索全部组件"></label><div class="lp-tree" data-tree><div class="lib-empty"><span class="spin"></span> 正在读取组件…</div></div></div>`;
-  try{const text=await relayFetch(`${LIB_DETAIL}?fileKey=${encodeURIComponent(l.fileKey)}`);if(my!==seq)return;cards=libCards(text).cards;
+  try{const cs=await libComponents(l.fileKey);if(my!==seq)return;cards=cs;
    /* 默认展开第一个页面和它的第一个画板 */
    const c0=cards[0];if(c0){if(c0.page)open.add(c0.page);open.add(`${c0.page||""}\u0001${c0.category}`)}
    const inp=$("[data-q]",box);inp.addEventListener("input",()=>{q=inp.value;draw()});draw()}
@@ -537,8 +544,8 @@ async function openLinkMatcher(){let seq=0;
  const showPick=()=>{phase="pick";seq++;ok.textContent="开始匹配";ok.disabled=!st.pick;setNote(null);lkPickView(box,st,{onSelect:()=>{ok.disabled=false},onGo:()=>start()})};
  const start=async()=>{if(!st.pick)return;lib=st.pick;lkRemember(lib);phase="busy";const my=++seq,t0=Date.now();ok.disabled=true;ok.textContent="开始匹配";setNote(lib);
   box.innerHTML=`<div class="lk-busy"><span class="lk-spinner"></span><b>正在匹配设计组件</b><small>核对本地组件名称与组件库组件名，保留已有链接</small></div>`;
-  try{const text=await relayFetch(`${LIB_DETAIL}?fileKey=${encodeURIComponent(lib.fileKey)}`);if(my!==seq)return;
-   rows=PM.matchComponents(D.components.map(c=>({key:c.key,name:c.name,zh:c.zh})),PM.parseLibrary(text).cards,cur());
+  try{const cs=await libComponents(lib.fileKey);if(my!==seq)return;
+   rows=PM.matchComponents(D.components.map(c=>({key:c.key,name:c.name,zh:c.zh})),cs,cur());
    /* 至少转一会儿，避免一闪而过 */
    await new Promise(r=>setTimeout(r,Math.max(0,600-(Date.now()-t0))));if(my!==seq)return;tab="all";showResult()}
   catch(e){if(my!==seq)return;phase="error";box.innerHTML=`<div class="lib-empty error">读取组件库「${esc(lib.name)}」失败：${esc(e.message)}<button type="button" class="btn btn-ghost" data-back>重新选择</button></div>`;$("[data-back]",box).onclick=showPick}};

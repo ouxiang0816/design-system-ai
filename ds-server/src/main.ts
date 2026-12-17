@@ -3,6 +3,7 @@
 // 部分字段可以用环境变量覆盖（优先于配置文件）：
 //   DS_HOST / DS_PORT / DS_DATA_DIR / DS_PLATFORM_ADMINS（逗号分隔工号）/ DS_PIXSO_HOSTS / DS_PIXSO_ALLOW_HTTP（1 = 关联链接允许 http，仅联调）/ DS_PIXSO_URL / DS_PUBLIC_URL
 //   DS_AUTH（1 = 打开权限校验，默认不开）/ DS_BASE_PATH（接口前缀，默认 /design-system-server）
+//   DS_FETCH_SUBSCRIBE（组件库取数脚本 fetch-subscribe.js 的路径，内网替换时用）
 // 数据库连接只认配置文件的 mysql 字段（不读环境变量）。
 // 身份：服务不做鉴权，用户字段 account / name 由前端随请求传（见 users.ts），没有身份模块、令牌文件和登录页配置。
 // 管理台接口（/admin-api/*）也在这里（12-09 合并了原来的 ds-admin-server）。
@@ -36,6 +37,8 @@ type FileConfig = {
   renderCheck?: boolean
   /** MySQL 连接（只认配置文件）；配置文件里有密码，权限设成只有运行用户能读 */
   mysql?: Partial<MysqlConfig>
+  /** 组件库取数脚本 fetch-subscribe.js 的路径（DS_FETCH_SUBSCRIBE）：内网替换成自己的脚本时配；不配用工具包自带的演示版 */
+  fetchSubscribeFile?: string
 }
 
 const arg = (k: string) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : undefined }
@@ -69,6 +72,7 @@ if (env.DS_PUBLIC_URL) cfg.publicUrl = env.DS_PUBLIC_URL
 if (env.DS_AUTH !== undefined) cfg.auth = /^(1|true|on)$/i.test(env.DS_AUTH)
 if (env.DS_RENDER_CHECK !== undefined) cfg.renderCheck = !/^(0|false|off|no)$/i.test(env.DS_RENDER_CHECK.trim())
 if (env.DS_BASE_PATH !== undefined) cfg.basePath = env.DS_BASE_PATH
+if (env.DS_FETCH_SUBSCRIBE) cfg.fetchSubscribeFile = resolve(env.DS_FETCH_SUBSCRIBE)
 if (cfg.publicUrl && !/^https?:\/\//.test(cfg.publicUrl)) throw new Error(`对外地址必须是 http(s) 地址：${cfg.publicUrl}`)
 if (!cfg.dataDir) throw new Error(`没有数据目录：配置文件 ${configPath} 里的 dataDir，或环境变量 DS_DATA_DIR`)
 const here = dirname(fileURLToPath(import.meta.url))
@@ -94,6 +98,7 @@ await startServer({
   pixsoAllowHttp: cfg.pixsoAllowHttp === true,
   pixsoUrl: cfg.pixsoUrl,
   publicUrl: cfg.publicUrl,
+  fetchSubscribeFile: abs(cfg.fetchSubscribeFile),
   auth: cfg.auth === true,
   basePath: cfg.basePath,
   mysql: mysqlConfigFrom(cfg.mysql),
