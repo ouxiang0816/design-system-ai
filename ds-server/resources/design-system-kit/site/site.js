@@ -480,9 +480,9 @@ function lkPickView(box,st,{onSelect,onGo}){
  $$("[data-di]",box).forEach(b=>b.onclick=()=>{st.di=+b.dataset.di;if(st.q){st.q="";$("[data-q]",box).value=""}drawLibs()});
  const inp=$("[data-q]",box);inp.addEventListener("input",()=>{st.q=inp.value;drawLibs()});drawLibs()}
 
-/* 单个组件「从组件库选择」：先选库（同上），再按设计稿（Pixso 5:49）浏览这个库的组件——
+/* 单个组件「从组件库选择」：直接按设计稿（Pixso 5:49）浏览组件库的组件，左下角可「切换」组件库（换成上面的选库界面）——
    一级 = 组件所在页面，二级 = 所在画板（「前缀/末段」前缀灰、末段黑），叶子 = 两列缩略图卡片；点卡片选中，「确认」回填 */
-/* 单个组件「从组件库选择」默认用哪个组件库（不再让用户先选库）：这个组件已关联的库 → 本设计系统其它组件关联最多的库 → 最近一次批量匹配选的库；都没有才先选库 */
+/* 单个组件「从组件库选择」默认用哪个组件库（不再让用户先选库）：这个组件已关联的库 → 本设计系统其它组件关联最多的库 → 最近一次批量匹配选的库；都没有时弹窗里先请用户选一个库 */
 const LK_LAST="ds-last-library:"+location.pathname.replace(/\/(local\/[^/]+\/)?[^/]*$/,"");
 function lkRemember(l){try{localStorage.setItem(LK_LAST,JSON.stringify({fileKey:l.fileKey,name:l.libraryName||l.name}))}catch(e){}}
 function lkDefaultLib(prefer){if(prefer&&prefer.fileKey)return {fileKey:prefer.fileKey,name:prefer.library||""};
@@ -490,11 +490,18 @@ function lkDefaultLib(prefer){if(prefer&&prefer.fileKey)return {fileKey:prefer.f
  const top=Object.values(n).sort((a,b)=>b.c-a.c)[0];if(top)return {fileKey:top.fileKey,name:top.name};
  try{const l=JSON.parse(localStorage.getItem(LK_LAST)||"null");if(l&&l.fileKey)return l}catch(e){}return null}
 async function openLibPicker(onPick,prefer){let seq=0;const dft=lkDefaultLib(prefer);
- const m=modal({title:"关联设计组件",cls:dft?"lk-modal lp-modal":"lk-modal",onClose:()=>{seq++},body:`<div class="lk" data-lkb><div class="lib-empty"><span class="spin"></span> 正在读取组件库…</div></div>`,
-  foot:`<button class="btn btn-ghost" data-no>取消</button><button class="btn btn-primary" data-ok disabled>下一步</button>`});
- const dlg=$(".modal",m.el),box=$("[data-lkb]",m.el),ok=$("[data-ok]",m.el);$(".modal-head .x",m.el).innerHTML=LK_X;$("[data-no]",m.el).onclick=m.close;
+ const m=modal({title:"关联设计组件",cls:"lk-modal lp-modal",onClose:()=>{seq++},body:`<div class="lk" data-lkb></div>`,
+  foot:`<span class="foot-note lk-note lp-note" data-lkn></span><button class="btn btn-ghost" data-no>取消</button><button class="btn btn-primary" data-ok disabled>确认</button>`});
+ const dlg=$(".modal",m.el),box=$("[data-lkb]",m.el),ok=$("[data-ok]",m.el),note=$("[data-lkn]",m.el);$(".modal-head .x",m.el).innerHTML=LK_X;$("[data-no]",m.el).onclick=m.close;
  let st=null,lib=null,cards=[],pick=null,q="",phase="lib";const open=new Set();
- const showLibs=()=>{phase="lib";seq++;dlg.classList.remove("lp-modal");ok.textContent="下一步";ok.disabled=!st.pick;lkPickView(box,st,{onSelect:()=>{ok.disabled=false},onGo:showComps})};
+ const setNote=l=>{note.innerHTML=l?`<span>组件库：</span><b title="${esc(l.name||"")}">${esc(l.name||"未命名组件库")}</b><button type="button" class="lp-sw" data-sw>切换</button>`:"";const sw=$("[data-sw]",note);if(sw)sw.onclick=showLibs};
+ /* 切换组件库：同一个弹窗里换成选库界面（设计稿 2:5270），选好点「确定」回到选组件 */
+ const showLibs=async()=>{phase="lib";const my=++seq;dlg.classList.remove("lp-modal");setNote(null);ok.textContent="确定";ok.disabled=true;
+  if(!st){box.innerHTML=`<div class="lib-empty"><span class="spin"></span> 正在读取组件库…</div>`;
+   try{st=await lkLoadLibs()}catch(e){if(my===seq)box.innerHTML=`<div class="lib-empty error">读取组件库列表失败：${esc(e.message)}</div>`;return}
+   if(my!==seq||!document.body.contains(m.el))return;
+   if(lib){const cur=st.all.find(x=>x.fileKey===lib.fileKey);if(cur){st.pick=cur;const di=st.doms.findIndex(d=>(cur.path||[]).includes(d.name));if(di>=0)st.di=di}}}
+  ok.disabled=!st.pick;lkPickView(box,st,{onSelect:()=>{ok.disabled=false},onGo:showComps})};
  const split=s=>{const i=s.lastIndexOf("/");return i>0?[s.slice(0,i),s.slice(i)]:["",s]};
  const cardHtml=c=>{const t=thumbUrl((c.items[0]||{}).thumb);return `<button type="button" class="lp-card ${pick===c?"on":""}" data-ci="${cards.indexOf(c)}" title="${esc(c.full)}"><span class="lp-thumb">${t?`<img data-thumb src="${esc(t)}" alt="" loading="lazy">`:'<span class="lib-noimg">无缩略图</span>'}</span><span class="lp-nm">${esc(c.name)}</span></button>`};
  const draw=()=>{const tree=$("[data-tree]",box),s=PM.norm(q),list=s?cards.filter(c=>PM.norm([c.name,c.full,c.category,c.page].join(" ")).includes(s)):cards;
@@ -508,7 +515,9 @@ async function openLibPicker(onPick,prefer){let seq=0;const dft=lkDefaultLib(pre
   thumbFallback(tree);
   $$("[data-gid]",tree).forEach(b=>b.onclick=()=>{if(s)return;const id=b.dataset.gid;open.has(id)?open.delete(id):open.add(id);const top=tree.scrollTop;draw();tree.scrollTop=top});
   $$("[data-ci]",tree).forEach(b=>{b.onclick=()=>{pick=cards[+b.dataset.ci];ok.disabled=false;$$(".lp-card",tree).forEach(x=>x.classList.toggle("on",x===b))};b.ondblclick=()=>{pick=cards[+b.dataset.ci];choose()}})};
- const showComps=async l=>{if(!l)return;lib=l;phase="comp";pick=null;q="";open.clear();const my=++seq;dlg.classList.add("lp-modal");ok.textContent="确认";ok.disabled=true;
+ const showComps=async l=>{phase="comp";pick=null;q="";open.clear();const my=++seq;dlg.classList.add("lp-modal");ok.textContent="确认";ok.disabled=true;
+  if(!l){setNote(null);box.innerHTML=`<div class="lp"><div class="lp-tree"><div class="lib-empty">还没有关联过组件库，先选一个组件库<button type="button" class="btn btn-ghost" data-golib>选择组件库</button></div></div></div>`;$("[data-golib]",box).onclick=showLibs;return}
+  lib=l;setNote(l);
   box.innerHTML=`<div class="lp"><label class="dl-search lk-q">${LK_SEARCH}<input data-q placeholder="搜索全部组件"></label><div class="lp-tree" data-tree><div class="lib-empty"><span class="spin"></span> 正在读取组件…</div></div></div>`;
   try{const text=await relayFetch(`${LIB_DETAIL}?fileKey=${encodeURIComponent(l.fileKey)}`);if(my!==seq)return;cards=libCards(text).cards;
    /* 默认展开第一个页面和它的第一个画板 */
@@ -517,9 +526,7 @@ async function openLibPicker(onPick,prefer){let seq=0;const dft=lkDefaultLib(pre
   catch(e){if(my!==seq)return;$("[data-tree]",box).innerHTML=`<div class="lib-empty error">读取组件失败：${esc(e.message)}<button type="button" class="btn btn-ghost" data-retry>重试</button></div>`;$("[data-retry]",box).onclick=()=>showComps(l)}};
  const choose=()=>{if(!pick||!lib)return;lkRemember(lib);onPick(libMapping(pick,lib));m.close()};
  ok.onclick=()=>phase==="lib"?showComps(st&&st.pick):choose();
- if(dft)return showComps(dft);
- try{st=await lkLoadLibs();if(!document.body.contains(m.el))return;showLibs()}
- catch(e){box.innerHTML=`<div class="lib-empty error">读取组件库列表失败：${esc(e.message)}</div>`}}
+ showComps(dft)}
 
 async function openLinkMatcher(){let seq=0;
  const m=modal({title:"关联设计组件",cls:"lk-modal",onClose:()=>{seq++},body:`<div class="lk" data-lkb><div class="lib-empty"><span class="spin"></span> 正在读取组件库…</div></div>`,
