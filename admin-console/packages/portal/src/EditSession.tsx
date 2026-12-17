@@ -46,13 +46,21 @@ export default function EditSession({ id }: { id: string }) {
         const ws = await hostWorkspace(id)
         if (!alive) return
         if (!ws) return setFatal("编辑页需要在 Octo 的编辑会话里打开")
-        // 会话目录里已有草稿（以前编辑过、没发布的改动）就接着用；没有才下载
+        // 会话目录里已有草稿（以前编辑过、没发布的改动）就接着用；没有才整包写入。
+        // 已有草稿时只看站点外壳（编辑页、本机引擎）是不是旧的：旧了就只换外壳，files/ 里的草稿、meta 里的起点都不动
         const st = await ws.stat(id)
-        if (!st) {
-          setStep("正在下载设计系统数据…")
-          const p = await api.editPackage(id)
-          if (!alive) return
-          await ws.write(id, p.files, p.meta, p.assets)
+        setStep(st ? "正在检查编辑页版本…" : "正在下载设计系统数据…")
+        const p = await api.editPackage(id)
+        if (!alive) return
+        if (!st) await ws.write(id, p.files, p.meta, p.assets)
+        else {
+          const old = (st.meta && typeof st.meta === "object" ? st.meta : {}) as Record<string, unknown>
+          if (old.shell !== p.meta.shell) {
+            setStep("正在更新编辑页…")
+            const snap = await ws.read(id)
+            if (!alive) return
+            if (snap) await ws.write(id, snap.files, { ...old, shell: p.meta.shell }, p.assets)
+          }
         }
         setStep("正在启动本机预览…")
         const s = await ws.serve(id, "engine/ds-local.mjs", ["serve", "--server", serverBase()])

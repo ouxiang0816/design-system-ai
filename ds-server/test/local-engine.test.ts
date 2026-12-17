@@ -32,6 +32,10 @@ test.skipIf(!existsSync(pkg))("编辑数据包 + 本机引擎：页面、预览�
   expect((await fetch(base + as("t-member", `/api/ws/${id}/edit-package`))).status).toBe(403)
   const p = await (await fetch(base + as("t-a", `/api/ws/${id}/edit-package`))).json() as any
   expect(p.meta).toMatchObject({ id, baseRelease: "r1" })
+  // 站点外壳版本：同一份后台每次一样（已有草稿时编辑页靠它判断要不要换外壳）
+  expect(p.meta.shell).toMatch(/^[a-f0-9]{64}$/)
+  const p2 = await (await fetch(base + as("t-a", `/api/ws/${id}/edit-package`))).json() as any
+  expect(p2.meta.shell).toBe(p.meta.shell)
   expect(Object.keys(p.assets)).toEqual(expect.arrayContaining(["edit.html", "preview.html", "engine/ds-local.mjs", "engine/ds-kit-lib.mjs", "engine/schema/component.schema.json"]))
   // 像 Octo 一样写到会话目录：files/、meta.json、其余文件
   const dir = path.join(tmp, "session", `ds-draft-${id}`)

@@ -580,17 +580,20 @@ export async function startServer(cfg: ServerConfig) {
       const shell = readFileSync(await service(user).siteShell(id))
       const engineDir = join(cfg.resourcesKit, "..", "local-engine")
       const asset = (f: string) => { if (!existsSync(f)) throw new HttpError(`后台缺少文件：${basename(f)}，请重新部署`, 500); return readFileSync(f).toString("base64") }
-      return send(res, 200, {
-        meta: { id, baseRelease: b.baseRelease, baseHash: filesHash(b.files), registry: entry, pulledAt: new Date().toISOString() },
-        files: encodeFiles(b.files),
-        assets: {
+      const assets: Record<string, string> = {
           "edit.html": shell.toString("base64"),
           "preview.html": shell.toString("base64"),
           "engine/ds-local.mjs": asset(join(engineDir, "ds-local.mjs")),
           // 工具包：ds-kit-lib.mjs 和它要读的 schema/、templates/
           "engine/ds-kit-lib.mjs": asset(join(cfg.resourcesKit, "v2", "ds-kit-lib.mjs")),
           ...Object.fromEntries(["schema", "templates"].flatMap((d) => readdirSync(join(cfg.resourcesKit, "v2", d)).map((f) => [`engine/${d}/${f}`, asset(join(cfg.resourcesKit, "v2", d, f))]))),
-        },
+      }
+      // shell：编辑页 / 预览页 / 本机引擎这些「站点外壳」的版本。草稿目录已有时只按它判断要不要换外壳（不动 files/ 里的草稿）
+      const shellHash = filesHash(Object.fromEntries(Object.entries(assets).map(([k, v]) => [k, Buffer.from(v, "base64")])))
+      return send(res, 200, {
+        meta: { id, baseRelease: b.baseRelease, baseHash: filesHash(b.files), registry: entry, pulledAt: new Date().toISOString(), shell: shellHash },
+        files: encodeFiles(b.files),
+        assets,
       })
     }
 

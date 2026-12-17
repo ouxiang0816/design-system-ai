@@ -482,8 +482,15 @@ function lkPickView(box,st,{onSelect,onGo}){
 
 /* 单个组件「从组件库选择」：先选库（同上），再按设计稿（Pixso 5:49）浏览这个库的组件——
    一级 = 组件所在页面，二级 = 所在画板（「前缀/末段」前缀灰、末段黑），叶子 = 两列缩略图卡片；点卡片选中，「确认」回填 */
-async function openLibPicker(onPick){let seq=0;
- const m=modal({title:"关联设计组件",cls:"lk-modal",onClose:()=>{seq++},body:`<div class="lk" data-lkb><div class="lib-empty"><span class="spin"></span> 正在读取组件库…</div></div>`,
+/* 单个组件「从组件库选择」默认用哪个组件库（不再让用户先选库）：这个组件已关联的库 → 本设计系统其它组件关联最多的库 → 最近一次批量匹配选的库；都没有才先选库 */
+const LK_LAST="ds-last-library:"+location.pathname.replace(/\/(local\/[^/]+\/)?[^/]*$/,"");
+function lkRemember(l){try{localStorage.setItem(LK_LAST,JSON.stringify({fileKey:l.fileKey,name:l.libraryName||l.name}))}catch(e){}}
+function lkDefaultLib(prefer){if(prefer&&prefer.fileKey)return {fileKey:prefer.fileKey,name:prefer.library||""};
+ const n={};Object.values(cur()||{}).forEach(m=>{if(m&&m.fileKey){const e=n[m.fileKey]||(n[m.fileKey]={fileKey:m.fileKey,name:m.library||"",c:0});e.c++}});
+ const top=Object.values(n).sort((a,b)=>b.c-a.c)[0];if(top)return {fileKey:top.fileKey,name:top.name};
+ try{const l=JSON.parse(localStorage.getItem(LK_LAST)||"null");if(l&&l.fileKey)return l}catch(e){}return null}
+async function openLibPicker(onPick,prefer){let seq=0;const dft=lkDefaultLib(prefer);
+ const m=modal({title:"关联设计组件",cls:dft?"lk-modal lp-modal":"lk-modal",onClose:()=>{seq++},body:`<div class="lk" data-lkb><div class="lib-empty"><span class="spin"></span> 正在读取组件库…</div></div>`,
   foot:`<button class="btn btn-ghost" data-no>取消</button><button class="btn btn-primary" data-ok disabled>下一步</button>`});
  const dlg=$(".modal",m.el),box=$("[data-lkb]",m.el),ok=$("[data-ok]",m.el);$(".modal-head .x",m.el).innerHTML=LK_X;$("[data-no]",m.el).onclick=m.close;
  let st=null,lib=null,cards=[],pick=null,q="",phase="lib";const open=new Set();
@@ -508,8 +515,9 @@ async function openLibPicker(onPick){let seq=0;
    const c0=cards[0];if(c0){if(c0.page)open.add(c0.page);open.add(`${c0.page||""}\u0001${c0.category}`)}
    const inp=$("[data-q]",box);inp.addEventListener("input",()=>{q=inp.value;draw()});draw()}
   catch(e){if(my!==seq)return;$("[data-tree]",box).innerHTML=`<div class="lib-empty error">读取组件失败：${esc(e.message)}<button type="button" class="btn btn-ghost" data-retry>重试</button></div>`;$("[data-retry]",box).onclick=()=>showComps(l)}};
- const choose=()=>{if(!pick||!lib)return;onPick(libMapping(pick,lib));m.close()};
+ const choose=()=>{if(!pick||!lib)return;lkRemember(lib);onPick(libMapping(pick,lib));m.close()};
  ok.onclick=()=>phase==="lib"?showComps(st&&st.pick):choose();
+ if(dft)return showComps(dft);
  try{st=await lkLoadLibs();if(!document.body.contains(m.el))return;showLibs()}
  catch(e){box.innerHTML=`<div class="lib-empty error">读取组件库列表失败：${esc(e.message)}</div>`}}
 
@@ -520,7 +528,7 @@ async function openLinkMatcher(){let seq=0;
  let st=null,lib=null,rows=[],tab="all",phase="pick";
  const setNote=l=>{note.innerHTML=l?`已选：<b title="${esc(l.name)}">${esc(l.name)}</b>${l.version?` <span>v${esc(l.version)}</span>`:""}`:""};
  const showPick=()=>{phase="pick";seq++;ok.textContent="开始匹配";ok.disabled=!st.pick;setNote(null);lkPickView(box,st,{onSelect:()=>{ok.disabled=false},onGo:()=>start()})};
- const start=async()=>{if(!st.pick)return;lib=st.pick;phase="busy";const my=++seq,t0=Date.now();ok.disabled=true;ok.textContent="开始匹配";setNote(lib);
+ const start=async()=>{if(!st.pick)return;lib=st.pick;lkRemember(lib);phase="busy";const my=++seq,t0=Date.now();ok.disabled=true;ok.textContent="开始匹配";setNote(lib);
   box.innerHTML=`<div class="lk-busy"><span class="lk-spinner"></span><b>正在匹配设计组件</b><small>核对本地组件名称与组件库组件名，保留已有链接</small></div>`;
   try{const text=await relayFetch(`${LIB_DETAIL}?fileKey=${encodeURIComponent(lib.fileKey)}`);if(my!==seq)return;
    rows=PM.matchComponents(D.components.map(c=>({key:c.key,name:c.name,zh:c.zh})),PM.parseLibrary(text).cards,cur());
@@ -564,7 +572,7 @@ async function openEditor(k){const x=D.components.find(c=>c.key===k);if(!x)retur
   $(".ce-pix-act",el).hidden=!shown;
   const linkOnly=!paneDirty();$("[data-save]",el).disabled=!(fresh||unlink&&old||paneDirty());$("[data-save]",el).textContent=unlink&&old&&linkOnly?"解除关联":"保存"};
  $("[data-no]",el).onclick=m.close;
- const pickLib=()=>openLibPicker(mp=>{fresh=mp;unlink=false;draw()});$("[data-libpick]",el).onclick=pickLib;
+ const pickLib=()=>openLibPicker(mp=>{fresh=mp;unlink=false;draw()},unlink?null:fresh||old);$("[data-libpick]",el).onclick=pickLib;
  $("[data-unlink]",el).onclick=()=>{fresh=null;unlink=true;draw()};
  $("[data-save]",el).onclick=()=>{if(panes&&!panes.apply())return;if(unlink)delete M.draft[k];else if(fresh)M.draft[k]=fresh;m.close();refreshMaps();renderHead()};
  draw()}

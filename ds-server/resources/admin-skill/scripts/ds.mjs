@@ -118,6 +118,20 @@ async function pull(id) {
   writeFileSync(metaFile(id), JSON.stringify(p.meta, null, 2) + "\n")
   return p.meta
 }
+// 已有草稿：站点外壳（编辑页、本机引擎）旧了就只换外壳，files/ 和 meta 里的起点不动
+async function refreshShell(id) {
+  const p = await call(`/api/ws/${encodeURIComponent(id)}/edit-package`)
+  const meta = readMeta(id)
+  if (!p.meta?.shell || meta.shell === p.meta.shell) return
+  const dir = wsDir(id)
+  for (const [rel, buf] of Object.entries(unb64(p.assets || {}))) {
+    const abs = resolve(dir, rel)
+    if (!abs.startsWith(resolve(dir) + sep) || rel === "meta.json" || rel.startsWith("files/")) fail(`数据包里的文件路径不合法：${rel}`)
+    mkdirSync(dirname(abs), { recursive: true })
+    writeFileSync(abs, buf)
+  }
+  writeFileSync(metaFile(id), JSON.stringify({ ...meta, shell: p.meta.shell }, null, 2) + "\n")
+}
 async function status(id) {
   if (!has(id)) return { id, localDraft: false, dir: filesDir(id) }
   const meta = readMeta(id)
@@ -149,7 +163,7 @@ switch (cmd) {
       // files/ 里已经有东西但 meta.json 坏了：可能是管理员没发布的修改，不覆盖，让管理员决定
       if (Object.keys(readTree(filesDir(id))).length) fail(`草稿目录 ${wsDir(id)} 里有文件，但 meta.json 缺失或没有 baseHash，没法判断是从哪个版本改的。要放弃这些修改请先 discard 再 pull。`)
       await pull(id)
-    }
+    } else await refreshShell(id)
     out(await status(id))
     break
   }
