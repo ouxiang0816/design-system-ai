@@ -1,5 +1,5 @@
 {
- "_说明": "本地联调用的 Pixso 组件库明细（组件库接入方案 1.2 的格式）：按 fileKey 给 components 字典。覆盖组件集（变体）、普通组件和要过滤掉的噪音条目（. 前缀、TUI-SVG、Text-to-UI Icon）。",
+ "_说明": "本地联调用的 Pixso 组件库明细（组件库接入方案 1.2 的格式）：按 fileKey 给 components 字典，fileKey 对应 site/pixso-libraries.mjs 快照里的库。覆盖组件集（变体）、普通组件、大小写不同的同名组件和要过滤掉的噪音条目（. 前缀、TUI-SVG、Text-to-UI Icon）；ICT UI_v3.1.1 里的组件能和示例设计系统（ICT）的大部分组件按名称匹配上，Card、Drawer、Form 等匹配不上，用来演示「关联设计组件」的已匹配 / 未匹配。",
  "libraries": {
   "8mM_mVuB2jY7d4T0oqFCTg": {
    "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
@@ -203,6 +203,1696 @@
      "thumbnail_url": "/static/design-systems/pixso-thumbs/240-13.png",
      "min_node_width": 16,
      "min_node_height": 16
+    },
+    "401:1": {
+     "node_id": "401:1",
+     "name": "State=Default",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "表单类",
+      "containingStateGroup": {
+       "nodeId": "401:0",
+       "name": "Input"
+      }
+     },
+     "component_key": "975b562e11e84504b3ce16c65ed658d6c5b39840",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/401-1.png",
+     "min_node_width": 240,
+     "min_node_height": 32
+    },
+    "401:2": {
+     "node_id": "401:2",
+     "name": "State=Focus",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "表单类",
+      "containingStateGroup": {
+       "nodeId": "401:0",
+       "name": "Input"
+      }
+     },
+     "component_key": "01222db7af21153c2f7b6eea3f8c0620fadff820",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/401-2.png",
+     "min_node_width": 240,
+     "min_node_height": 32
+    },
+    "401:3": {
+     "node_id": "401:3",
+     "name": "State=Disabled",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "表单类",
+      "containingStateGroup": {
+       "nodeId": "401:0",
+       "name": "Input"
+      }
+     },
+     "component_key": "134384253503dea35a940c87b7b3ea766568c63c",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/401-3.png",
+     "min_node_width": 240,
+     "min_node_height": 32
+    },
+    "402:1": {
+     "node_id": "402:1",
+     "name": "Checked=True",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "表单类",
+      "containingStateGroup": {
+       "nodeId": "402:0",
+       "name": "checkbox"
+      }
+     },
+     "component_key": "d460dbc2d22bdf18641a1b92c80daf80c52cf346",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/402-1.png",
+     "min_node_width": 16,
+     "min_node_height": 16
+    },
+    "402:2": {
+     "node_id": "402:2",
+     "name": "Checked=False",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "表单类",
+      "containingStateGroup": {
+       "nodeId": "402:0",
+       "name": "checkbox"
+      }
+     },
+     "component_key": "9a6bc76e713a8a962deda70f2cb1b01503a80b4f",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/402-2.png",
+     "min_node_width": 16,
+     "min_node_height": 16
+    },
+    "403:1": {
+     "node_id": "403:1",
+     "name": "Checked=True",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "表单类",
+      "containingStateGroup": {
+       "nodeId": "403:0",
+       "name": "Radio"
+      }
+     },
+     "component_key": "1279b21950c7a8b653c76eae4b13548e3cadaa3e",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/403-1.png",
+     "min_node_width": 16,
+     "min_node_height": 16
+    },
+    "403:2": {
+     "node_id": "403:2",
+     "name": "Checked=False",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "表单类",
+      "containingStateGroup": {
+       "nodeId": "403:0",
+       "name": "Radio"
+      }
+     },
+     "component_key": "c6adad30190595f529bb51f7796e860b247aaee1",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/403-2.png",
+     "min_node_width": 16,
+     "min_node_height": 16
+    },
+    "404:1": {
+     "node_id": "404:1",
+     "name": "On=True",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "表单类",
+      "containingStateGroup": {
+       "nodeId": "404:0",
+       "name": "Switch"
+      }
+     },
+     "component_key": "98489680784ab5864e712a3f9c9ffa3bea63f23e",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/404-1.png",
+     "min_node_width": 40,
+     "min_node_height": 20
+    },
+    "404:2": {
+     "node_id": "404:2",
+     "name": "On=False",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "表单类",
+      "containingStateGroup": {
+       "nodeId": "404:0",
+       "name": "Switch"
+      }
+     },
+     "component_key": "9c68de6b9778462f8cac25ac9d2fa6b3c6eedd9e",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/404-2.png",
+     "min_node_width": 40,
+     "min_node_height": 20
+    },
+    "405:1": {
+     "node_id": "405:1",
+     "name": "Search/Default",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "表单类"
+     },
+     "component_key": "82736d75476ae5b0d672e723902797be21c5a0f8",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/405-1.png",
+     "min_node_width": 240,
+     "min_node_height": 32
+    },
+    "406:1": {
+     "node_id": "406:1",
+     "name": "Type=Default",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "数据展示",
+      "containingStateGroup": {
+       "nodeId": "406:0",
+       "name": "Tag"
+      }
+     },
+     "component_key": "08182d52d93fed9bee9646c44e5a680aecbbaf0f",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/406-1.png",
+     "min_node_width": 48,
+     "min_node_height": 22
+    },
+    "406:2": {
+     "node_id": "406:2",
+     "name": "Type=Success",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "数据展示",
+      "containingStateGroup": {
+       "nodeId": "406:0",
+       "name": "Tag"
+      }
+     },
+     "component_key": "6040aff251cdac64774bf61a7f6c2e9422e11c17",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/406-2.png",
+     "min_node_width": 48,
+     "min_node_height": 22
+    },
+    "406:3": {
+     "node_id": "406:3",
+     "name": "Type=Warning",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "数据展示",
+      "containingStateGroup": {
+       "nodeId": "406:0",
+       "name": "Tag"
+      }
+     },
+     "component_key": "f4363a9aba72799db450e177c885708e3155efaf",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/406-3.png",
+     "min_node_width": 48,
+     "min_node_height": 22
+    },
+    "407:1": {
+     "node_id": "407:1",
+     "name": "Badge/Dot",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "数据展示"
+     },
+     "component_key": "21603dcbfb7681aa758897190e31a37b9ffe25df",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/407-1.png",
+     "min_node_width": 8,
+     "min_node_height": 8
+    },
+    "408:1": {
+     "node_id": "408:1",
+     "name": "Size=Default",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "数据展示",
+      "containingStateGroup": {
+       "nodeId": "408:0",
+       "name": "TABLE"
+      }
+     },
+     "component_key": "c9fc7d7d3b5500aeeb1e35beb6848e4f43b76719",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/408-1.png",
+     "min_node_width": 640,
+     "min_node_height": 240
+    },
+    "408:2": {
+     "node_id": "408:2",
+     "name": "Size=Compact",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "数据展示",
+      "containingStateGroup": {
+       "nodeId": "408:0",
+       "name": "TABLE"
+      }
+     },
+     "component_key": "1aa76436b4a7bc9a66ab59053dc58323a8409a9a",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/408-2.png",
+     "min_node_width": 640,
+     "min_node_height": 240
+    },
+    "409:1": {
+     "node_id": "409:1",
+     "name": "Breadcrumb/Default",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "导航类"
+     },
+     "component_key": "74d584023e3d68d0856ee9b6b5fdff6b54b1257f",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/409-1.png",
+     "min_node_width": 240,
+     "min_node_height": 22
+    },
+    "410:1": {
+     "node_id": "410:1",
+     "name": "Size=Default",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "导航类",
+      "containingStateGroup": {
+       "nodeId": "410:0",
+       "name": "Pagination"
+      }
+     },
+     "component_key": "0dc95eb7d186df6a2616d4070680ecfb52b7adb3",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/410-1.png",
+     "min_node_width": 360,
+     "min_node_height": 32
+    },
+    "410:2": {
+     "node_id": "410:2",
+     "name": "Size=Mini",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "导航类",
+      "containingStateGroup": {
+       "nodeId": "410:0",
+       "name": "Pagination"
+      }
+     },
+     "component_key": "901b53803bc24de73744d0de86c3fd8ca9a9f2dc",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/410-2.png",
+     "min_node_width": 360,
+     "min_node_height": 32
+    },
+    "411:1": {
+     "node_id": "411:1",
+     "name": "Type=Line",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "导航类",
+      "containingStateGroup": {
+       "nodeId": "411:0",
+       "name": "Tabs"
+      }
+     },
+     "component_key": "90d5e307434d68ca03926fe2d53c3034efa92d53",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/411-1.png",
+     "min_node_width": 320,
+     "min_node_height": 40
+    },
+    "411:2": {
+     "node_id": "411:2",
+     "name": "Type=Card",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "导航类",
+      "containingStateGroup": {
+       "nodeId": "411:0",
+       "name": "Tabs"
+      }
+     },
+     "component_key": "364b87b186edb8770becabf16800d4d358b49942",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/411-2.png",
+     "min_node_width": 320,
+     "min_node_height": 40
+    },
+    "412:1": {
+     "node_id": "412:1",
+     "name": "Header Navigation",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "导航类"
+     },
+     "component_key": "e24e3dd6857b286a02841f7afbf8e52863d97799",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/412-1.png",
+     "min_node_width": 1440,
+     "min_node_height": 56
+    },
+    "413:1": {
+     "node_id": "413:1",
+     "name": "Type=Info",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "反馈类",
+      "containingStateGroup": {
+       "nodeId": "413:0",
+       "name": "Alert"
+      }
+     },
+     "component_key": "4be42271f6ec64b57f8c88384095c49fb6e6bb60",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/413-1.png",
+     "min_node_width": 480,
+     "min_node_height": 40
+    },
+    "413:2": {
+     "node_id": "413:2",
+     "name": "Type=Success",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "反馈类",
+      "containingStateGroup": {
+       "nodeId": "413:0",
+       "name": "Alert"
+      }
+     },
+     "component_key": "9d347df5e390fa6293e24017c3e02e78250485a0",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/413-2.png",
+     "min_node_width": 480,
+     "min_node_height": 40
+    },
+    "413:3": {
+     "node_id": "413:3",
+     "name": "Type=Warning",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "反馈类",
+      "containingStateGroup": {
+       "nodeId": "413:0",
+       "name": "Alert"
+      }
+     },
+     "component_key": "8198b4783af885c132c6f56701861e7ce6c18a1c",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/413-3.png",
+     "min_node_width": 480,
+     "min_node_height": 40
+    },
+    "413:4": {
+     "node_id": "413:4",
+     "name": "Type=Error",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "反馈类",
+      "containingStateGroup": {
+       "nodeId": "413:0",
+       "name": "Alert"
+      }
+     },
+     "component_key": "0b6019a7cd099b850b8762d5b56a131f74ec212d",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/413-4.png",
+     "min_node_width": 480,
+     "min_node_height": 40
+    },
+    "414:1": {
+     "node_id": "414:1",
+     "name": "Dialog/Basic",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "反馈类"
+     },
+     "component_key": "ebc2832d6258e37db03283a4719e4ef230ca3f7d",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/414-1.png",
+     "min_node_width": 480,
+     "min_node_height": 240
+    },
+    "415:1": {
+     "node_id": "415:1",
+     "name": "Toast",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "400:9",
+      "name": "反馈类"
+     },
+     "component_key": "2630b6b253a0313e5df7ee1400e77baf050fb5dd",
+     "file_key": "8mM_mVuB2jY7d4T0oqFCTg",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/415-1.png",
+     "min_node_width": 200,
+     "min_node_height": 40
+    }
+   }
+  },
+  "ICTv300oldLibKey0000001": {
+   "file_key": "ICTv300oldLibKey0000001",
+   "components": {
+    "501:1": {
+     "node_id": "501:1",
+     "name": "Type=Primary",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "500:9",
+      "name": "基础类",
+      "containingStateGroup": {
+       "nodeId": "501:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "8387b9d372017279e6cfda9474c6b2259682ca5d",
+     "file_key": "ICTv300oldLibKey0000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/501-1.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "501:2": {
+     "node_id": "501:2",
+     "name": "Type=Secondary",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "500:9",
+      "name": "基础类",
+      "containingStateGroup": {
+       "nodeId": "501:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "ebda0c4e8a2e8df158b6728ee0db65697cade239",
+     "file_key": "ICTv300oldLibKey0000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/501-2.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "502:1": {
+     "node_id": "502:1",
+     "name": "Input",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "500:9",
+      "name": "表单类"
+     },
+     "component_key": "a3f112bcc7f9e7a19769fdbe4d1e9a4299208ee2",
+     "file_key": "ICTv300oldLibKey0000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/502-1.png",
+     "min_node_width": 240,
+     "min_node_height": 32
+    },
+    "503:1": {
+     "node_id": "503:1",
+     "name": "Tag",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "500:9",
+      "name": "数据展示"
+     },
+     "component_key": "ad20355f2e76899f53a99b4750af9f2fb68017c1",
+     "file_key": "ICTv300oldLibKey0000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/503-1.png",
+     "min_node_width": 48,
+     "min_node_height": 22
+    },
+    "504:1": {
+     "node_id": "504:1",
+     "name": ".base/Shape",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "500:9",
+      "name": ".base"
+     },
+     "component_key": "a618dc88067567135155fc07e85c3d8624cdf9eb",
+     "file_key": "ICTv300oldLibKey0000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/504-1.png",
+     "min_node_width": 10,
+     "min_node_height": 10
+    }
+   }
+  },
+  "ICTdcLibKey00000000001": {
+   "file_key": "ICTdcLibKey00000000001",
+   "components": {
+    "521:1": {
+     "node_id": "521:1",
+     "name": "Type=Primary",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "520:9",
+      "name": "基础类",
+      "containingStateGroup": {
+       "nodeId": "521:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "413aba3817f2e1efd369399f9fcacf21d86de06f",
+     "file_key": "ICTdcLibKey00000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/521-1.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "522:1": {
+     "node_id": "522:1",
+     "name": "Topology Node",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "520:9",
+      "name": "数据展示"
+     },
+     "component_key": "04df1971fcd23b292c338ff6f247c686ee137066",
+     "file_key": "ICTdcLibKey00000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/522-1.png",
+     "min_node_width": 64,
+     "min_node_height": 64
+    },
+    "523:1": {
+     "node_id": "523:1",
+     "name": "Type=Basic",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "520:9",
+      "name": "数据展示",
+      "containingStateGroup": {
+       "nodeId": "523:0",
+       "name": "Card"
+      }
+     },
+     "component_key": "42bd635973a1c1b0e46afc9d25942990a746041c",
+     "file_key": "ICTdcLibKey00000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/523-1.png",
+     "min_node_width": 320,
+     "min_node_height": 180
+    },
+    "523:2": {
+     "node_id": "523:2",
+     "name": "Type=Stat",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "520:9",
+      "name": "数据展示",
+      "containingStateGroup": {
+       "nodeId": "523:0",
+       "name": "Card"
+      }
+     },
+     "component_key": "d0f653ae8269fe74d04d004f73aeddc75bc2914b",
+     "file_key": "ICTdcLibKey00000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/523-2.png",
+     "min_node_width": 320,
+     "min_node_height": 180
+    }
+   }
+  },
+  "HMOS500LibKey000000001": {
+   "file_key": "HMOS500LibKey000000001",
+   "components": {
+    "541:1": {
+     "node_id": "541:1",
+     "name": "Type=Capsule",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "540:9",
+      "name": "基础",
+      "containingStateGroup": {
+       "nodeId": "541:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "d3102dcedede98c4f5c5e3d8a3063ea6216dc542",
+     "file_key": "HMOS500LibKey000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/541-1.png",
+     "min_node_width": 120,
+     "min_node_height": 40
+    },
+    "541:2": {
+     "node_id": "541:2",
+     "name": "Type=Normal",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "540:9",
+      "name": "基础",
+      "containingStateGroup": {
+       "nodeId": "541:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "d74806d7c3fded0c88b247c9f21af0770b19c8a1",
+     "file_key": "HMOS500LibKey000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/541-2.png",
+     "min_node_width": 120,
+     "min_node_height": 40
+    },
+    "542:1": {
+     "node_id": "542:1",
+     "name": "Switch",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "540:9",
+      "name": "基础"
+     },
+     "component_key": "e4040137e3df13af20696424e0b7ab5d7f682cf0",
+     "file_key": "HMOS500LibKey000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/542-1.png",
+     "min_node_width": 36,
+     "min_node_height": 20
+    },
+    "543:1": {
+     "node_id": "543:1",
+     "name": "Type=Bottom",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "540:9",
+      "name": "导航",
+      "containingStateGroup": {
+       "nodeId": "543:0",
+       "name": "Tabs"
+      }
+     },
+     "component_key": "dacc908f98a4d9f641196ddb8751c9b59888d660",
+     "file_key": "HMOS500LibKey000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/543-1.png",
+     "min_node_width": 360,
+     "min_node_height": 56
+    },
+    "543:2": {
+     "node_id": "543:2",
+     "name": "Type=Top",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "540:9",
+      "name": "导航",
+      "containingStateGroup": {
+       "nodeId": "543:0",
+       "name": "Tabs"
+      }
+     },
+     "component_key": "f395cb086d90d0a857d33b390e2aa71f03f1eabc",
+     "file_key": "HMOS500LibKey000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/543-2.png",
+     "min_node_width": 360,
+     "min_node_height": 56
+    },
+    "544:1": {
+     "node_id": "544:1",
+     "name": "Side Navigation",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "540:9",
+      "name": "导航"
+     },
+     "component_key": "345717158f20012c8bb2419369e90415edc8095b",
+     "file_key": "HMOS500LibKey000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/544-1.png",
+     "min_node_width": 240,
+     "min_node_height": 640
+    },
+    "545:1": {
+     "node_id": "545:1",
+     "name": "Type=Alert",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "540:9",
+      "name": "反馈",
+      "containingStateGroup": {
+       "nodeId": "545:0",
+       "name": "Dialog"
+      }
+     },
+     "component_key": "89f759a0fbe6b42c9ec8b6b4fdee5b5ae46b0190",
+     "file_key": "HMOS500LibKey000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/545-1.png",
+     "min_node_width": 328,
+     "min_node_height": 180
+    },
+    "545:2": {
+     "node_id": "545:2",
+     "name": "Type=Confirm",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "540:9",
+      "name": "反馈",
+      "containingStateGroup": {
+       "nodeId": "545:0",
+       "name": "Dialog"
+      }
+     },
+     "component_key": "469c8befa5bf0449e4d87b85696c2d51b666da8e",
+     "file_key": "HMOS500LibKey000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/545-2.png",
+     "min_node_width": 328,
+     "min_node_height": 180
+    },
+    "546:1": {
+     "node_id": "546:1",
+     "name": "Toast",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "540:9",
+      "name": "反馈"
+     },
+     "component_key": "c572d4f66f0b1efe67fe7665c56778f048d4b665",
+     "file_key": "HMOS500LibKey000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/546-1.png",
+     "min_node_width": 200,
+     "min_node_height": 36
+    }
+   }
+  },
+  "HMOS410LibKey000000001": {
+   "file_key": "HMOS410LibKey000000001",
+   "components": {
+    "561:1": {
+     "node_id": "561:1",
+     "name": "Button",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "560:9",
+      "name": "基础"
+     },
+     "component_key": "c878cd15d0eabad0d1576e2637f56a9e73328195",
+     "file_key": "HMOS410LibKey000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/561-1.png",
+     "min_node_width": 120,
+     "min_node_height": 40
+    },
+    "562:1": {
+     "node_id": "562:1",
+     "name": "Switch",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "560:9",
+      "name": "基础"
+     },
+     "component_key": "c5746984ab593940065ee815cc90be331d33f71e",
+     "file_key": "HMOS410LibKey000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/562-1.png",
+     "min_node_width": 36,
+     "min_node_height": 20
+    },
+    "563:1": {
+     "node_id": "563:1",
+     "name": "Dialog",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "560:9",
+      "name": "反馈"
+     },
+     "component_key": "5ab7392726e06392df9373670ec61884586f6325",
+     "file_key": "HMOS410LibKey000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/563-1.png",
+     "min_node_width": 328,
+     "min_node_height": 180
+    }
+   }
+  },
+  "WEARLibKey000000000001": {
+   "file_key": "WEARLibKey000000000001",
+   "components": {
+    "581:1": {
+     "node_id": "581:1",
+     "name": "Button",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "580:9",
+      "name": "基础"
+     },
+     "component_key": "9026afd82d7418cda8fb774a92b8a2cf37bc685f",
+     "file_key": "WEARLibKey000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/581-1.png",
+     "min_node_width": 96,
+     "min_node_height": 40
+    },
+    "582:1": {
+     "node_id": "582:1",
+     "name": "Arc Slider",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "580:9",
+      "name": "基础"
+     },
+     "component_key": "fe790d10a74299f318c1b2c4eda85829bac10f33",
+     "file_key": "WEARLibKey000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/582-1.png",
+     "min_node_width": 200,
+     "min_node_height": 200
+    }
+   }
+  },
+  "HWCDevUILibKey00000001": {
+   "file_key": "HWCDevUILibKey00000001",
+   "components": {
+    "601:1": {
+     "node_id": "601:1",
+     "name": "Type=Primary",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "600:9",
+      "name": "通用",
+      "containingStateGroup": {
+       "nodeId": "601:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "04bf6eadf56a260caae80bfdfcc02b0469f022d6",
+     "file_key": "HWCDevUILibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/601-1.png",
+     "min_node_width": 80,
+     "min_node_height": 28
+    },
+    "601:2": {
+     "node_id": "601:2",
+     "name": "Type=Common",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "600:9",
+      "name": "通用",
+      "containingStateGroup": {
+       "nodeId": "601:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "74237865bd01bba80d71cfbea300bfe2dff5b75b",
+     "file_key": "HWCDevUILibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/601-2.png",
+     "min_node_width": 80,
+     "min_node_height": 28
+    },
+    "601:3": {
+     "node_id": "601:3",
+     "name": "Type=Text",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "600:9",
+      "name": "通用",
+      "containingStateGroup": {
+       "nodeId": "601:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "73e0884192a6aca341ab9242e1968c122155e995",
+     "file_key": "HWCDevUILibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/601-3.png",
+     "min_node_width": 80,
+     "min_node_height": 28
+    },
+    "602:1": {
+     "node_id": "602:1",
+     "name": "Input",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "600:9",
+      "name": "数据录入"
+     },
+     "component_key": "e16cd0506a54366328edb72d9678334b0520e965",
+     "file_key": "HWCDevUILibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/602-1.png",
+     "min_node_width": 240,
+     "min_node_height": 28
+    },
+    "603:1": {
+     "node_id": "603:1",
+     "name": "Checkbox",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "600:9",
+      "name": "数据录入"
+     },
+     "component_key": "d096bd356c1959afd8eb21af442d6f9320e6d827",
+     "file_key": "HWCDevUILibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/603-1.png",
+     "min_node_width": 16,
+     "min_node_height": 16
+    },
+    "604:1": {
+     "node_id": "604:1",
+     "name": "Table",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "600:9",
+      "name": "数据展示"
+     },
+     "component_key": "617f61b8c15170a3a210a9acf31f9a3d62870dea",
+     "file_key": "HWCDevUILibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/604-1.png",
+     "min_node_width": 640,
+     "min_node_height": 240
+    },
+    "605:1": {
+     "node_id": "605:1",
+     "name": "Timeline",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "600:9",
+      "name": "数据展示"
+     },
+     "component_key": "616a905fe464db6a6408006250d3b732916b77f8",
+     "file_key": "HWCDevUILibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/605-1.png",
+     "min_node_width": 240,
+     "min_node_height": 200
+    },
+    "606:1": {
+     "node_id": "606:1",
+     "name": "Pagination",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "600:9",
+      "name": "导航"
+     },
+     "component_key": "d5838a3cd6dccce569b437282927883d38caa94f",
+     "file_key": "HWCDevUILibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/606-1.png",
+     "min_node_width": 360,
+     "min_node_height": 28
+    },
+    "607:1": {
+     "node_id": "607:1",
+     "name": "Breadcrumb",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "600:9",
+      "name": "导航"
+     },
+     "component_key": "2bd4db8b7d996c805b126b9e1c87ecf80f657799",
+     "file_key": "HWCDevUILibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/607-1.png",
+     "min_node_width": 240,
+     "min_node_height": 20
+    },
+    "608:1": {
+     "node_id": "608:1",
+     "name": "Position=Right",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "600:9",
+      "name": "反馈",
+      "containingStateGroup": {
+       "nodeId": "608:0",
+       "name": "Drawer"
+      }
+     },
+     "component_key": "c362b2406e450dcb412da934a2c56039702c11a2",
+     "file_key": "HWCDevUILibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/608-1.png",
+     "min_node_width": 400,
+     "min_node_height": 640
+    },
+    "608:2": {
+     "node_id": "608:2",
+     "name": "Position=Left",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "600:9",
+      "name": "反馈",
+      "containingStateGroup": {
+       "nodeId": "608:0",
+       "name": "Drawer"
+      }
+     },
+     "component_key": "6584c08020679f0f5aa55cf8f96eb348225fb262",
+     "file_key": "HWCDevUILibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/608-2.png",
+     "min_node_width": 400,
+     "min_node_height": 640
+    }
+   }
+  },
+  "HWCConsoleLibKey000001": {
+   "file_key": "HWCConsoleLibKey000001",
+   "components": {
+    "621:1": {
+     "node_id": "621:1",
+     "name": "Header Navigation",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "620:9",
+      "name": "框架"
+     },
+     "component_key": "ddf61e66f0b0379af36661905210090f24951b01",
+     "file_key": "HWCConsoleLibKey000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/621-1.png",
+     "min_node_width": 1440,
+     "min_node_height": 48
+    },
+    "622:1": {
+     "node_id": "622:1",
+     "name": "Side Navigation",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "620:9",
+      "name": "框架"
+     },
+     "component_key": "5a58ea3cf5a085aeba89f4bff757590e1ba9e37b",
+     "file_key": "HWCConsoleLibKey000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/622-1.png",
+     "min_node_width": 220,
+     "min_node_height": 720
+    },
+    "623:1": {
+     "node_id": "623:1",
+     "name": "Button",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "620:9",
+      "name": "通用"
+     },
+     "component_key": "794c28fa295d7f722f3b1420bb13d64186720015",
+     "file_key": "HWCConsoleLibKey000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/623-1.png",
+     "min_node_width": 80,
+     "min_node_height": 28
+    }
+   }
+  },
+  "BPITLibKey000000000001": {
+   "file_key": "BPITLibKey000000000001",
+   "components": {
+    "641:1": {
+     "node_id": "641:1",
+     "name": "Button",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "640:9",
+      "name": "基础"
+     },
+     "component_key": "f7afa707623e74dae8d491b2cff862995d7eb175",
+     "file_key": "BPITLibKey000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/641-1.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "642:1": {
+     "node_id": "642:1",
+     "name": "Layout=Vertical",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "640:9",
+      "name": "表单",
+      "containingStateGroup": {
+       "nodeId": "642:0",
+       "name": "Form"
+      }
+     },
+     "component_key": "e3e3fad34d30b5ff172d83648b71b4f9f5748585",
+     "file_key": "BPITLibKey000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/642-1.png",
+     "min_node_width": 480,
+     "min_node_height": 320
+    },
+    "642:2": {
+     "node_id": "642:2",
+     "name": "Layout=Horizontal",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "640:9",
+      "name": "表单",
+      "containingStateGroup": {
+       "nodeId": "642:0",
+       "name": "Form"
+      }
+     },
+     "component_key": "0f823e78dee6c4572264c31d6321deae49b8a00a",
+     "file_key": "BPITLibKey000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/642-2.png",
+     "min_node_width": 480,
+     "min_node_height": 320
+    },
+    "643:1": {
+     "node_id": "643:1",
+     "name": "Numeric",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "640:9",
+      "name": "表单"
+     },
+     "component_key": "63d513becd096adbb3a05b89ffaa67e54bb63d99",
+     "file_key": "BPITLibKey000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/643-1.png",
+     "min_node_width": 120,
+     "min_node_height": 32
+    },
+    "644:1": {
+     "node_id": "644:1",
+     "name": "Link",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "640:9",
+      "name": "基础"
+     },
+     "component_key": "b920907b5c05002ea79f3cec662217e65987d404",
+     "file_key": "BPITLibKey000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/644-1.png",
+     "min_node_width": 60,
+     "min_node_height": 22
+    }
+   }
+  },
+  "DEFusionLibKey00000001": {
+   "file_key": "DEFusionLibKey00000001",
+   "components": {
+    "661:1": {
+     "node_id": "661:1",
+     "name": "Button",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "660:9",
+      "name": "基础"
+     },
+     "component_key": "aea9e25f53b8b6631cc89cfdca8370c80c29aef2",
+     "file_key": "DEFusionLibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/661-1.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "662:1": {
+     "node_id": "662:1",
+     "name": "Energy Flow",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "660:9",
+      "name": "数据展示"
+     },
+     "component_key": "e84a3857cfe4e63447b32b60ffe1c1f1928a61b5",
+     "file_key": "DEFusionLibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/662-1.png",
+     "min_node_width": 480,
+     "min_node_height": 240
+    },
+    "663:1": {
+     "node_id": "663:1",
+     "name": "KPI Card",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "660:9",
+      "name": "数据展示"
+     },
+     "component_key": "92786874037931d28aa2b2616ce2259648cebfa4",
+     "file_key": "DEFusionLibKey00000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/663-1.png",
+     "min_node_width": 240,
+     "min_node_height": 120
+    }
+   }
+  },
+  "HiSiLibKey000000000001": {
+   "file_key": "HiSiLibKey000000000001",
+   "components": {
+    "681:1": {
+     "node_id": "681:1",
+     "name": "Button",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "680:9",
+      "name": "基础"
+     },
+     "component_key": "b4df2f07ffa01c62d9a749b51aeb65984ee628d0",
+     "file_key": "HiSiLibKey000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/681-1.png",
+     "min_node_width": 72,
+     "min_node_height": 28
+    },
+    "682:1": {
+     "node_id": "682:1",
+     "name": "Register Table",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "680:9",
+      "name": "工具"
+     },
+     "component_key": "8ef43bdb45267d059da5f18ca0a9757a75ac5680",
+     "file_key": "HiSiLibKey000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/682-1.png",
+     "min_node_width": 640,
+     "min_node_height": 240
+    }
+   }
+  },
+  "GTSLibKey0000000000001": {
+   "file_key": "GTSLibKey0000000000001",
+   "components": {
+    "701:1": {
+     "node_id": "701:1",
+     "name": "Type=Primary",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "700:9",
+      "name": "基础",
+      "containingStateGroup": {
+       "nodeId": "701:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "24bd5fcecbea4cd07f18a8bcce87fe894e6605c2",
+     "file_key": "GTSLibKey0000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/701-1.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "701:2": {
+     "node_id": "701:2",
+     "name": "Type=Secondary",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "700:9",
+      "name": "基础",
+      "containingStateGroup": {
+       "nodeId": "701:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "6aca9d3f0858044f44b99f4b0a963935472d879c",
+     "file_key": "GTSLibKey0000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/701-2.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "702:1": {
+     "node_id": "702:1",
+     "name": "Mode=Left",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "700:9",
+      "name": "数据展示",
+      "containingStateGroup": {
+       "nodeId": "702:0",
+       "name": "Timeline"
+      }
+     },
+     "component_key": "5e2c6b3b7663794e62c91339d82afa9bbc5853ba",
+     "file_key": "GTSLibKey0000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/702-1.png",
+     "min_node_width": 320,
+     "min_node_height": 240
+    },
+    "702:2": {
+     "node_id": "702:2",
+     "name": "Mode=Alternate",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "700:9",
+      "name": "数据展示",
+      "containingStateGroup": {
+       "nodeId": "702:0",
+       "name": "Timeline"
+      }
+     },
+     "component_key": "1350bcf7f44f4d8effe6b4cc0df45e8266ee15c9",
+     "file_key": "GTSLibKey0000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/702-2.png",
+     "min_node_width": 320,
+     "min_node_height": 240
+    },
+    "703:1": {
+     "node_id": "703:1",
+     "name": "Card",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "700:9",
+      "name": "数据展示"
+     },
+     "component_key": "d20a8195caefa5caeaf5b55c5173e1c9f8916562",
+     "file_key": "GTSLibKey0000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/703-1.png",
+     "min_node_width": 320,
+     "min_node_height": 180
+    },
+    "704:1": {
+     "node_id": "704:1",
+     "name": "Text-to-UI Icon/home",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "700:9",
+      "name": "Text-to-UI Icon"
+     },
+     "component_key": "3f1a23d12d70e1e02a3c5a4d0b55c8393d8a03f5",
+     "file_key": "GTSLibKey0000000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/704-1.png",
+     "min_node_width": 16,
+     "min_node_height": 16
+    }
+   }
+  },
+  "HDBaseLibKey0000000001": {
+   "file_key": "HDBaseLibKey0000000001",
+   "components": {
+    "721:1": {
+     "node_id": "721:1",
+     "name": "Type=Primary",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "720:9",
+      "name": "基础",
+      "containingStateGroup": {
+       "nodeId": "721:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "f248ef4e0480db10197dab00f8cd9ac4e7104264",
+     "file_key": "HDBaseLibKey0000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/721-1.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "721:2": {
+     "node_id": "721:2",
+     "name": "Type=Secondary",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "720:9",
+      "name": "基础",
+      "containingStateGroup": {
+       "nodeId": "721:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "478ed2be4d9344a5efdb0c04cc4d861f45b9a06a",
+     "file_key": "HDBaseLibKey0000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/721-2.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "721:3": {
+     "node_id": "721:3",
+     "name": "Type=Text",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "720:9",
+      "name": "基础",
+      "containingStateGroup": {
+       "nodeId": "721:0",
+       "name": "Button"
+      }
+     },
+     "component_key": "eda87f37e7f59f313a1a47431d7734fbb48be100",
+     "file_key": "HDBaseLibKey0000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/721-3.png",
+     "min_node_width": 80,
+     "min_node_height": 32
+    },
+    "722:1": {
+     "node_id": "722:1",
+     "name": "Link",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "720:9",
+      "name": "基础"
+     },
+     "component_key": "74cabd025e7c59bff1d0882d611aa5d8e337d5d1",
+     "file_key": "HDBaseLibKey0000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/722-1.png",
+     "min_node_width": 60,
+     "min_node_height": 22
+    },
+    "723:1": {
+     "node_id": "723:1",
+     "name": "Input",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "720:9",
+      "name": "表单"
+     },
+     "component_key": "6db5e8c2aca1c9c4f81742ffebdfe3a71ebf17c9",
+     "file_key": "HDBaseLibKey0000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/723-1.png",
+     "min_node_width": 240,
+     "min_node_height": 32
+    },
+    "724:1": {
+     "node_id": "724:1",
+     "name": "Size=M",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "720:9",
+      "name": "表单",
+      "containingStateGroup": {
+       "nodeId": "724:0",
+       "name": "Numeric"
+      }
+     },
+     "component_key": "41dc7ffa77024ad1c062dc3b12091e82495c5707",
+     "file_key": "HDBaseLibKey0000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/724-1.png",
+     "min_node_width": 120,
+     "min_node_height": 32
+    },
+    "724:2": {
+     "node_id": "724:2",
+     "name": "Size=S",
+     "isVariant": true,
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "720:9",
+      "name": "表单",
+      "containingStateGroup": {
+       "nodeId": "724:0",
+       "name": "Numeric"
+      }
+     },
+     "component_key": "c3228eb2e026238ea0d448eaa2c0976f407383ad",
+     "file_key": "HDBaseLibKey0000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/724-2.png",
+     "min_node_width": 120,
+     "min_node_height": 32
+    },
+    "725:1": {
+     "node_id": "725:1",
+     "name": "Badge",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "720:9",
+      "name": "数据展示"
+     },
+     "component_key": "c951e6f055dff27ce95793dc064b0bf50e1844f2",
+     "file_key": "HDBaseLibKey0000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/725-1.png",
+     "min_node_width": 20,
+     "min_node_height": 16
+    },
+    "726:1": {
+     "node_id": "726:1",
+     "name": "TUI-SVG/arrow",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "720:9",
+      "name": "TUI-SVG"
+     },
+     "component_key": "62862a44c598c83e413c194275cbbf9e462d4b2f",
+     "file_key": "HDBaseLibKey0000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/726-1.png",
+     "min_node_width": 16,
+     "min_node_height": 16
+    }
+   }
+  },
+  "HDBizLibKey00000000001": {
+   "file_key": "HDBizLibKey00000000001",
+   "components": {
+    "741:1": {
+     "node_id": "741:1",
+     "name": "Approval Flow",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "740:9",
+      "name": "业务"
+     },
+     "component_key": "33dcd09d0df7ecb5954d1898fb02dcee80aceea4",
+     "file_key": "HDBizLibKey00000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/741-1.png",
+     "min_node_width": 640,
+     "min_node_height": 200
+    },
+    "742:1": {
+     "node_id": "742:1",
+     "name": "Card",
+     "containing_frame": {
+      "pageId": "1:1",
+      "pageName": "Components",
+      "nodeId": "740:9",
+      "name": "业务"
+     },
+     "component_key": "8d0daa2abe9c1455b0d503f424178b029b2f1f36",
+     "file_key": "HDBizLibKey00000000001",
+     "thumbnail_url": "/static/design-systems/pixso-thumbs/742-1.png",
+     "min_node_width": 320,
+     "min_node_height": 180
     }
    }
   }

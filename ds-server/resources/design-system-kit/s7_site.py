@@ -47,6 +47,8 @@ JS = (HERE / "site.js").read_text().replace("</", "<\\/")
 # 订阅的 Pixso 组件库列表（ESM 模块，正式环境由运维替换这个文件）：以模块脚本写进页面，挂到 window 上给 site.js 用；没有这个文件就不放
 _LIB = HERE / "pixso-libraries.mjs"
 LIBJS = (_LIB.read_text() + "\nwindow.fetchSubscribedLibraries=fetchSubscribedLibraries;\n").replace("</", "<\\/") if _LIB.exists() else ""
+# 组件库解析与按名称自动匹配（纯函数，挂到 window.PixsoMatch 上给 site.js 用；单测也读这个文件）
+MATCHJS = (HERE / "pixso-match.js").read_text().replace("</", "<\\/")
 INIT = ("window.ICONS=" + json.dumps(icons, ensure_ascii=False) + ";window.SITE=" + json.dumps(CFG, ensure_ascii=False) + ";").replace("</", "<\\/")
 
 (work / "index.html").write_text(f"""<!doctype html>
@@ -56,6 +58,8 @@ INIT = ("window.ICONS=" + json.dumps(icons, ensure_ascii=False) + ";window.SITE=
 <body><div class="dsd" id="app"></div>
 <script>{INIT}</script>
 {f'<script type="module">{LIBJS}</script>' if LIBJS else ""}
+<script>
+{MATCHJS}</script>
 <script>
 {JS}</script>
 </body></html>
