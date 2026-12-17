@@ -279,7 +279,7 @@ function styleView(st){st=st||{own:[],shared:[]};
  if(!st.own.length&&!st.shared.length)return `<p class="ce-hint">无</p>`;
  const grp=(t,sub,list,shared)=>list.length?`<div class="sv-grp"><h4>${t}<span>${list.length} 条</span></h4>${sub?`<p class="sv-sub">${sub}</p>`:""}${list.map(r=>styleRule(r,shared)).join("")}</div>`:"";
  return `${grp("组件样式","",st.own,false)}${grp("公共样式","",st.shared,true)}`}
-/* 编辑组件右侧：基础信息（名称、分类、类名、状态、Pixso 设计稿）/ 用法说明（先看，点编辑图标整体编辑；发布后给 Agent 看）/ 代码示意（引用的 Token） */
+/* 编辑组件右侧：基础信息（名称、分类、类名、状态、设计组件）/ 用法说明（先看，点编辑图标整体编辑；发布后给 Agent 看）/ 代码示意（引用的 Token） */
 function componentPanes(k,el,group){const d=M.data&&M.data.components[k];if(!d)return null;const cur=M.edits.components[k]||{},dep=d.status==="deprecated";
  /* 停用 / 恢复：开关只改这个弹窗里的状态，点「保存」后和其他修改一起暂存，「完成」时写入草稿 */
  let st=cur.status||d.status||"stable";const stHint=()=>st===d.status?"":st==="deprecated"?"保存后停用：样式保留，旧页面不受影响；发布后 Agent 不再使用它":"保存后恢复使用";
@@ -287,7 +287,7 @@ function componentPanes(k,el,group){const d=M.data&&M.data.components[k];if(!d)r
  const info=`<div data-pane="info"><dl class="ce-kv"><dt>名称</dt><dd>${esc(d.name)} <span class="ce-muted">${esc(d.enName)}</span></dd><dt>分类</dt><dd>${group&&!isFlat(D.components)?esc(group):'<span class="ce-muted0">暂无分类</span>'}</dd>
   <dt>状态</dt><dd><span class="ce-inline"><button type="button" role="switch" aria-checked="${st!=="deprecated"}" class="ce-switch ${st==="deprecated"?"":"on"}" data-st title="${st==="deprecated"?"恢复使用":"停用"}"><i></i></button><span class="ce-muted0" data-st-label>${st==="deprecated"?"已停用":"使用中"}</span>${dep&&st==="deprecated"?`<button type="button" class="ce-link danger" data-sop="delete" ${d.deprecationPublished?"":'disabled title="停用发布后才能删除"'}>删除</button>`:""}</span></dd></dl>
   <p class="ce-st-hint" data-st-hint ${stHint()?"":"hidden"}>${esc(stHint())}</p>
-  <h4 class="ce-h">Pixso 设计稿</h4></div>`;
+  <h4 class="ce-h">设计组件</h4></div>`;
  const text=`<div data-pane="docs" style="display:none"><div data-docs-view><button type="button" class="ce-edit btn-edit" data-docs-edit>编辑</button>
   <div class="pd-doc"><h4>简介</h4><p>${esc(docs.summary)||'<span class="unsaid">无</span>'}</p><h4>适用场景</h4>${ul(docs.use)}<h4>禁止用法</h4>${ul(docs.dont)}</div></div>
   <div data-docs-form hidden><div class="ed-fields"><label class="full">简介<textarea data-sum rows="2">${esc(docs.summary)}</textarea></label><label class="full">适用场景<textarea data-use rows="6" placeholder="每行一条">${esc(lines(docs.use))}</textarea></label><label class="full">禁止用法<textarea data-dont rows="5" placeholder="每行一条">${esc(lines(docs.dont))}</textarea></label></div>
@@ -468,30 +468,38 @@ async function openLibPicker(onPick){
    库列表：fetchSubscribedLibraries（pixso-libraries.mjs，内网替换那个文件）；组件明细：relayFetch(LIB_DETAIL)（门户中继请求网关 /main/…）。
    匹配规则在 PixsoMatch.matchComponents：名称不区分大小写；已经有关联的组件保留、不覆盖。
    「确定」只改编辑中的关联（M.draft），点「完成」存进本机草稿，发布后生效（和单个组件「编辑」走同一条链路）。 */
-/* 库图标：蓝底圆角方块 + 白色圆环（参考设计稿；库数据里的 icon 目前只是 key，没有图） */
-const LIB_RING='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5.2 15.6A7.6 7.6 0 1 1 18.8 15.6"/><path d="M7.4 19.3h9.2"/></svg>';
-const libIco=()=>`<span class="lk-ico">${LIB_RING}</span>`;
+/* 选库弹窗的图标都取自设计稿（Pixso 2:5270 导出的 SVG）：库图标 = 蓝底圆角方块 + 白色 logo；对勾、箭头、搜索、关闭 */
+const LIB_LOGO='<svg viewBox="0 0 13.7144 13.7143" fill="#fff"><path d="M13.1258 6.84569C13.1258 5.71045 12.8439 4.66283 12.2801 3.70283C11.7201 2.74283 10.9601 1.98092 10.0001 1.41711C9.04005 0.857114 7.99243 0.577114 6.85719 0.577114C5.72196 0.577114 4.67434 0.857114 3.71434 1.41711C2.75434 1.98092 1.99434 2.74283 1.43434 3.70283C0.870528 4.66283 0.588623 5.71045 0.588623 6.84569L1.93148 6.84569C1.93148 5.94664 2.15434 5.11997 2.60005 4.36569C3.04196 3.6114 3.64005 3.01521 4.39434 2.57711C5.14862 2.13902 5.96958 1.91997 6.85719 1.91997C7.74481 1.91997 8.56577 2.13902 9.32005 2.57711C10.0743 3.01521 10.6724 3.6114 11.1143 4.36569C11.5601 5.11997 11.7829 5.94664 11.7829 6.84569L13.1258 6.84569Z"/><path d="M0.628662 7.55429C0.704853 8.09524 0.828662 8.60381 1.00009 9.08L2.46866 9.08C2.23247 8.60381 2.07247 8.09524 1.98866 7.55429L0.628662 7.55429ZM11.7258 7.55429C11.642 8.09524 11.482 8.60381 11.2458 9.08L12.7144 9.08C12.8858 8.60381 13.0096 8.09524 13.0858 7.55429L11.7258 7.55429ZM4.37723 11.0971C4.12961 10.9486 3.89533 10.779 3.67438 10.5886C3.45723 10.3943 3.25152 10.1886 3.05723 9.97143L1.42866 9.97143C1.65723 10.3638 1.93533 10.739 2.26295 11.0971L4.37723 11.0971ZM11.4515 11.0971C11.7791 10.739 12.0572 10.3638 12.2858 9.97143L10.6572 9.97143C10.2725 10.4286 9.83247 10.8038 9.33723 11.0971L11.4515 11.0971ZM3.29152 11.9886C3.802 12.3429 4.36009 12.6171 4.96581 12.8114C5.56771 13.0019 6.19819 13.0971 6.85723 13.0971C7.51628 13.0971 8.14676 13.0019 8.74866 12.8114C9.35438 12.6171 9.91247 12.3429 10.4229 11.9886L3.29152 11.9886Z"/></svg>';
+const libIco=()=>`<span class="lk-ico">${LIB_LOGO}</span>`;
 const libSub=l=>[l.version&&`版本 ${l.version}`,l.componentCount!=null&&`${l.componentCount}个组件`].filter(Boolean).map(esc).join(" ");
-const CHECK_SVG='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.4l3.8 3.6L14 4"/></svg>';
+const CHECK_SVG='<svg viewBox="0 0 16 16"><path fill="rgba(0,0,0,.9)" d="M6.33336 12.1267C6.51558 12.1267 6.69336 12.0933 6.86669 12.0267C7.03558 11.9556 7.18447 11.8556 7.31336 11.7267L14.3534 4.72C14.4467 4.62222 14.4934 4.50444 14.4934 4.36667C14.4934 4.22889 14.4467 4.11111 14.3534 4.01333C14.2556 3.90667 14.1378 3.85333 14 3.85333C13.8623 3.85333 13.74 3.90667 13.6334 4.01333L6.59336 11.0267C6.51781 11.0978 6.43114 11.1333 6.33336 11.1333C6.24003 11.1333 6.15558 11.0978 6.08003 11.0267L2.35336 7.32667C2.25558 7.22 2.13781 7.16889 2.00003 7.17333C1.86225 7.18222 1.74447 7.23333 1.64669 7.32667C1.54003 7.42444 1.48669 7.54222 1.48669 7.68C1.48669 7.81778 1.54003 7.93555 1.64669 8.03333L5.37336 11.7267C5.50225 11.8556 5.64892 11.9556 5.81336 12.0267C5.98225 12.0933 6.15558 12.1267 6.33336 12.1267Z"/></svg>';
+const LK_ARROW='<svg viewBox="0 0 12.0049 12"><path fill="#191919" fill-rule="evenodd" transform="matrix(-1,0,0,1,12.0049,2.99768)" d="M11.8356 1.0176L6.43564 6.65238C6.29125 6.79076 6.1303 6.8765 5.98891 6.87349C5.84753 6.87048 5.70764 6.79678 5.56926 6.65238L0.169259 1.0176C-0.0632212 0.775007 -0.0552793 0.40174 0.187309 0.169259C0.429897 -0.063221 0.803165 -0.0552791 1.03564 0.187309L6.00245 5.37006L10.9693 0.187309C11.2017 -0.0552798 11.575 -0.0632209 11.8176 0.169259C12.0602 0.401739 12.0681 0.775007 11.8356 1.0176Z"/></svg>';
+const LK_SEARCH='<svg viewBox="0 0 16 16"><path fill="rgba(0,0,0,.6)" fill-rule="evenodd" d="M6.67659 1.33334C9.62992 1.33334 12.0233 3.72668 12.0233 6.68001C12.0233 7.59668 11.7933 8.48334 11.3566 9.27001C11.2199 9.51001 10.9166 9.59668 10.6766 9.46334C10.4333 9.33001 10.3466 9.02668 10.4799 8.78334C10.8366 8.14668 11.0233 7.42668 11.0233 6.68001C11.0233 4.27668 9.07992 2.33334 6.67659 2.33334C4.27659 2.33334 2.33325 4.27668 2.33325 6.68001C2.33325 9.08001 4.27659 11.0267 6.67659 11.0267C7.74325 11.0267 8.74659 10.64 9.53325 9.95668C9.71325 9.80001 9.96992 9.79334 10.1566 9.93001L13.7533 13.5367C13.9499 13.73 13.9499 14.0467 13.7533 14.2433C13.5766 14.42 13.2966 14.4333 13.1033 14.29L9.82325 11.0033L9.68659 11.1C8.86659 11.6567 7.90659 11.98 6.89659 12.02L6.67659 12.0267C3.72325 12.0267 1.33325 9.63001 1.33325 6.68001C1.33325 3.72668 3.72325 1.33334 6.67659 1.33334Z"/></svg>';
+const LK_X='<svg viewBox="0 0 18 18"><path fill="rgba(0,0,0,.9)" d="M14.8351 3.95999C14.9401 3.83999 14.9926 3.70499 14.9926 3.55499C14.9926 3.40499 14.9401 3.27499 14.8351 3.16499C14.7251 3.04499 14.5926 2.98499 14.4376 2.98499C14.2826 2.98499 14.1501 3.04499 14.0401 3.16499L9.00007 8.20498L3.96007 3.16499C3.85007 3.04499 3.71757 2.98499 3.56257 2.98499C3.40757 2.98499 3.27007 3.04499 3.15007 3.16499C3.05507 3.27499 3.00757 3.40499 3.00757 3.55499C3.00757 3.70499 3.05507 3.83999 3.15007 3.95999L8.20507 8.99999L3.15007 14.025C3.05507 14.145 3.00757 14.2825 3.00757 14.4375C3.00757 14.5925 3.05507 14.725 3.15007 14.835C3.27007 14.93 3.40757 14.98 3.56257 14.985C3.71757 14.99 3.85007 14.94 3.96007 14.835L9.00007 9.79498L14.0401 14.835C14.1501 14.94 14.2826 14.9925 14.4376 14.9925C14.5926 14.9925 14.7251 14.94 14.8351 14.835C14.9401 14.725 14.9926 14.5925 14.9926 14.4375C14.9926 14.2825 14.9401 14.145 14.8351 14.025L9.79507 8.99999L14.8351 3.95999Z"/></svg>';
 async function openLinkMatcher(){let seq=0;
  const m=modal({title:"关联设计组件",cls:"lk-modal",onClose:()=>{seq++},body:`<div class="lk" data-lkb><div class="lib-empty"><span class="spin"></span> 正在读取组件库…</div></div>`,
   foot:`<span class="foot-note lk-note" data-lkn></span><button class="btn btn-ghost" data-no>取消</button><button class="btn btn-primary" data-ok disabled>开始匹配</button>`});
- const box=$("[data-lkb]",m.el),ok=$("[data-ok]",m.el),note=$("[data-lkn]",m.el);$("[data-no]",m.el).onclick=m.close;
+ const box=$("[data-lkb]",m.el),ok=$("[data-ok]",m.el),note=$("[data-lkn]",m.el);$(".modal-head .x",m.el).innerHTML=LK_X;$("[data-no]",m.el).onclick=m.close;
  let all=[],doms=[],di=0,q="",pick=null,lib=null,rows=[],tab="all",phase="pick";
  const setNote=l=>{note.innerHTML=l?`已选：<b title="${esc(l.name)}">${esc(l.name)}</b>${l.version?` <span>v${esc(l.version)}</span>`:""}`:""};
- /* 一个库：图标 + 完整库名 + 版本、组件数；同名库靠完整库名和版本区分，悬停看所在分组 */
- const leafHtml=(l,withPath)=>`<button type="button" class="lk-lib ${pick===l?"on":""}" data-lid="${all.indexOf(l)}" title="${esc([...l.path,l.name].join(" / "))}">${libIco(l)}<span class="lib-nm"><b>${esc(l.name)}</b><small>${libSub(l)}</small>${withPath?`<small class="lk-path">${esc(l.path.join(" / "))}</small>`:""}</span><span class="lk-check">${CHECK_SVG}</span></button>`;
- /* 领域下的库平铺；更深的分组只用一行灰色小标题（分组路径）隔开，不计数、不折叠 */
- const groupHtml=(ns,trail)=>{const lv=ns.filter(n=>!Array.isArray(n.children)),gs=ns.filter(n=>Array.isArray(n.children));
-  return (lv.length?`${trail.length?`<div class="lk-sub">${esc(trail.join(" / "))}</div>`:""}<div class="lk-list">${lv.map(l=>leafHtml(l)).join("")}</div>`:"")+gs.map(g=>groupHtml(g.children,[...trail,g.name])).join("")};
+ /* 按设计稿：一个库 = 24px 图标 + 完整库名（单行），选中浅灰底 + 右侧对勾；版本、组件数和所在分组放在悬停提示里 */
+ const tipOf=l=>[[...l.path,l.name].join(" / "),[l.version&&`版本 ${l.version}`,l.componentCount!=null&&`${l.componentCount}个组件`].filter(Boolean).join(" ")].filter(Boolean).join("\n");
+ const leafHtml=l=>`<button type="button" class="lk-lib ${pick===l?"on":""}" data-lid="${all.indexOf(l)}" title="${esc(tipOf(l))}">${libIco(l)}<span class="lk-nm">${esc(l.name)}</span><span class="lk-check">${CHECK_SVG}</span></button>`;
+ /* 分组 = 箭头 + 分组名（12 号字，可折叠，不计数）；第一层左距 16，往下每层多 24；库行不缩进；相邻的库间距 8 */
+ const shut=new Set();
+ const groupHtml=(ns,trail,root)=>{let h="",run=[];const flush=()=>{if(run.length)h+=`<div class="lk-list">${run.map(leafHtml).join("")}</div>`;run=[]};
+  ns.forEach(n=>{if(!Array.isArray(n.children)){run.push(n);return}flush();const id=[root,...trail,n.name].join("\u0001"),open=!shut.has(id);
+   h+=`<button type="button" class="lk-gp ${open?"open":""}" data-gp="${esc(id)}" aria-expanded="${open}" style="padding-left:${16+24*trail.length}px">${LK_ARROW}<span>${esc(n.name)}</span></button>${open?groupHtml(n.children,[...trail,n.name],root):""}`});
+  flush();return h};
  const drawLibs=()=>{const libsBox=$("[data-libs]",box),s=PM.norm(q);
   $$("[data-di]",box).forEach(b=>b.classList.toggle("on",!s&&+b.dataset.di===di));
   if(s){const hit=all.filter(l=>PM.norm([l.name,l.libraryName,l.version,...l.path].join(" ")).includes(s));
-   libsBox.innerHTML=`<div class="lk-rh"><b>搜索结果</b><small>${hit.length}个组件库</small></div><div class="lk-list">${hit.length?hit.map(l=>leafHtml(l,true)).join(""):'<div class="lib-empty">没有匹配的组件库</div>'}</div>`}
-  else{const d=doms[di];libsBox.innerHTML=d?`<div class="lk-rh"><b>${esc(d.name)}</b><small>${d.count}个组件库</small></div>${groupHtml(d.children,[])}`:'<div class="lib-empty">还没有订阅组件库</div>'}
+   libsBox.innerHTML=hit.length?`<div class="lk-list">${hit.map(l=>leafHtml(l)).join("")}</div>`:'<div class="lib-empty">没有匹配的组件库</div>'}
+  else{const d=doms[di];libsBox.innerHTML=d?groupHtml(d.children,[],d.name):'<div class="lib-empty">还没有订阅组件库</div>'}
+  $$("[data-gp]",libsBox).forEach(b=>b.onclick=()=>{const id=b.dataset.gp;shut.has(id)?shut.delete(id):shut.add(id);const st=libsBox.scrollTop;drawLibs();libsBox.scrollTop=st});
   $$("[data-lid]",libsBox).forEach(b=>{b.onclick=()=>{pick=all[+b.dataset.lid];ok.disabled=false;$$("[data-lid]",box).forEach(x=>x.classList.toggle("on",x===b))};b.ondblclick=()=>{pick=all[+b.dataset.lid];start()}})};
  const showPick=()=>{phase="pick";seq++;ok.textContent="开始匹配";ok.disabled=!pick;setNote(null);
-  box.innerHTML=`<div class="lk-top"><label class="dl-search lk-q">${icon("search")}<input data-q placeholder="搜索全部组件库" value="${esc(q)}"></label></div>
+  box.innerHTML=`<div class="lk-top"><label class="dl-search lk-q">${LK_SEARCH}<input data-q placeholder="搜索全部组件库" value="${esc(q)}"></label></div>
    <div class="lk-cols"><nav class="lk-doms">${doms.map((d,i)=>`<button type="button" data-di="${i}" title="${esc(d.name)}">${esc(d.name)}</button>`).join("")}</nav><section class="lk-libs" data-libs></section></div>`;
   $$("[data-di]",box).forEach(b=>b.onclick=()=>{di=+b.dataset.di;if(q){q="";$("[data-q]",box).value=""}drawLibs()});
   const inp=$("[data-q]",box);inp.addEventListener("input",()=>{q=inp.value;drawLibs()});drawLibs()};
@@ -530,19 +538,17 @@ async function openEditor(k){const x=D.components.find(c=>c.key===k);if(!x)retur
  const m=modal({title:`编辑组件 · ${x.zh} ${x.name}`,cls:"ce-modal",
   body:`<div class="ce"><section class="ce-l">${x.preview?`<iframe data-proto sandbox="allow-scripts" title="组件预览" src="${esc(x.preview)}"></iframe>`:`<div class="ce-empty">没有预览</div>`}</section>
   <aside class="ce-r"><div data-pane="pixso" style="display:none">
-   <div class="ce-design"><div class="ce-design-h"><b data-dname></b><span class="cmp2-tags" data-dtags></span></div><div class="cmp2-stage" data-dstage></div><div class="cmp2-meta" data-dmeta></div></div>
-   <div class="ce-pix-act"><button type="button" class="btn btn-ghost" data-libpick>更换设计组件</button><button type="button" class="ce-link danger" data-unlink>解除关联</button><span class="ed-feedback" data-fb aria-live="polite"></span></div></div></aside></div>`,
+   <div class="ce-design"><div class="ce-design-h"><b data-dname></b><span class="cmp2-tags" data-dtags></span></div><div class="cmp2-stage" data-dstage></div></div>
+   <div class="ce-pix-act"><button type="button" class="btn btn-ghost" data-libpick>更换设计组件</button><button type="button" class="ce-link danger" data-unlink>解除关联</button></div></div></aside></div>`,
   foot:`<button class="btn btn-ghost" data-no>取消</button><button class="btn btn-primary" data-save disabled>保存</button>`});
  const el=m.el;panes=componentPanes(k,el,x.group);const f=$("[data-proto]",el);if(panes)panes.watch(()=>draw());else $('[data-pane="pixso"]',el).style.display="";if(f)f.addEventListener("load",()=>live(f));
  const draw=()=>{const shown=unlink?null:fresh||old;
-  $("[data-fb]",el).textContent=unlink&&old?"保存后解除关联":fresh?"保存后更换为所选组件":"";
   $("[data-libpick]",el).hidden=!shown;$("[data-unlink]",el).hidden=!shown;
   $("[data-dname]",el).textContent=shown?shown.designName:"未关联设计组件";
   $("[data-dtags]",el).innerHTML=shown?`${shown.library?`<span>${esc(shown.library)}</span>`:""}<span class="ok">${fresh?"本次选择":"已关联"}</span>`:"";
   $("[data-dstage]",el).innerHTML=shown&&shown.previewUrl?`<img class="${shown.nodeType==="COMPONENT_SET"?"px-set":""}" ${/^https?:/.test(shown.previewUrl)?"data-thumb":""} src="${esc(withBase(shown.previewUrl))}" alt="${esc(shown.designName)}">`:shown?`<div class="cmp2-empty">—</div>`:'<button type="button" class="btn btn-ghost ce-stage-pick" data-stagepick>从组件库选择</button>';thumbFallback($("[data-dstage]",el));
   const sp=$("[data-stagepick]",el);if(sp)sp.onclick=pickLib;
-  $("[data-dmeta]",el).textContent=shown?[typeLabel(shown.nodeType),shown.width&&`${Math.round(shown.width)}×${Math.round(shown.height)}`,shown.variantCount&&`${shown.variantCount} 个变体`].filter(Boolean).join(" · "):"";
-  $("[data-dmeta]",el).hidden=!$("[data-dmeta]",el).textContent;$(".ce-pix-act",el).hidden=!shown&&!$("[data-fb]",el).textContent;
+  $(".ce-pix-act",el).hidden=!shown;
   const linkOnly=!paneDirty();$("[data-save]",el).disabled=!(fresh||unlink&&old||paneDirty());$("[data-save]",el).textContent=unlink&&old&&linkOnly?"解除关联":"保存"};
  $("[data-no]",el).onclick=m.close;
  const pickLib=()=>openLibPicker(mp=>{fresh=mp;unlink=false;draw()});$("[data-libpick]",el).onclick=pickLib;
