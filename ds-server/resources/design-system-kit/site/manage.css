@@ -330,36 +330,10 @@ img.px-set{clip-path:inset(3px round 2px)}
 .ce-pix-act{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px}
 .ce-pix-act .btn{height:32px}.ce-pix-act .ce-link[hidden]{display:none}
 .ce-pix-act .ed-feedback{margin:0 0 0 auto;min-height:0}
-.mask .modal.lib-modal{width:min(980px,calc(100vw - 40px));height:min(720px,calc(100vh - 48px));max-height:none;display:flex;flex-direction:column}
-.lib-modal .modal-head{padding:20px 24px 14px;border-bottom:1px solid var(--border-1)}
-.lib-modal .modal-body{flex:1;min-height:0;padding:0;overflow:hidden}
-.lib-modal .modal-foot{padding:14px 24px;border-top:1px solid var(--border-1);align-items:center}
 .lib{height:100%;display:flex;flex-direction:column;min-height:0}
 .lib-empty{margin:auto;padding:40px;text-align:center;font-size:13px;color:var(--text-3);display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}
 .lib-empty.error{color:#d33e36}
-.lib-tree{overflow:auto;padding:16px 24px;display:flex;flex-direction:column;gap:6px}
-.lib-grp{font-size:12px;color:var(--text-3);line-height:28px;font-weight:600}
-.lib-leaf{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--border-1);border-radius:10px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:var(--text-1)}
-.lib-leaf:hover{border-color:var(--brand);background:#f7faff}
-.lib-leaf .ic{margin-left:auto;color:var(--text-3)}
-.lib-ico{width:36px;height:36px;border-radius:8px;background:#eaf1ff;color:#0a59f7;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0}
-.lib-nm{display:flex;flex-direction:column;gap:2px;min-width:0}
-.lib-nm b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
-.lib-nm small{font-size:12px;color:var(--text-3)}
-.lib-bar{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--border-1)}
-.lib-bar .btn-text{display:inline-flex;align-items:center;gap:2px;padding:0 6px;flex-shrink:0}
-.lib-cur{font-size:13px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lib-bar .dl-search{width:260px;flex-shrink:0}
-.lib-grid{flex:1;min-height:0;overflow:auto;padding:16px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;align-content:start}
-.lib-card{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--border-1);border-radius:10px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:var(--text-1);min-width:0}
-.lib-card:hover{border-color:#9bbcff}
-.lib-card.on{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-08)}
-.lib-thumb{height:110px;border-radius:6px;background:#f3f4f6;display:grid;place-items:center;overflow:hidden;margin-bottom:4px}
-.lib-thumb img{max-width:calc(100% - 12px);max-height:100px;object-fit:contain}
 .lib-noimg{font-size:12px;color:var(--text-3)}
-.lib-card b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
-.lib-card small{font-size:12px;color:var(--text-3)}
-.lib-vars{font-size:11px;color:#8a919d;line-height:1.6;overflow-wrap:anywhere}
 
 /* 关联设计组件（选库自动匹配）：组件区块标题右侧的按钮 + 选库 / 匹配中 / 匹配结果弹窗。弹窗按设计稿（Pixso 2:5270）：
    宽 760、圆角 16、内边距 24；标题 18/26；灰色胶囊搜索框；左栏领域 216（右侧 1px 分隔线），右侧库平铺；底部胶囊按钮无分隔线 */
@@ -395,7 +369,7 @@ img.px-set{clip-path:inset(3px round 2px)}
 .lk-lib{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;border-radius:8px;background:none;cursor:pointer;text-align:left;font:inherit;color:#191919}
 .lk-lib:hover{background:rgba(25,25,25,.03)}.lk-lib.on{background:rgba(25,25,25,.05)}
 .lk-ico{position:relative;width:24px;height:24px;border-radius:3.43px;background:#0a59f7;flex-shrink:0;overflow:hidden}.lk-ico svg{position:absolute;left:5.14px;top:5.14px;width:13.71px;height:13.71px}
-.lk-nm{flex:1;min-width:0;font-size:14px;line-height:22px;font-weight:500;color:#191919;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-nm{flex:1;min-width:0;font-size:12px;line-height:20px;font-weight:400;color:#191919;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lk-card .lib-nm{display:flex;flex-direction:column;gap:4px;min-width:0}
 .lk-card .lib-nm b{font-size:14px;line-height:22px;font-weight:500;color:#191919;overflow-wrap:anywhere}
 .lk-card .lib-nm small{font-size:12px;line-height:20px;color:#777}
@@ -423,3 +397,19 @@ img.px-set{clip-path:inset(3px round 2px)}
 .ce-stage-pick:hover{border-color:#0a59f7;color:#0a59f7}
 .ce-design .cmp2-meta[hidden],.ce-pix-act[hidden]{display:none}
 .lk-lib.on .lk-check{visibility:visible}
+
+/* 单个组件「从组件库选择」第二步：组件浏览（设计稿 Pixso 5:49）。宽 480、标题和搜索框间距 12；
+   一级 = 页面、二级 = 画板（缩进 24，「前缀/」灰 #808080、末段黑）；叶子两列缩略图卡片，缩略图区高 130、#F3F3F3、圆角 8 */
+.mask .modal.lk-modal.lp-modal{width:min(480px,calc(100vw - 40px));height:min(568px,calc(100vh - 48px))}
+.lp-modal .modal-head{padding:24px 24px 12px}
+.lp{display:flex;flex-direction:column;gap:12px;height:100%;min-height:0}
+.lp-tree{flex:1;min-height:0;overflow:auto;padding-bottom:8px}
+.lp-gp{display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;border:0;background:none;cursor:pointer;text-align:left;font:inherit;font-size:12px;line-height:20px;font-weight:400;color:#191919}
+.lp-gp svg{width:12px;height:12px;flex-shrink:0;transform:rotate(-90deg);transition:transform .15s}.lp-gp.open svg{transform:none}
+.lp-gp span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lp-gp i{font-style:normal;color:#808080}
+.lp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+.lp-card{display:flex;flex-direction:column;gap:4px;min-width:0;padding:0;border:0;background:none;cursor:pointer;text-align:left;font:inherit}
+.lp-thumb{height:130px;box-sizing:border-box;padding:10px;border-radius:8px;background:#f3f3f3;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:inset 0 0 0 2px transparent}
+.lp-thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.lp-card:hover .lp-thumb{box-shadow:inset 0 0 0 1px rgba(10,89,247,.4)}.lp-card.on .lp-thumb{box-shadow:inset 0 0 0 2px #0a59f7}
+.lp-nm{font-size:12px;line-height:20px;font-weight:400;color:#191919;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -432,7 +432,7 @@ function thumbFallback(root){$$("img[data-thumb]",root).forEach(img=>{if(img.dat
   relayFetch(u.pathname+u.search,"dataurl").then(d=>{img.src=d}).catch(()=>{img.replaceWith(Object.assign(document.createElement("span"),{className:"lib-noimg",textContent:"无缩略图"}))})};
  img.addEventListener("error",retry);if(img.complete&&img.src&&!img.naturalWidth)retry()})}
 /* 库树摊平、组件明细解析、按名称匹配在 pixso-match.js（window.PixsoMatch，有单测） */
-const PM=window.PixsoMatch;const flatLibs=PM.flatLibs,libCards=PM.parseLibrary;
+const PM=window.PixsoMatch;const libCards=PM.parseLibrary;
 /* 选中的组件 → 关联数据（design.pixso 的字段，和后台 /api/pixso/resolve、Agent 读链接得到的一样） */
 function libMapping(card,lib){const first=card.items[0]||{},fileKey=card.fileKey||lib.fileKey;
  return {url:pixsoLink(fileKey,card.anchor),fileKey,nodeId:card.anchor,componentKey:first.key,designName:card.name,library:lib.libraryName||lib.name,
@@ -440,30 +440,6 @@ function libMapping(card,lib){const first=card.items[0]||{},fileKey=card.fileKey
   ...(card.set?{variantCount:card.items.length,variants:card.items.map(i=>({id:i.id,name:i.name,key:i.key}))}:{}),
   previewUrl:thumbUrl(first.thumb)||undefined,readAt:new Date().toISOString()}}
 /* 选择弹层：第一步选库，第二步选组件；onPick(关联数据) */
-async function openLibPicker(onPick){
- const m=modal({title:"从组件库选择设计组件",cls:"lib-modal",body:`<div class="lib" data-lib><div class="lib-empty"><span class="spin"></span> 正在读取组件库…</div></div>`,
-  foot:`<span class="foot-note" data-lnote></span><button class="btn btn-ghost" data-no>取消</button><button class="btn btn-primary" data-ok disabled>选用</button>`});
- const box=$("[data-lib]",m.el),ok=$("[data-ok]",m.el),note=$("[data-lnote]",m.el);$("[data-no]",m.el).onclick=m.close;
- let libs=[],lib=null,cards=[],pick=null,q="",seq=0;
- const choose=()=>{if(!pick||!lib)return;onPick(libMapping(pick,lib));m.close()};ok.onclick=choose;
- const showLibs=()=>{lib=null;pick=null;ok.disabled=true;note.textContent=libs.length?"":"";
-  const leaves=libs.filter(x=>!x.group);
-  box.innerHTML=leaves.length?`<div class="lib-tree">${libs.map((x,i)=>x.group?`<div class="lib-grp" style="padding-left:${x.depth*16}px">${esc(x.name)}</div>`:`<button type="button" class="lib-leaf" data-li="${i}" style="margin-left:${x.depth*16}px"><span class="lib-ico">${esc(String(x.icon||x.name||"库").slice(0,3).toUpperCase())}</span><span class="lib-nm"><b>${esc(x.name)}</b><small>${[x.version&&`v${x.version}`,x.componentCount!=null&&`${x.componentCount} 个组件`].filter(Boolean).map(esc).join(" · ")}</small></span>${icon("chevron-right")}</button>`).join("")}</div>`:`<div class="lib-empty">还没有订阅组件库</div>`;
-  $$("[data-li]",box).forEach(b=>b.onclick=()=>showComps(libs[+b.dataset.li]))};
- const grid=()=>{const s=q.trim().toLowerCase(),list=s?cards.filter(c=>`${c.name} ${c.full} ${c.category} ${c.items.map(i=>i.name).join(" ")}`.toLowerCase().includes(s)):cards;
-  $("[data-grid]",box).innerHTML=list.length?list.map(c=>{const i=cards.indexOf(c),t=thumbUrl((c.items[0]||{}).thumb);return `<button type="button" class="lib-card ${pick===c?"on":""}" data-ci="${i}" title="${esc(c.full)}"><span class="lib-thumb">${t?`<img data-thumb src="${esc(t)}" alt="" loading="lazy">`:'<span class="lib-noimg">无缩略图</span>'}</span><b>${esc(c.name)}</b><small>${[c.category,c.set?`组件集 · ${c.items.length} 个变体`:"组件"].filter(Boolean).map(esc).join(" · ")}</small>${c.set&&c.items.length?`<span class="lib-vars">${c.items.slice(0,3).map(v=>esc(v.name)).join("<br>")}${c.items.length>3?"<br>…":""}</span>`:""}</button>`}).join(""):`<div class="lib-empty">${s?"没有匹配的组件":"这个库里没有可关联的组件"}</div>`;
-  thumbFallback(box);
-  $$("[data-ci]",box).forEach(b=>{b.onclick=()=>{pick=cards[+b.dataset.ci];ok.disabled=false;note.textContent=`已选：${pick.name}`;$$(".lib-card",box).forEach(x=>x.classList.toggle("on",x===b))};b.ondblclick=()=>{pick=cards[+b.dataset.ci];choose()}})};
- const showComps=async l=>{lib=l;pick=null;ok.disabled=true;note.textContent="";q="";const my=++seq;
-  box.innerHTML=`<div class="lib-bar"><button type="button" class="btn btn-text" data-back>${icon("chevron-left")}换个组件库</button><b class="lib-cur">${esc(l.name)}</b><label class="dl-search">${icon("search")}<input data-q placeholder="搜索组件、分类、变体"></label></div><div class="lib-grid" data-grid><div class="lib-empty"><span class="spin"></span> 正在读取组件…</div></div>`;
-  $("[data-back]",box).onclick=()=>{seq++;showLibs()};
-  try{const text=await relayFetch(`${LIB_DETAIL}?fileKey=${encodeURIComponent(l.fileKey)}`);if(my!==seq)return;cards=libCards(text).cards;
-   const inp=$("[data-q]",box);inp.addEventListener("input",()=>{q=inp.value;grid()});grid()}
-  catch(e){if(my!==seq)return;$("[data-grid]",box).innerHTML=`<div class="lib-empty error">读取组件失败：${esc(e.message)}<button type="button" class="btn btn-ghost" data-retry>重试</button></div>`;$("[data-retry]",box).onclick=()=>showComps(l)}};
- try{if(typeof window.fetchSubscribedLibraries!=="function")throw new Error("网站里没有组件库列表（pixso-libraries.mjs）");
-  const r=await window.fetchSubscribedLibraries();libs=flatLibs(r&&r.tree);showLibs()}
- catch(e){box.innerHTML=`<div class="lib-empty error">读取组件库列表失败：${esc(e.message)}</div>`}}
-
 /* ---- 关联设计组件（选库自动匹配）：选一个订阅的组件库 → 取组件明细 → 按名称匹配本设计系统的组件 → 确定后写进 design.pixso ----
    库列表：fetchSubscribedLibraries（pixso-libraries.mjs，内网替换那个文件）；组件明细：relayFetch(LIB_DETAIL)（门户中继请求网关 /main/…）。
    匹配规则在 PixsoMatch.matchComponents：名称不区分大小写；已经有关联的组件保留、不覆盖。
@@ -476,34 +452,75 @@ const CHECK_SVG='<svg viewBox="0 0 16 16"><path fill="rgba(0,0,0,.9)" d="M6.3333
 const LK_ARROW='<svg viewBox="0 0 12.0049 12"><path fill="#191919" fill-rule="evenodd" transform="matrix(-1,0,0,1,12.0049,2.99768)" d="M11.8356 1.0176L6.43564 6.65238C6.29125 6.79076 6.1303 6.8765 5.98891 6.87349C5.84753 6.87048 5.70764 6.79678 5.56926 6.65238L0.169259 1.0176C-0.0632212 0.775007 -0.0552793 0.40174 0.187309 0.169259C0.429897 -0.063221 0.803165 -0.0552791 1.03564 0.187309L6.00245 5.37006L10.9693 0.187309C11.2017 -0.0552798 11.575 -0.0632209 11.8176 0.169259C12.0602 0.401739 12.0681 0.775007 11.8356 1.0176Z"/></svg>';
 const LK_SEARCH='<svg viewBox="0 0 16 16"><path fill="rgba(0,0,0,.6)" fill-rule="evenodd" d="M6.67659 1.33334C9.62992 1.33334 12.0233 3.72668 12.0233 6.68001C12.0233 7.59668 11.7933 8.48334 11.3566 9.27001C11.2199 9.51001 10.9166 9.59668 10.6766 9.46334C10.4333 9.33001 10.3466 9.02668 10.4799 8.78334C10.8366 8.14668 11.0233 7.42668 11.0233 6.68001C11.0233 4.27668 9.07992 2.33334 6.67659 2.33334C4.27659 2.33334 2.33325 4.27668 2.33325 6.68001C2.33325 9.08001 4.27659 11.0267 6.67659 11.0267C7.74325 11.0267 8.74659 10.64 9.53325 9.95668C9.71325 9.80001 9.96992 9.79334 10.1566 9.93001L13.7533 13.5367C13.9499 13.73 13.9499 14.0467 13.7533 14.2433C13.5766 14.42 13.2966 14.4333 13.1033 14.29L9.82325 11.0033L9.68659 11.1C8.86659 11.6567 7.90659 11.98 6.89659 12.02L6.67659 12.0267C3.72325 12.0267 1.33325 9.63001 1.33325 6.68001C1.33325 3.72668 3.72325 1.33334 6.67659 1.33334Z"/></svg>';
 const LK_X='<svg viewBox="0 0 18 18"><path fill="rgba(0,0,0,.9)" d="M14.8351 3.95999C14.9401 3.83999 14.9926 3.70499 14.9926 3.55499C14.9926 3.40499 14.9401 3.27499 14.8351 3.16499C14.7251 3.04499 14.5926 2.98499 14.4376 2.98499C14.2826 2.98499 14.1501 3.04499 14.0401 3.16499L9.00007 8.20498L3.96007 3.16499C3.85007 3.04499 3.71757 2.98499 3.56257 2.98499C3.40757 2.98499 3.27007 3.04499 3.15007 3.16499C3.05507 3.27499 3.00757 3.40499 3.00757 3.55499C3.00757 3.70499 3.05507 3.83999 3.15007 3.95999L8.20507 8.99999L3.15007 14.025C3.05507 14.145 3.00757 14.2825 3.00757 14.4375C3.00757 14.5925 3.05507 14.725 3.15007 14.835C3.27007 14.93 3.40757 14.98 3.56257 14.985C3.71757 14.99 3.85007 14.94 3.96007 14.835L9.00007 9.79498L14.0401 14.835C14.1501 14.94 14.2826 14.9925 14.4376 14.9925C14.5926 14.9925 14.7251 14.94 14.8351 14.835C14.9401 14.725 14.9926 14.5925 14.9926 14.4375C14.9926 14.2825 14.9401 14.145 14.8351 14.025L9.79507 8.99999L14.8351 3.95999Z"/></svg>';
+/* 选库界面（设计稿 Pixso 2:5270）：左侧领域、右侧可折叠的分组树。批量「关联设计组件」和单个组件「从组件库选择」共用。
+   lkLoadLibs 读订阅的组件库；lkPickView 把选库界面画进 box，选中一个库时调 onSelect，双击调 onGo。 */
+async function lkLoadLibs(){if(typeof window.fetchSubscribedLibraries!=="function")throw new Error("网站里没有组件库列表（pixso-libraries.mjs）");
+ const r=await window.fetchSubscribedLibraries(),all=[];
+ /* 叶子补上所在分组路径，树里和 all 用同一份对象（选中态靠它对上） */
+ const tag=(ns,path)=>ns.map(n=>Array.isArray(n.children)?{...n,children:tag(n.children,[...path,n.name])}:(all.push({...n,path}),all[all.length-1]));
+ return {all,doms:PM.domains(tag((r&&r.tree)||[],[])),di:0,q:"",pick:null,shut:new Set()}}
+function lkPickView(box,st,{onSelect,onGo}){
+ /* 一个库 = 24px 图标 + 完整库名（12 号字、常规字重，单行），选中浅灰底 + 右侧对勾；版本、组件数和所在分组放在悬停提示里 */
+ const tipOf=l=>[[...l.path,l.name].join(" / "),[l.version&&`版本 ${l.version}`,l.componentCount!=null&&`${l.componentCount}个组件`].filter(Boolean).join(" ")].filter(Boolean).join("\n");
+ const leafHtml=l=>`<button type="button" class="lk-lib ${st.pick===l?"on":""}" data-lid="${st.all.indexOf(l)}" title="${esc(tipOf(l))}">${libIco(l)}<span class="lk-nm">${esc(l.name)}</span><span class="lk-check">${CHECK_SVG}</span></button>`;
+ /* 分组 = 箭头 + 分组名（12 号字，可折叠，不计数）；第一层左距 16，往下每层多 24；库行不缩进；相邻的库间距 8 */
+ const groupHtml=(ns,trail,root)=>{let h="",run=[];const flush=()=>{if(run.length)h+=`<div class="lk-list">${run.map(leafHtml).join("")}</div>`;run=[]};
+  ns.forEach(n=>{if(!Array.isArray(n.children)){run.push(n);return}flush();const id=[root,...trail,n.name].join("\u0001"),open=!st.shut.has(id);
+   h+=`<button type="button" class="lk-gp ${open?"open":""}" data-gp="${esc(id)}" aria-expanded="${open}" style="padding-left:${16+24*trail.length}px">${LK_ARROW}<span>${esc(n.name)}</span></button>${open?groupHtml(n.children,[...trail,n.name],root):""}`});
+  flush();return h};
+ const drawLibs=()=>{const libsBox=$("[data-libs]",box),s=PM.norm(st.q);
+  $$("[data-di]",box).forEach(b=>b.classList.toggle("on",!s&&+b.dataset.di===st.di));
+  if(s){const hit=st.all.filter(l=>PM.norm([l.name,l.libraryName,l.version,...l.path].join(" ")).includes(s));
+   libsBox.innerHTML=hit.length?`<div class="lk-list">${hit.map(leafHtml).join("")}</div>`:'<div class="lib-empty">没有匹配的组件库</div>'}
+  else{const d=st.doms[st.di];libsBox.innerHTML=d?groupHtml(d.children,[],d.name):'<div class="lib-empty">还没有订阅组件库</div>'}
+  $$("[data-gp]",libsBox).forEach(b=>b.onclick=()=>{const id=b.dataset.gp;st.shut.has(id)?st.shut.delete(id):st.shut.add(id);const top=libsBox.scrollTop;drawLibs();libsBox.scrollTop=top});
+  $$("[data-lid]",libsBox).forEach(b=>{b.onclick=()=>{st.pick=st.all[+b.dataset.lid];$$("[data-lid]",box).forEach(x=>x.classList.toggle("on",x===b));onSelect(st.pick)};b.ondblclick=()=>{st.pick=st.all[+b.dataset.lid];onGo(st.pick)}})};
+ box.innerHTML=`<div class="lk-top"><label class="dl-search lk-q">${LK_SEARCH}<input data-q placeholder="搜索全部组件库" value="${esc(st.q)}"></label></div>
+  <div class="lk-cols"><nav class="lk-doms">${st.doms.map((d,i)=>`<button type="button" data-di="${i}" title="${esc(d.name)}">${esc(d.name)}</button>`).join("")}</nav><section class="lk-libs" data-libs></section></div>`;
+ $$("[data-di]",box).forEach(b=>b.onclick=()=>{st.di=+b.dataset.di;if(st.q){st.q="";$("[data-q]",box).value=""}drawLibs()});
+ const inp=$("[data-q]",box);inp.addEventListener("input",()=>{st.q=inp.value;drawLibs()});drawLibs()}
+
+/* 单个组件「从组件库选择」：先选库（同上），再按设计稿（Pixso 5:49）浏览这个库的组件——
+   一级 = 组件所在页面，二级 = 所在画板（「前缀/末段」前缀灰、末段黑），叶子 = 两列缩略图卡片；点卡片选中，「确认」回填 */
+async function openLibPicker(onPick){let seq=0;
+ const m=modal({title:"关联设计组件",cls:"lk-modal",onClose:()=>{seq++},body:`<div class="lk" data-lkb><div class="lib-empty"><span class="spin"></span> 正在读取组件库…</div></div>`,
+  foot:`<button class="btn btn-ghost" data-no>取消</button><button class="btn btn-primary" data-ok disabled>下一步</button>`});
+ const dlg=$(".modal",m.el),box=$("[data-lkb]",m.el),ok=$("[data-ok]",m.el);$(".modal-head .x",m.el).innerHTML=LK_X;$("[data-no]",m.el).onclick=m.close;
+ let st=null,lib=null,cards=[],pick=null,q="",phase="lib";const open=new Set();
+ const showLibs=()=>{phase="lib";seq++;dlg.classList.remove("lp-modal");ok.textContent="下一步";ok.disabled=!st.pick;lkPickView(box,st,{onSelect:()=>{ok.disabled=false},onGo:showComps})};
+ const split=s=>{const i=s.lastIndexOf("/");return i>0?[s.slice(0,i),s.slice(i)]:["",s]};
+ const cardHtml=c=>{const t=thumbUrl((c.items[0]||{}).thumb);return `<button type="button" class="lp-card ${pick===c?"on":""}" data-ci="${cards.indexOf(c)}" title="${esc(c.full)}"><span class="lp-thumb">${t?`<img data-thumb src="${esc(t)}" alt="" loading="lazy">`:'<span class="lib-noimg">无缩略图</span>'}</span><span class="lp-nm">${esc(c.name)}</span></button>`};
+ const draw=()=>{const tree=$("[data-tree]",box),s=PM.norm(q),list=s?cards.filter(c=>PM.norm([c.name,c.full,c.category,c.page].join(" ")).includes(s)):cards;
+  if(!list.length){tree.innerHTML=`<div class="lib-empty">${s?"没有匹配的组件":"这个组件库里没有组件"}</div>`;return}
+  const pages=[];list.forEach(c=>{let p=pages.find(x=>x.name===c.page);if(!p)pages.push(p={name:c.page,cats:[]});let g=p.cats.find(x=>x.name===c.category);if(!g)p.cats.push(g={name:c.category,cards:[]});g.cards.push(c)});
+  const isOpen=id=>!!s||open.has(id);
+  const catHtml=(g,pid,deep)=>{const id=`${pid}\u0001${g.name}`,o=isOpen(id),[pre,last]=split(g.name||"未分组");
+   return `<button type="button" class="lp-gp ${o?"open":""}" data-gid="${esc(id)}" aria-expanded="${o}" style="padding-left:${deep?24:0}px">${LK_ARROW}<span>${pre?`<i>${esc(pre)}</i>`:""}${esc(last)}</span></button>${o?`<div class="lp-grid">${g.cards.map(cardHtml).join("")}</div>`:""}`};
+  tree.innerHTML=pages.map(p=>{if(!p.name)return p.cats.map(g=>catHtml(g,"",false)).join("");const o=isOpen(p.name);
+   return `<button type="button" class="lp-gp ${o?"open":""}" data-gid="${esc(p.name)}" aria-expanded="${o}">${LK_ARROW}<span>${esc(p.name)}</span></button>${o?p.cats.map(g=>catHtml(g,p.name,true)).join(""):""}`}).join("");
+  thumbFallback(tree);
+  $$("[data-gid]",tree).forEach(b=>b.onclick=()=>{if(s)return;const id=b.dataset.gid;open.has(id)?open.delete(id):open.add(id);const top=tree.scrollTop;draw();tree.scrollTop=top});
+  $$("[data-ci]",tree).forEach(b=>{b.onclick=()=>{pick=cards[+b.dataset.ci];ok.disabled=false;$$(".lp-card",tree).forEach(x=>x.classList.toggle("on",x===b))};b.ondblclick=()=>{pick=cards[+b.dataset.ci];choose()}})};
+ const showComps=async l=>{if(!l)return;lib=l;phase="comp";pick=null;q="";open.clear();const my=++seq;dlg.classList.add("lp-modal");ok.textContent="确认";ok.disabled=true;
+  box.innerHTML=`<div class="lp"><label class="dl-search lk-q">${LK_SEARCH}<input data-q placeholder="搜索全部组件"></label><div class="lp-tree" data-tree><div class="lib-empty"><span class="spin"></span> 正在读取组件…</div></div></div>`;
+  try{const text=await relayFetch(`${LIB_DETAIL}?fileKey=${encodeURIComponent(l.fileKey)}`);if(my!==seq)return;cards=libCards(text).cards;
+   /* 默认展开第一个页面和它的第一个画板 */
+   const c0=cards[0];if(c0){if(c0.page)open.add(c0.page);open.add(`${c0.page||""}\u0001${c0.category}`)}
+   const inp=$("[data-q]",box);inp.addEventListener("input",()=>{q=inp.value;draw()});draw()}
+  catch(e){if(my!==seq)return;$("[data-tree]",box).innerHTML=`<div class="lib-empty error">读取组件失败：${esc(e.message)}<button type="button" class="btn btn-ghost" data-retry>重试</button></div>`;$("[data-retry]",box).onclick=()=>showComps(l)}};
+ const choose=()=>{if(!pick||!lib)return;onPick(libMapping(pick,lib));m.close()};
+ ok.onclick=()=>phase==="lib"?showComps(st&&st.pick):choose();
+ try{st=await lkLoadLibs();if(!document.body.contains(m.el))return;showLibs()}
+ catch(e){box.innerHTML=`<div class="lib-empty error">读取组件库列表失败：${esc(e.message)}</div>`}}
+
 async function openLinkMatcher(){let seq=0;
  const m=modal({title:"关联设计组件",cls:"lk-modal",onClose:()=>{seq++},body:`<div class="lk" data-lkb><div class="lib-empty"><span class="spin"></span> 正在读取组件库…</div></div>`,
   foot:`<span class="foot-note lk-note" data-lkn></span><button class="btn btn-ghost" data-no>取消</button><button class="btn btn-primary" data-ok disabled>开始匹配</button>`});
  const box=$("[data-lkb]",m.el),ok=$("[data-ok]",m.el),note=$("[data-lkn]",m.el);$(".modal-head .x",m.el).innerHTML=LK_X;$("[data-no]",m.el).onclick=m.close;
- let all=[],doms=[],di=0,q="",pick=null,lib=null,rows=[],tab="all",phase="pick";
+ let st=null,lib=null,rows=[],tab="all",phase="pick";
  const setNote=l=>{note.innerHTML=l?`已选：<b title="${esc(l.name)}">${esc(l.name)}</b>${l.version?` <span>v${esc(l.version)}</span>`:""}`:""};
- /* 按设计稿：一个库 = 24px 图标 + 完整库名（单行），选中浅灰底 + 右侧对勾；版本、组件数和所在分组放在悬停提示里 */
- const tipOf=l=>[[...l.path,l.name].join(" / "),[l.version&&`版本 ${l.version}`,l.componentCount!=null&&`${l.componentCount}个组件`].filter(Boolean).join(" ")].filter(Boolean).join("\n");
- const leafHtml=l=>`<button type="button" class="lk-lib ${pick===l?"on":""}" data-lid="${all.indexOf(l)}" title="${esc(tipOf(l))}">${libIco(l)}<span class="lk-nm">${esc(l.name)}</span><span class="lk-check">${CHECK_SVG}</span></button>`;
- /* 分组 = 箭头 + 分组名（12 号字，可折叠，不计数）；第一层左距 16，往下每层多 24；库行不缩进；相邻的库间距 8 */
- const shut=new Set();
- const groupHtml=(ns,trail,root)=>{let h="",run=[];const flush=()=>{if(run.length)h+=`<div class="lk-list">${run.map(leafHtml).join("")}</div>`;run=[]};
-  ns.forEach(n=>{if(!Array.isArray(n.children)){run.push(n);return}flush();const id=[root,...trail,n.name].join("\u0001"),open=!shut.has(id);
-   h+=`<button type="button" class="lk-gp ${open?"open":""}" data-gp="${esc(id)}" aria-expanded="${open}" style="padding-left:${16+24*trail.length}px">${LK_ARROW}<span>${esc(n.name)}</span></button>${open?groupHtml(n.children,[...trail,n.name],root):""}`});
-  flush();return h};
- const drawLibs=()=>{const libsBox=$("[data-libs]",box),s=PM.norm(q);
-  $$("[data-di]",box).forEach(b=>b.classList.toggle("on",!s&&+b.dataset.di===di));
-  if(s){const hit=all.filter(l=>PM.norm([l.name,l.libraryName,l.version,...l.path].join(" ")).includes(s));
-   libsBox.innerHTML=hit.length?`<div class="lk-list">${hit.map(l=>leafHtml(l)).join("")}</div>`:'<div class="lib-empty">没有匹配的组件库</div>'}
-  else{const d=doms[di];libsBox.innerHTML=d?groupHtml(d.children,[],d.name):'<div class="lib-empty">还没有订阅组件库</div>'}
-  $$("[data-gp]",libsBox).forEach(b=>b.onclick=()=>{const id=b.dataset.gp;shut.has(id)?shut.delete(id):shut.add(id);const st=libsBox.scrollTop;drawLibs();libsBox.scrollTop=st});
-  $$("[data-lid]",libsBox).forEach(b=>{b.onclick=()=>{pick=all[+b.dataset.lid];ok.disabled=false;$$("[data-lid]",box).forEach(x=>x.classList.toggle("on",x===b))};b.ondblclick=()=>{pick=all[+b.dataset.lid];start()}})};
- const showPick=()=>{phase="pick";seq++;ok.textContent="开始匹配";ok.disabled=!pick;setNote(null);
-  box.innerHTML=`<div class="lk-top"><label class="dl-search lk-q">${LK_SEARCH}<input data-q placeholder="搜索全部组件库" value="${esc(q)}"></label></div>
-   <div class="lk-cols"><nav class="lk-doms">${doms.map((d,i)=>`<button type="button" data-di="${i}" title="${esc(d.name)}">${esc(d.name)}</button>`).join("")}</nav><section class="lk-libs" data-libs></section></div>`;
-  $$("[data-di]",box).forEach(b=>b.onclick=()=>{di=+b.dataset.di;if(q){q="";$("[data-q]",box).value=""}drawLibs()});
-  const inp=$("[data-q]",box);inp.addEventListener("input",()=>{q=inp.value;drawLibs()});drawLibs()};
- const start=async()=>{if(!pick)return;lib=pick;phase="busy";const my=++seq,t0=Date.now();ok.disabled=true;ok.textContent="开始匹配";setNote(lib);
+ const showPick=()=>{phase="pick";seq++;ok.textContent="开始匹配";ok.disabled=!st.pick;setNote(null);lkPickView(box,st,{onSelect:()=>{ok.disabled=false},onGo:()=>start()})};
+ const start=async()=>{if(!st.pick)return;lib=st.pick;phase="busy";const my=++seq,t0=Date.now();ok.disabled=true;ok.textContent="开始匹配";setNote(lib);
   box.innerHTML=`<div class="lk-busy"><span class="lk-spinner"></span><b>正在匹配设计组件</b><small>核对本地组件名称与组件库组件名，保留已有链接</small></div>`;
   try{const text=await relayFetch(`${LIB_DETAIL}?fileKey=${encodeURIComponent(lib.fileKey)}`);if(my!==seq)return;
    rows=PM.matchComponents(D.components.map(c=>({key:c.key,name:c.name,zh:c.zh})),PM.parseLibrary(text).cards,cur());
@@ -525,11 +542,7 @@ async function openLinkMatcher(){let seq=0;
  const apply=()=>{const fresh=rows.filter(r=>r.status==="matched");fresh.forEach(r=>{M.draft[r.key]=libMapping(r.card,lib)});m.close();refreshMaps();renderHead();
   toast(fresh.length?`已关联 ${fresh.length} 个组件，点「完成」保存到草稿`:"没有新的关联")};
  ok.onclick=()=>phase==="pick"?start():phase==="result"?apply():null;
- try{if(typeof window.fetchSubscribedLibraries!=="function")throw new Error("网站里没有组件库列表（pixso-libraries.mjs）");
-  const r=await window.fetchSubscribedLibraries();if(!document.body.contains(m.el))return;
-  /* 叶子补上所在分组路径，树里和 all 用同一份对象（选中态靠它对上） */
-  const tag=(ns,path)=>ns.map(n=>Array.isArray(n.children)?{...n,children:tag(n.children,[...path,n.name])}:(all.push({...n,path}),all[all.length-1]));
-  doms=PM.domains(tag((r&&r.tree)||[],[]));showPick()}
+ try{st=await lkLoadLibs();if(!document.body.contains(m.el))return;showPick()}
  catch(e){box.innerHTML=`<div class="lib-empty error">读取组件库列表失败：${esc(e.message)}</div>`}}
 
 async function openEditor(k){const x=D.components.find(c=>c.key===k);if(!x)return;const old=M.draft[k];try{await loadDraftData()}catch(e){}let panes=null;const paneDirty=()=>!!panes&&panes.dirty();
