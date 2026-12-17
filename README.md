@@ -9,6 +9,6 @@
 | `converter-skill-v8/` | 转化 Skill：把设计规范转成设计系统导入包（独立能力） |
 | `docker-deploy/` | 内网 Docker 部署脚本。`deploy.env.example` 复制为 `deploy.env` 后填写，`deploy.env` 不要提交 |
 
-**内网替换点：组件库取数脚本 `fetch-subscribe.js`**。设计系统网站的组件库列表、组件明细都从这一个脚本取（默认版本在 `ds-server/resources/design-system-kit/site/fetch-subscribe.js`，演示数据；文件开头写了接口约定）。内网把自己的 `fetch-subscribe.js` 放到部署目录的 `conf/fetch-subscribe.js` 即可，步骤见 `docker-deploy/deploy.env.example`。网站运行时按 `<后台地址>/design-system-server/fetch-subscribe.js` 现取这个文件，替换后不用重新生成网站、不用重启。
+**内网替换点：组件库列表脚本 `fetch-subscribe.js`**。设计系统网站的组件库列表（组件库接入方案 1.1）是这个 ESM 脚本导出的 `fetchSubscribedLibraries()`（默认版本在 `ds-server/resources/design-system-kit/site/fetch-subscribe.js`，演示数据；文件开头写了接口约定）；组件明细（1.2）是网关接口 `GET /main/rest.root/workspace/pixsoFile/library?fileKey=…`，不在这个脚本里。内网把自己的 `fetch-subscribe.js` 放到部署目录的 `conf/fetch-subscribe.js` 即可，步骤见 `docker-deploy/deploy.env.example`。网站运行时按 `<后台地址>/design-system-server/fetch-subscribe.js` 现取这个文件，替换后不用重新生成网站、不用重启。
 
 各目录的运行、测试方法见各自的 README。

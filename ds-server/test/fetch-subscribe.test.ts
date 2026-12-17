@@ -14,11 +14,10 @@ afterAll(() => rmSync(tmp, { recursive: true, force: true }))
 
 const leaves = (ns: any[]): any[] => ns.flatMap((n) => (Array.isArray(n.children) ? leaves(n.children) : [n]))
 
-test("演示版按约定导出两个函数；库树的每个库都有 fileKey，且组件明细替身里有这个库", async () => {
+test("演示版和内网一样只导出 fetchSubscribedLibraries()；库树的每个库都有 fileKey，且组件明细替身里有这个库", async () => {
   const m = await import(pathToFileURL(file).href)
-  expect(typeof m.fetchSubscribedLibraries).toBe("function")
-  expect(typeof m.fetchLibraryComponents).toBe("function")
-  const r = await m.fetchSubscribedLibraries({ relayFetch: async () => "", host: null })
+  expect(Object.keys(m)).toEqual(["fetchSubscribedLibraries"])
+  const r = await m.fetchSubscribedLibraries()
   const libs = leaves(r.tree)
   expect(libs.length).toBeGreaterThan(3)
   const mock = JSON.parse(readFileSync(path.resolve(here, "../../admin-console/scripts/mock-pixso-library.json"), "utf8")).libraries
@@ -27,12 +26,6 @@ test("演示版按约定导出两个函数；库树的每个库都有 fileKey，
     expect(typeof l.name).toBe("string")
   }
   expect(libs.some((l) => mock[l.fileKey])).toBe(true)
-  // 组件明细：经网站给的中继请求网关地址
-  const asked: string[] = []
-  const text = await m.fetchLibraryComponents("8mM_mVuB2jY7d4T0oqFCTg", { relayFetch: async (u: string) => (asked.push(u), "{}"), host: null })
-  expect(text).toBe("{}")
-  expect(asked).toEqual(["/main/rest.root/workspace/pixsoFile/library?fileKey=8mM_mVuB2jY7d4T0oqFCTg"])
-  await expect(m.fetchLibraryComponents("x", {})).rejects.toThrow()
 })
 
 test("后台提供 /fetch-subscribe.js：默认是工具包自带的，配了 fetchSubscribeFile 就换成那个文件（改了立即生效）", async () => {

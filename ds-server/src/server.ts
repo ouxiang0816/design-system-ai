@@ -55,7 +55,7 @@ export type ServerConfig = {
   /** 设计系统管理 Skill 的源目录（SKILL.md、scripts/），默认 resources/admin-skill */
   adminSkillDir?: string
   /**
-   * 组件库取数脚本 fetch-subscribe.js（设计系统网站运行时按 <后台地址>/fetch-subscribe.js 加载）。
+   * 组件库列表脚本 fetch-subscribe.js（导出 fetchSubscribedLibraries；设计系统网站运行时按 <后台地址>/fetch-subscribe.js 加载）。
    * 内网替换成自己的脚本时配这个路径（DS_FETCH_SUBSCRIBE）；默认 resources/design-system-kit/site/fetch-subscribe.js（本地演示数据）
    */
   fetchSubscribeFile?: string

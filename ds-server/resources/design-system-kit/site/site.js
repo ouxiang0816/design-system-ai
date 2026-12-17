@@ -422,17 +422,20 @@ function relayFetch(url,as){
  return new Promise((ok,no)=>{const id=`r${Date.now().toString(36)}-${++relaySeq}`;
   relayWait.set(id,{ok,no,t:setTimeout(()=>{relayWait.delete(id);no(new Error("外层页面没有响应：组件库只能在 Octo 的设计系统编辑页里使用"))},20000)});
   toParent({type:"dsm:relay-fetch",id,url,as:as||"text"})})}
-/* 组件库相关的取数都在独立脚本 fetch-subscribe.js 里（内网整个替换那个文件，不用重新生成网站）：
-   打开组件库弹窗时按 <后台地址>/fetch-subscribe.js 现取（Octo 本机编辑页经本机预览服务转给后台）。接口约定见该文件开头。 */
+/* 组件库接入：
+   1.1 组件库列表 = 独立脚本 fetch-subscribe.js（ESM）导出的 fetchSubscribedLibraries()。内网整个替换那个文件，不用重新生成网站：
+       打开组件库弹窗时按 <后台地址>/fetch-subscribe.js 现取（Octo 本机编辑页经本机预览服务转给后台）。接口约定见该文件开头。
+   1.2 组件明细 = HTTP 接口 GET /main/rest.root/workspace/pixsoFile/library?fileKey=…（统一网关提供，经外层页面中继请求，带登录信息）。 */
+const LIB_DETAIL="/main/rest.root/workspace/pixsoFile/library";
 let FSM=null,fsLoading=null;
 const fsCtx=()=>({relayFetch,host:HOST});
 function loadFetchSubscribe(){return FSM?Promise.resolve(FSM):fsLoading||(fsLoading=import(`${location.origin}${BASE}/fetch-subscribe.js?t=${Date.now()}`)
- .then(m=>{if(typeof m.fetchSubscribedLibraries!=="function"||typeof m.fetchLibraryComponents!=="function")throw new Error("fetch-subscribe.js 缺少 fetchSubscribedLibraries / fetchLibraryComponents");return FSM=m})
+ .then(m=>{if(typeof m.fetchSubscribedLibraries!=="function")throw new Error("fetch-subscribe.js 没有导出 fetchSubscribedLibraries");return FSM=m})
  .catch(e=>{fsLoading=null;throw new Error(`组件库脚本 fetch-subscribe.js 加载失败：${e.message}`)}))}
-async function libComponents(fileKey){const m=await loadFetchSubscribe();return libCards(await m.fetchLibraryComponents(fileKey,fsCtx())).cards}
+async function libComponents(fileKey){return libCards(await relayFetch(`${LIB_DETAIL}?fileKey=${encodeURIComponent(fileKey)}`)).cards}
 const pixsoBase=()=>(HOST&&PIXSP_URL_MAP[HOST.host])||PIXSO_DEFAULT;
-const pixsoLink=(fileKey,guid)=>FSM&&typeof FSM.pixsoDesignUrl==="function"?FSM.pixsoDesignUrl(fileKey,guid,fsCtx()):`${pixsoBase()}/design/${encodeURIComponent(fileKey)}?item-id=${encodeURIComponent(guid).replace(/%3A/gi,":")}`;
-const thumbUrl=t=>!t?"":FSM&&typeof FSM.thumbnailUrl==="function"?FSM.thumbnailUrl(t,fsCtx())||"":/^https?:\/\//.test(t)?t:`${HOST?HOST.origin:location.origin}/api${t.startsWith("/")?"":"/"}${t}`;
+const pixsoLink=(fileKey,guid)=>`${pixsoBase()}/design/${encodeURIComponent(fileKey)}?item-id=${encodeURIComponent(guid).replace(/%3A/gi,":")}`;
+const thumbUrl=t=>t?(/^https?:\/\//.test(t)?t:`${HOST?HOST.origin:location.origin}/api${t.startsWith("/")?"":"/"}${t}`):"";
 /* 缩略图：先直接加载；加载失败（跨域带不上登录信息）再经外层页面中继取一次 */
 function thumbFallback(root){$$("img[data-thumb]",root).forEach(img=>{if(img.dataset.bound)return;img.dataset.bound="1";
  const retry=()=>{if(img.dataset.relayed)return;img.dataset.relayed="1";const u=new URL(img.src);
@@ -448,7 +451,7 @@ function libMapping(card,lib){const first=card.items[0]||{},fileKey=card.fileKey
   previewUrl:thumbUrl(first.thumb)||undefined,readAt:new Date().toISOString()}}
 /* 选择弹层：第一步选库，第二步选组件；onPick(关联数据) */
 /* ---- 关联设计组件（选库自动匹配）：选一个订阅的组件库 → 取组件明细 → 按名称匹配本设计系统的组件 → 确定后写进 design.pixso ----
-   库列表、组件明细：fetch-subscribe.js 的 fetchSubscribedLibraries / fetchLibraryComponents（内网替换那个文件）。
+   库列表：fetch-subscribe.js 的 fetchSubscribedLibraries（内网替换那个文件）；组件明细：网关接口 LIB_DETAIL（经外层页面中继）。
    匹配规则在 PixsoMatch.matchComponents：名称不区分大小写；已经有关联的组件保留、不覆盖。
    「确定」只改编辑中的关联（M.draft），点「完成」存进本机草稿，发布后生效（和单个组件「编辑」走同一条链路）。 */
 /* 选库弹窗的图标都取自设计稿（Pixso 2:5270 导出的 SVG）：库图标 = 蓝底圆角方块 + 白色 logo；对勾、箭头、搜索、关闭 */
