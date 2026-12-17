@@ -59,6 +59,12 @@ export type ServerConfig = {
    * 内网替换成自己的脚本时配这个路径（DS_FETCH_SUBSCRIBE）；默认 resources/design-system-kit/site/fetch-subscribe.js（本地演示数据）
    */
   fetchSubscribeFile?: string
+  /**
+   * 门户代发请求的放行地址前缀（DS_RELAY_ALLOW_PATHS，逗号分隔，如 "/main/rest.root/xxx/subscribe/"）。
+   * fetch-subscribe.js 用 ctx.fetch 发的请求由门户（和网关同域）代发、自动带登录信息，只放行：内置的组件明细、缩略图（只读）+ 这里配的前缀（可 GET / POST）。
+   * 只能是本域的路径（/ 开头），不能是别的域名。
+   */
+  relayAllowPaths?: string | string[]
   /** Pixso 地址（内网私有部署时改，DS_PIXSO_URL），默认 https://pixso.cn */
   pixsoUrl?: string
   /** 测试用：替换访问 Pixso 的网络请求（同时允许 http 的 Pixso 地址） */
@@ -405,6 +411,14 @@ export async function startServer(cfg: ServerConfig) {
     const host = first(req.headers["x-forwarded-host"]) || first(req.headers.host)
     return `${proto === "https" ? "https" : "http"}://${host}`
   }
+  /** 门户代发的放行前缀：只收本域路径（/ 开头、不含 //、.、..、空白和查询串，不能只写 /），不合格的丢掉并记日志 */
+  const relayAllowPaths = (Array.isArray(cfg.relayAllowPaths) ? cfg.relayAllowPaths : String(cfg.relayAllowPaths ?? "").split(/[,\s]+/))
+    .map((x) => String(x).trim()).filter(Boolean)
+    .filter((x) => {
+      const ok = x.length > 1 && /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$/.test(x) && !x.includes("//") && !/(^|\/)\.{1,2}(\/|$)/.test(x)
+      if (!ok) log.warn(`[ds-server] 门户代发放行前缀不合格，已忽略：${x}`)
+      return ok
+    })
   /** 本服务对外的完整地址（含接口前缀）：写进管理 Skill 包、Pixso 回调地址 */
   const serviceUrl = (req: http.IncomingMessage) => originOf(req) + BASE
   const adminSkillZip = (origin: string) => {
@@ -431,6 +445,10 @@ export async function startServer(cfg: ServerConfig) {
     if (method === "GET" && path === "/fetch-subscribe.js") {
       const f = cfg.fetchSubscribeFile ?? join(cfg.resourcesKit, "site", "fetch-subscribe.js")
       return serveFile(res, resolve(f, ".."), basename(f))
+    }
+    // 门户代发配置（门户按它放行 ctx.fetch 的地址）+ 门户域名兜底（网站读不到上层门户时用）：不用登录
+    if (method === "GET" && path === "/api/relay-config") {
+      return send(res, 200, { allowPaths: relayAllowPaths, portalOrigin: originOf(req) })
     }
     if (method === "GET" && path === "/healthz") {
       const mysqlOk = db ? await db.ping() : null

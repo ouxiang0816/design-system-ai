@@ -412,8 +412,12 @@ const PIXSP_URL_MAP={
 const PIXSO_DEFAULT="https://octo-cd2.hdesign.huawei.com/app";
 let HOST=window.parent===window?{origin:location.origin,host:location.host}:null;
 const relayWait=new Map();let relaySeq=0;
-window.addEventListener("message",e=>{const d=e.data;if(!d||d.type!=="dsm:relay-fetch-result"||e.source!==window.parent||!relayWait.has(d.id))return;
- const w=relayWait.get(d.id);relayWait.delete(d.id);clearTimeout(w.t);if(d.origin&&d.host)HOST={origin:d.origin,host:d.host};d.error?w.no(new Error(d.error)):w.ok(d.data)});
+window.addEventListener("message",e=>{const d=e.data;if(!d||(d.type!=="dsm:relay-fetch-result"&&d.type!=="dsm:hello-result")||e.source!==window.parent||!relayWait.has(d.id))return;
+ const w=relayWait.get(d.id);relayWait.delete(d.id);clearTimeout(w.t);if(d.origin&&d.host)HOST={origin:d.origin,host:d.host};d.error?w.no(new Error(d.error)):w.ok(w.full?d:d.data)});
+/* 发给外层页面（门户）并等回复；full = 要整条回复（含状态码、响应头、域名） */
+function relayAsk(msg,ms,full){return new Promise((ok,no)=>{const id=`r${Date.now().toString(36)}-${++relaySeq}`;
+ relayWait.set(id,{ok,no,full,t:setTimeout(()=>{relayWait.delete(id);no(new Error(msg.type==="dsm:hello"?"门户没有回复":"外层页面没有响应：组件库只能在 Octo 的设计系统编辑页里使用"))},ms)});
+ toParent({...msg,id})})}
 /* as: "text"（默认，返回响应文本）/ "dataurl"（图片，返回 data: 地址） */
 function relayFetch(url,as){
  if(window.parent===window){const tk=(()=>{try{return localStorage.getItem("uiplusToken")||""}catch(e){return ""}})();
@@ -422,13 +426,45 @@ function relayFetch(url,as){
  return new Promise((ok,no)=>{const id=`r${Date.now().toString(36)}-${++relaySeq}`;
   relayWait.set(id,{ok,no,t:setTimeout(()=>{relayWait.delete(id);no(new Error("外层页面没有响应：组件库只能在 Octo 的设计系统编辑页里使用"))},20000)});
   toParent({type:"dsm:relay-fetch",id,url,as:as||"text"})})}
+/* 门户域名（传给 fetch-subscribe.js 的 ctx.portalOrigin）：
+   浏览器直接打开 = 本页；在门户 iframe 里（含 Octo 本机编辑页：Octo 打开门户编辑页，门户再嵌 127.0.0.1 的编辑页）= 上层门户页面，
+   先读 location.ancestorOrigins，读不到问门户（dsm:hello），再不行用后台配置的对外地址（DS_PUBLIC_URL，/api/relay-config），最后才用本页并提示 */
+let PORTAL=null,portalLoading=null;
+const originInfo=o=>{try{const u=new URL(String(o||""));return /^https?:$/.test(u.protocol)?{origin:u.origin,host:u.host}:null}catch(e){return null}};
+function portalInfo(){return PORTAL?Promise.resolve(PORTAL):portalLoading||(portalLoading=(async()=>{let p=null,source="";
+ if(window.parent===window){p={origin:location.origin,host:location.host};source="本页（浏览器直接打开）"}
+ else{const ao=location.ancestorOrigins;if(ao&&ao.length){p=originInfo(ao[0]);source="上层门户页面"}
+  if(!p){try{p=originInfo((await relayAsk({type:"dsm:hello"},1500,true)).origin);source="门户回复"}catch(e){}}}
+ if(!p){try{const j=await (await fetch(`${BASE}/api/relay-config`,{cache:"no-store"})).json();p=originInfo(j.portalOrigin);source="后台配置的对外地址"}catch(e){}}
+ if(!p){p={origin:location.origin,host:location.host};source="本页（兜底）";console.warn("[设计系统] 拿不到门户域名，ctx.portalOrigin 先用本页域名：",location.origin)}
+ if(!HOST)HOST={origin:p.origin,host:p.host};return PORTAL={...p,source}})())}
+if(window.parent!==window)portalInfo();/* 在 iframe 里一打开就确定门户域名：缩略图、Pixso 链接用到的 HOST 一开始就有值 */
+/* ctx.fetch：用法同浏览器 fetch（url, { method, headers, body }），返回 Response。
+   在门户 iframe 里由门户代发（自动带 uiplusToken 和 cookie，地址要在放行名单里，见门户 relay-rules.ts）；浏览器直接打开时直接请求、带本地的 uiplusToken。
+   只能请求门户域名下的地址；Cookie、uiplusToken 请求头由门户加，这里传的会丢掉。 */
+async function portalFetch(input,init){init=init||{};const P=await portalInfo();
+ const raw=typeof input==="string"?input:input instanceof URL?input.href:input&&input.url?String(input.url):String(input);
+ const abs=new URL(raw,window.parent===window?location.href:P.origin+"/");
+ if(abs.origin!==P.origin)throw new Error(`ctx.fetch 只能请求门户域名（${P.origin}）下的地址：${abs.origin}`);
+ const method=String(init.method||(input&&input.method)||"GET").toUpperCase(),headers={};
+ new Headers(init.headers||{}).forEach((v,k)=>{if(k!=="cookie"&&k!=="uiplustoken")headers[k]=v});
+ let body=init.body==null?undefined:init.body;
+ if(body!==undefined&&typeof body!=="string"){
+  if(body instanceof URLSearchParams){body=String(body);headers["content-type"]=headers["content-type"]||"application/x-www-form-urlencoded;charset=UTF-8"}
+  else if(Array.isArray(body)||Object.prototype.toString.call(body)==="[object Object]"){body=JSON.stringify(body);headers["content-type"]=headers["content-type"]||"application/json"}
+  else throw new Error("ctx.fetch 的 body 只支持字符串、URLSearchParams 或普通对象（会转成 JSON）")}
+ if(window.parent===window){const tk=(()=>{try{return localStorage.getItem("uiplusToken")||""}catch(e){return ""}})();
+  return fetch(abs.href,{method,headers:{...headers,...(tk?{uiplusToken:tk}:{})},body,credentials:"include",cache:"no-store",signal:init.signal})}
+ const d=await relayAsk({type:"dsm:relay-fetch",url:abs.pathname+abs.search,as:"response",init:{method,headers,body}},30000,true);
+ return new Response([101,204,205,304].includes(d.status)?null:d.data,{status:d.status,statusText:d.statusText||"",headers:d.headers||[]})}
 /* 组件库接入：
    1.1 组件库列表 = 独立脚本 fetch-subscribe.js（ESM）导出的 fetchSubscribedLibraries()。内网整个替换那个文件，不用重新生成网站：
        打开组件库弹窗时按 <后台地址>/fetch-subscribe.js 现取（Octo 本机编辑页经本机预览服务转给后台）。接口约定见该文件开头。
    1.2 组件明细 = HTTP 接口 GET /main/rest.root/workspace/pixsoFile/library?fileKey=…（统一网关提供，经外层页面中继请求，带登录信息）。 */
 const LIB_DETAIL="/main/rest.root/workspace/pixsoFile/library";
 let FSM=null,fsLoading=null;
-const fsCtx=()=>({relayFetch,host:HOST});
+/* 传给 fetchSubscribedLibraries(ctx) 的参数：门户域名 + 经门户代发的 fetch（登录信息只在门户，不交给网站和脚本） */
+async function fsCtx(){const P=await portalInfo();return {portalOrigin:P.origin,portalHost:P.host,fetch:portalFetch,relayFetch,host:HOST}}
 function loadFetchSubscribe(){return FSM?Promise.resolve(FSM):fsLoading||(fsLoading=import(`${location.origin}${BASE}/fetch-subscribe.js?t=${Date.now()}`)
  .then(m=>{if(typeof m.fetchSubscribedLibraries!=="function")throw new Error("fetch-subscribe.js 没有导出 fetchSubscribedLibraries");return FSM=m})
  .catch(e=>{fsLoading=null;throw new Error(`组件库脚本 fetch-subscribe.js 加载失败：${e.message}`)}))}
@@ -465,7 +501,7 @@ const LK_X='<svg viewBox="0 0 18 18"><path fill="rgba(0,0,0,.9)" d="M14.8351 3.9
 /* 选库界面（设计稿 Pixso 2:5270）：左侧领域、右侧可折叠的分组树。批量「关联设计组件」和单个组件「从组件库选择」共用。
    lkLoadLibs 读订阅的组件库；lkPickView 把选库界面画进 box，选中一个库时调 onSelect，双击调 onGo。 */
 async function lkLoadLibs(){const m=await loadFetchSubscribe();
- const r=await m.fetchSubscribedLibraries(fsCtx()),all=[];
+ const r=await m.fetchSubscribedLibraries(await fsCtx()),all=[];
  /* 叶子补上所在分组路径，树里和 all 用同一份对象（选中态靠它对上） */
  const tag=(ns,path)=>ns.map(n=>Array.isArray(n.children)?{...n,children:tag(n.children,[...path,n.name])}:(all.push({...n,path}),all[all.length-1]));
  return {all,doms:PM.domains(tag((r&&r.tree)||[],[])),di:0,q:"",pick:null,shut:new Set()}}
