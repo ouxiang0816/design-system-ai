@@ -468,8 +468,11 @@ async function openLibPicker(onPick){
    库列表：fetchSubscribedLibraries（pixso-libraries.mjs，内网替换那个文件）；组件明细：relayFetch(LIB_DETAIL)（门户中继请求网关 /main/…）。
    匹配规则在 PixsoMatch.matchComponents：名称不区分大小写；已经有关联的组件保留、不覆盖。
    「确定」只改编辑中的关联（M.draft），点「完成」存进本机草稿，发布后生效（和单个组件「编辑」走同一条链路）。 */
-const libIco=l=>`<span class="lib-ico">${esc(String(l.icon||l.name||"库").slice(0,3).toUpperCase())}</span>`;
-const libSub=l=>[l.version&&`版本 ${l.version}`,l.componentCount!=null&&`${l.componentCount}个组件`].filter(Boolean).map(esc).join('<i class="lk-gap"></i>');
+/* 库图标：蓝底圆角方块 + 白色圆环（参考设计稿；库数据里的 icon 目前只是 key，没有图） */
+const LIB_RING='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5.2 15.6A7.6 7.6 0 1 1 18.8 15.6"/><path d="M7.4 19.3h9.2"/></svg>';
+const libIco=()=>`<span class="lk-ico">${LIB_RING}</span>`;
+const libSub=l=>[l.version&&`版本 ${l.version}`,l.componentCount!=null&&`${l.componentCount}个组件`].filter(Boolean).map(esc).join(" ");
+const CHECK_SVG='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.4l3.8 3.6L14 4"/></svg>';
 async function openLinkMatcher(){let seq=0;
  const m=modal({title:"关联设计组件",cls:"lk-modal",onClose:()=>{seq++},body:`<div class="lk" data-lkb><div class="lib-empty"><span class="spin"></span> 正在读取组件库…</div></div>`,
   foot:`<span class="foot-note lk-note" data-lkn></span><button class="btn btn-ghost" data-no>取消</button><button class="btn btn-primary" data-ok disabled>开始匹配</button>`});
@@ -477,15 +480,17 @@ async function openLinkMatcher(){let seq=0;
  let all=[],doms=[],di=0,q="",pick=null,lib=null,rows=[],tab="all",phase="pick";
  const setNote=l=>{note.innerHTML=l?`已选：<b title="${esc(l.name)}">${esc(l.name)}</b>${l.version?` <span>v${esc(l.version)}</span>`:""}`:""};
  /* 一个库：图标 + 完整库名 + 版本、组件数；同名库靠完整库名和版本区分，悬停看所在分组 */
- const leafHtml=(l,withPath)=>`<button type="button" class="lk-lib ${pick===l?"on":""}" data-lid="${all.indexOf(l)}" title="${esc([...l.path,l.name].join(" / "))}">${libIco(l)}<span class="lib-nm"><b>${esc(l.name)}</b><small>${libSub(l)}</small>${withPath?`<small class="lk-path">${esc(l.path.join(" / "))}</small>`:""}</span><span class="lk-check">${icon("check")}</span></button>`;
- const nodeHtml=n=>Array.isArray(n.children)?`<details class="lk-grp" open><summary>${icon("chevron-right")}<span>${esc(n.name)}</span><small>${PM.leaves(n.children).length}个组件库</small></summary><div class="lk-grp-b">${n.children.map(nodeHtml).join("")}</div></details>`:leafHtml(n);
+ const leafHtml=(l,withPath)=>`<button type="button" class="lk-lib ${pick===l?"on":""}" data-lid="${all.indexOf(l)}" title="${esc([...l.path,l.name].join(" / "))}">${libIco(l)}<span class="lib-nm"><b>${esc(l.name)}</b><small>${libSub(l)}</small>${withPath?`<small class="lk-path">${esc(l.path.join(" / "))}</small>`:""}</span><span class="lk-check">${CHECK_SVG}</span></button>`;
+ /* 领域下的库平铺；更深的分组只用一行灰色小标题（分组路径）隔开，不计数、不折叠 */
+ const groupHtml=(ns,trail)=>{const lv=ns.filter(n=>!Array.isArray(n.children)),gs=ns.filter(n=>Array.isArray(n.children));
+  return (lv.length?`${trail.length?`<div class="lk-sub">${esc(trail.join(" / "))}</div>`:""}<div class="lk-list">${lv.map(l=>leafHtml(l)).join("")}</div>`:"")+gs.map(g=>groupHtml(g.children,[...trail,g.name])).join("")};
  const drawLibs=()=>{const libsBox=$("[data-libs]",box),s=PM.norm(q);
   $$("[data-di]",box).forEach(b=>b.classList.toggle("on",!s&&+b.dataset.di===di));
   if(s){const hit=all.filter(l=>PM.norm([l.name,l.libraryName,l.version,...l.path].join(" ")).includes(s));
    libsBox.innerHTML=`<div class="lk-rh"><b>搜索结果</b><small>${hit.length}个组件库</small></div><div class="lk-list">${hit.length?hit.map(l=>leafHtml(l,true)).join(""):'<div class="lib-empty">没有匹配的组件库</div>'}</div>`}
-  else{const d=doms[di];libsBox.innerHTML=d?`<div class="lk-rh"><b>${esc(d.name)}</b><small>${d.count}个组件库</small></div><div class="lk-list">${d.children.map(nodeHtml).join("")}</div>`:'<div class="lib-empty">还没有订阅组件库</div>'}
-  $$("[data-lid]",libsBox).forEach(b=>{b.onclick=()=>{pick=all[+b.dataset.lid];ok.disabled=false;setNote(pick);$$("[data-lid]",box).forEach(x=>x.classList.toggle("on",x===b))};b.ondblclick=()=>{pick=all[+b.dataset.lid];start()}})};
- const showPick=()=>{phase="pick";seq++;ok.textContent="开始匹配";ok.disabled=!pick;setNote(pick);
+  else{const d=doms[di];libsBox.innerHTML=d?`<div class="lk-rh"><b>${esc(d.name)}</b><small>${d.count}个组件库</small></div>${groupHtml(d.children,[])}`:'<div class="lib-empty">还没有订阅组件库</div>'}
+  $$("[data-lid]",libsBox).forEach(b=>{b.onclick=()=>{pick=all[+b.dataset.lid];ok.disabled=false;$$("[data-lid]",box).forEach(x=>x.classList.toggle("on",x===b))};b.ondblclick=()=>{pick=all[+b.dataset.lid];start()}})};
+ const showPick=()=>{phase="pick";seq++;ok.textContent="开始匹配";ok.disabled=!pick;setNote(null);
   box.innerHTML=`<div class="lk-top"><label class="dl-search lk-q">${icon("search")}<input data-q placeholder="搜索全部组件库" value="${esc(q)}"></label></div>
    <div class="lk-cols"><nav class="lk-doms">${doms.map((d,i)=>`<button type="button" data-di="${i}" title="${esc(d.name)}">${esc(d.name)}</button>`).join("")}</nav><section class="lk-libs" data-libs></section></div>`;
   $$("[data-di]",box).forEach(b=>b.onclick=()=>{di=+b.dataset.di;if(q){q="";$("[data-q]",box).value=""}drawLibs()});
@@ -526,19 +531,21 @@ async function openEditor(k){const x=D.components.find(c=>c.key===k);if(!x)retur
   body:`<div class="ce"><section class="ce-l">${x.preview?`<iframe data-proto sandbox="allow-scripts" title="组件预览" src="${esc(x.preview)}"></iframe>`:`<div class="ce-empty">没有预览</div>`}</section>
   <aside class="ce-r"><div data-pane="pixso" style="display:none">
    <div class="ce-design"><div class="ce-design-h"><b data-dname></b><span class="cmp2-tags" data-dtags></span></div><div class="cmp2-stage" data-dstage></div><div class="cmp2-meta" data-dmeta></div></div>
-   <div class="ce-pix-act"><button type="button" class="btn btn-ghost" data-libpick>从组件库选择</button><button type="button" class="ce-link danger" data-unlink>解除关联</button><span class="ed-feedback" data-fb aria-live="polite"></span></div></div></aside></div>`,
+   <div class="ce-pix-act"><button type="button" class="btn btn-ghost" data-libpick>更换设计组件</button><button type="button" class="ce-link danger" data-unlink>解除关联</button><span class="ed-feedback" data-fb aria-live="polite"></span></div></div></aside></div>`,
   foot:`<button class="btn btn-ghost" data-no>取消</button><button class="btn btn-primary" data-save disabled>保存</button>`});
  const el=m.el;panes=componentPanes(k,el,x.group);const f=$("[data-proto]",el);if(panes)panes.watch(()=>draw());else $('[data-pane="pixso"]',el).style.display="";if(f)f.addEventListener("load",()=>live(f));
  const draw=()=>{const shown=unlink?null:fresh||old;
   $("[data-fb]",el).textContent=unlink&&old?"保存后解除关联":fresh?"保存后更换为所选组件":"";
-  $("[data-libpick]",el).textContent=shown?"更换设计组件":"从组件库选择";$("[data-unlink]",el).hidden=!shown;
+  $("[data-libpick]",el).hidden=!shown;$("[data-unlink]",el).hidden=!shown;
   $("[data-dname]",el).textContent=shown?shown.designName:"未关联设计组件";
   $("[data-dtags]",el).innerHTML=shown?`${shown.library?`<span>${esc(shown.library)}</span>`:""}<span class="ok">${fresh?"本次选择":"已关联"}</span>`:"";
-  $("[data-dstage]",el).innerHTML=shown&&shown.previewUrl?`<img class="${shown.nodeType==="COMPONENT_SET"?"px-set":""}" ${/^https?:/.test(shown.previewUrl)?"data-thumb":""} src="${esc(withBase(shown.previewUrl))}" alt="${esc(shown.designName)}">`:`<div class="cmp2-empty">—</div>`;thumbFallback($("[data-dstage]",el));
+  $("[data-dstage]",el).innerHTML=shown&&shown.previewUrl?`<img class="${shown.nodeType==="COMPONENT_SET"?"px-set":""}" ${/^https?:/.test(shown.previewUrl)?"data-thumb":""} src="${esc(withBase(shown.previewUrl))}" alt="${esc(shown.designName)}">`:shown?`<div class="cmp2-empty">—</div>`:'<button type="button" class="btn btn-ghost ce-stage-pick" data-stagepick>从组件库选择</button>';thumbFallback($("[data-dstage]",el));
+  const sp=$("[data-stagepick]",el);if(sp)sp.onclick=pickLib;
   $("[data-dmeta]",el).textContent=shown?[typeLabel(shown.nodeType),shown.width&&`${Math.round(shown.width)}×${Math.round(shown.height)}`,shown.variantCount&&`${shown.variantCount} 个变体`].filter(Boolean).join(" · "):"";
+  $("[data-dmeta]",el).hidden=!$("[data-dmeta]",el).textContent;$(".ce-pix-act",el).hidden=!shown&&!$("[data-fb]",el).textContent;
   const linkOnly=!paneDirty();$("[data-save]",el).disabled=!(fresh||unlink&&old||paneDirty());$("[data-save]",el).textContent=unlink&&old&&linkOnly?"解除关联":"保存"};
  $("[data-no]",el).onclick=m.close;
- $("[data-libpick]",el).onclick=()=>openLibPicker(mp=>{fresh=mp;unlink=false;draw()});
+ const pickLib=()=>openLibPicker(mp=>{fresh=mp;unlink=false;draw()});$("[data-libpick]",el).onclick=pickLib;
  $("[data-unlink]",el).onclick=()=>{fresh=null;unlink=true;draw()};
  $("[data-save]",el).onclick=()=>{if(panes&&!panes.apply())return;if(unlink)delete M.draft[k];else if(fresh)M.draft[k]=fresh;m.close();refreshMaps();renderHead()};
  draw()}

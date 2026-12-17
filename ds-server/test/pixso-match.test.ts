@@ -51,12 +51,23 @@ test("噪音条目不出现：. 开头、TUI-SVG、Text-to-UI Icon（含组件�
   expect(PM.NOISE("Button")).toBe(false)
 })
 
-test("名称归一：去空白、合并空格、不区分大小写；中英混排加上英文部分", () => {
+test("名称归一：去空白、不区分大小写，匹配时忽略空格 / 连字符 / 下划线；中英混排加上英文部分", () => {
   expect(PM.norm("  Date   Picker ")).toBe("date picker")
-  expect(PM.nameKeys("按钮 Button")).toEqual(["按钮 button", "button"])
+  expect(PM.key("Header Navigation")).toBe("headernavigation")
+  expect(PM.key("header-navigation")).toBe("headernavigation")
+  expect(PM.key("Header_Navigation")).toBe("headernavigation")
+  expect(PM.nameKeys("按钮 Button")).toEqual(["按钮button", "button"])
   expect(PM.nameKeys("Button")).toEqual(["button"])
   expect(PM.nameKeys("按钮")).toEqual(["按钮"])
-  expect(PM.localKeys({ name: "Button", zh: "按钮" })).toEqual(["button", "按钮", "按钮 button"])
+  expect(PM.localKeys({ name: "Button", zh: "按钮" })).toEqual(["button", "按钮", "按钮button"])
+})
+
+test("HeaderNavigation 能匹配「Header Navigation」和「header-navigation」", () => {
+  for (const libName of ["Header Navigation", "header-navigation", "HEADER_NAVIGATION"]) {
+    const { cards } = PM.parseLibrary(detail({ "7:1": comp("7:1", libName) }))
+    const [row] = PM.matchComponents([{ key: "header-navigation", name: "HeaderNavigation", zh: "顶部导航" }], cards, {})
+    expect(row.status).toBe("matched")
+  }
 })
 
 test("按名称匹配：大小写不敏感，中英混排名也能匹配；已有关联保留不覆盖；匹配不上的标出", () => {

@@ -54,14 +54,17 @@
     return { fileKey: inner.file_key, cards }
   }
 
-  /* 名称归一：去首尾空白、连续空白合成一个、不区分大小写 */
+  /* 名称归一（搜索用）：去首尾空白、连续空白合成一个、不区分大小写 */
   const norm = (s) => String(s == null ? "" : s).trim().replace(/\s+/g, " ").toLowerCase()
+
+  /* 匹配键：在归一的基础上再去掉空格、连字符、下划线（HeaderNavigation = Header Navigation = header-navigation） */
+  const key = (s) => norm(s).replace(/[\s_-]+/g, "")
 
   /* 一个名称的候选匹配键：全名；中英混排（如「按钮 Button」）再加上英文部分 */
   function nameKeys(s) {
-    const full = norm(s),
+    const full = key(s),
       out = full ? [full] : []
-    const en = norm(String(s == null ? "" : s).replace(/[^\x20-\x7e]+/g, " "))
+    const en = key(String(s == null ? "" : s).replace(/[^\x20-\x7e]+/g, " "))
     if (en && /[a-z]/.test(en) && !out.includes(en)) out.push(en)
     return out
   }
@@ -73,7 +76,7 @@
   }
 
   /* 库组件的匹配名：普通组件取 name 的 / 前首段，变体取组件集名（parseLibrary 已经算好在 card.name） */
-  const cardKey = (card) => norm(card.name)
+  const cardKey = (card) => key(card.name)
 
   /**
    * 按名称匹配。
@@ -99,6 +102,6 @@
     })
   }
 
-  const api = { NOISE, flatLibs, leaves, domains, parseLibrary, norm, nameKeys, localKeys, cardKey, matchComponents }
+  const api = { NOISE, flatLibs, leaves, domains, parseLibrary, norm, key, nameKeys, localKeys, cardKey, matchComponents }
   root.PixsoMatch = api
 })(typeof window !== "undefined" ? window : globalThis)
