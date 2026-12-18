@@ -112,10 +112,44 @@ test("同名的库组件：组件集优先", () => {
 
 test("库树：领域 = 第一层分组，叶子带路径，第一层直接是库的归到「其他」", () => {
   const tree = [
-    { name: "终端", children: [{ name: "手机", children: [{ id: "a", name: "A 库" }] }, { id: "b", name: "B 库" }] },
-    { id: "c", name: "散装库" },
+    { name: "终端", children: [{ name: "手机", children: [{ id: "a", name: "A 库", fileKey: "FA" }] }, { id: "b", name: "B 库", fileKey: "FB" }] },
+    { id: "c", name: "散装库", fileKey: "FC" },
   ]
   const doms = PM.domains(tree)
   expect(doms.map((d: any) => [d.name, d.count])).toEqual([["终端", 2], ["其他", 1]])
   expect(PM.leaves(tree).map((l: any) => [l.id, l.path.join("/")])).toEqual([["a", "终端/手机"], ["b", "终端"], ["c", ""]])
+})
+
+test("库树：有 fileKey 的才是库（带 children 也算库），没有 fileKey 的是分组，不含库的分组去掉", () => {
+  const tree = [
+    { name: "终端", children: [
+      { name: "手机", children: [{ id: "a", name: "A 库", fileKey: "FA", children: [] }] },
+      { id: "b", name: "B 库", fileKey: "FB", children: [{ name: "版本说明", children: [] }] },
+      { name: "空分组", children: [{ name: "更空", children: [] }] },
+      { name: "没 fileKey 的条目" },
+      { id: "x", name: "空 fileKey", fileKey: "  " },
+    ] },
+    { name: "只有空分组", children: [{ name: "空", children: [] }] },
+    { id: "c", name: "散装库", fileKey: "FC" },
+  ]
+  expect(PM.isLib({ fileKey: "F" })).toBe(true)
+  expect(PM.isLib({ fileKey: "" })).toBe(false)
+  expect(PM.isLib({ name: "分组", children: [] })).toBe(false)
+  expect(PM.libTree(tree)).toEqual([
+    { name: "终端", children: [
+      { name: "手机", children: [{ id: "a", name: "A 库", fileKey: "FA" }] },
+      { id: "b", name: "B 库", fileKey: "FB" },
+    ] },
+    { id: "c", name: "散装库", fileKey: "FC" },
+  ])
+  expect(PM.domains(tree).map((d: any) => [d.name, d.count])).toEqual([["终端", 2], ["其他", 1]])
+  expect(PM.leaves(tree).map((l: any) => [l.id, l.path.join("/")])).toEqual([["a", "终端/手机"], ["b", "终端"], ["c", ""]])
+  // 规整过的树再规整不变（同一批对象）：site.js 先规整再交给 domains，靠对象相等认出选中的库
+  const once = PM.libTree(tree)
+  const twice = PM.libTree(once)
+  expect(twice.every((n: any, i: number) => n === once[i])).toBe(true)
+  const libs = (ns: any[]): any[] => ns.flatMap((n) => (Array.isArray(n.children) ? libs(n.children) : [n]))
+  const domLibs = libs(PM.domains(once).flatMap((d: any) => d.children))
+  expect(domLibs.every((l: any) => libs(once).includes(l))).toBe(true)
+  expect(PM.flatLibs(tree).map((n: any) => (n.group ? `[${n.name}]` : n.id))).toEqual(["[终端]", "[手机]", "a", "b", "c"])
 })

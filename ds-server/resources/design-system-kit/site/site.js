@@ -517,7 +517,7 @@ async function lkLoadLibs(){const m=await loadFetchSubscribe();
  const r=await m.fetchSubscribedLibraries(await fsCtx()),all=[];
  /* 叶子补上所在分组路径，树里和 all 用同一份对象（选中态靠它对上） */
  const tag=(ns,path)=>ns.map(n=>Array.isArray(n.children)?{...n,children:tag(n.children,[...path,n.name])}:(all.push({...n,path}),all[all.length-1]));
- return {all,doms:PM.domains(tag((r&&r.tree)||[],[])),di:0,q:"",pick:null,shut:new Set()}}
+ return {all,doms:PM.domains(tag(PM.libTree((r&&r.tree)||[]),[])),di:0,q:"",pick:null,shut:new Set()}}
 function lkPickView(box,st,{onSelect,onGo}){
  /* 一个库 = 24px 图标 + 完整库名（12 号字、常规字重，单行），选中浅灰底 + 右侧对勾；版本、组件数和所在分组放在悬停提示里 */
  const tipOf=l=>[[...l.path,l.name].join(" / "),[l.version&&`版本 ${l.version}`,l.componentCount!=null&&`${l.componentCount}个组件`].filter(Boolean).join(" ")].filter(Boolean).join("\n");

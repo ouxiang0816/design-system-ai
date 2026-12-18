@@ -9,23 +9,48 @@
   /* 噪音条目：以 . 开头的私有组件、TUI-SVG / Text-to-UI Icon 图标，不给选也不参与匹配 */
   const NOISE = (n) => /^\.|^TUI-SVG|^Text-to-UI Icon/.test(String(n || "").trim())
 
-  /* 库树摊平：有 children 的是分组（只展示），没有的是库（可选）；带上层级和路径 */
+  /* 库树规整：有 fileKey（非空）的节点就是组件库——带 children 也算库，children 不再展开；
+     没有 fileKey 的是分组，递归它的 children；不含任何库的分组、既没 fileKey 也没 children 的节点都去掉。
+     规整后「有 children 数组 = 分组、没有 = 库」，下面各函数和 site.js 都按这个走。
+     没有要改的节点原样返回（同一个对象）：规整过的树再规整一次不变，site.js 靠对象相等认出选中的库。 */
+  const isLib = (n) => !!n && (typeof n.fileKey === "string" ? n.fileKey.trim() !== "" : typeof n.fileKey === "number")
+  function libTree(tree) {
+    const out = []
+    for (const n of Array.isArray(tree) ? tree : []) {
+      if (!n || typeof n !== "object") continue
+      if (isLib(n)) {
+        if (!("children" in n)) out.push(n)
+        else {
+          const { children, ...lib } = n
+          out.push(lib)
+        }
+      } else if (Array.isArray(n.children)) {
+        const kids = libTree(n.children)
+        if (kids.length) out.push(kids.length === n.children.length && kids.every((k, i) => k === n.children[i]) ? n : { ...n, children: kids })
+      }
+    }
+    return out
+  }
+
+  /* 库树摊平：分组（只展示）+ 库（可选）；带上层级和路径 */
   function flatLibs(tree, depth = 0, path = []) {
+    if (depth === 0) tree = libTree(tree)
     return (tree || []).flatMap((n) =>
       Array.isArray(n.children) ? [{ group: true, name: n.name, depth }, ...flatLibs(n.children, depth + 1, [...path, n.name])] : [{ ...n, depth, path }],
     )
   }
 
   /* 库树的所有库（叶子），带路径 */
-  const leaves = (tree, path = []) =>
-    (tree || []).flatMap((n) => (Array.isArray(n.children) ? leaves(n.children, [...path, n.name]) : [{ ...n, path }]))
+  const leafOf = (tree, path) =>
+    (tree || []).flatMap((n) => (Array.isArray(n.children) ? leafOf(n.children, [...path, n.name]) : [{ ...n, path }]))
+  const leaves = (tree, path = []) => leafOf(libTree(tree), path)
 
   /* 领域 = 库树第一层分组；第一层直接是库的归到「其他」 */
   function domains(tree) {
     const out = [],
       loose = []
-    for (const n of tree || []) {
-      if (Array.isArray(n.children)) out.push({ name: n.name, children: n.children, count: leaves(n.children, [n.name]).length })
+    for (const n of libTree(tree)) {
+      if (Array.isArray(n.children)) out.push({ name: n.name, children: n.children, count: leafOf(n.children, [n.name]).length })
       else loose.push(n)
     }
     if (loose.length) out.push({ name: "其他", children: loose, count: loose.length })
@@ -102,6 +127,6 @@
     })
   }
 
-  const api = { NOISE, flatLibs, leaves, domains, parseLibrary, norm, key, nameKeys, localKeys, cardKey, matchComponents }
+  const api = { NOISE, isLib, libTree, flatLibs, leaves, domains, parseLibrary, norm, key, nameKeys, localKeys, cardKey, matchComponents }
   root.PixsoMatch = api
 })(typeof window !== "undefined" ? window : globalThis)

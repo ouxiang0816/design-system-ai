@@ -8,7 +8,8 @@
  *
  * 【接口约定】ES module，浏览器里 import() 加载（可以再 import 同一地址下的其它模块）。
  *   export async function fetchSubscribedLibraries(ctx) → { fetchedAt?: ISO 时间, tree: 节点[] }
- *     节点有 children = 分组（只展示、不能选）；没有 children = 组件库（叶子，可选）。层级深度不固定。
+ *     有 fileKey 的节点 = 组件库（叶子，可选；带 children 也算库，children 不展开）；没有 fileKey 的节点 = 分组（只展示、不能选），
+ *     网站递归它的 children 找库，一个库都不含的分组不显示。层级深度不固定。
  *     第一层分组 = 弹窗左栏的「领域」；第一层直接是库的归到「其他」。
  *     组件库字段：fileKey（必填，取组件明细的入参）、name（显示名，必填）、id、version、componentCount、icon、
  *                libraryName（库名，选中后存进关联数据的 library；不填用 name）
@@ -54,7 +55,7 @@ const DEMO_TREE = [
       { id: "hmos-410", name: "HarmonyOS 设计组件库", version: "4.1.0", componentCount: 3, icon: "hm", fileKey: "HMOS410LibKey000000001", libraryName: "HarmonyOS 设计组件库" },
     ] },
     { name: "穿戴", children: [
-      { id: "wear", name: "Wear 手表组件库", version: "2.0.0", componentCount: 2, icon: "wr", fileKey: "WEARLibKey000000000001", libraryName: "Wear 手表组件库" },
+      { id: "wear", name: "Wear 手表组件库", version: "2.0.0", componentCount: 2, icon: "wr", fileKey: "WEARLibKey000000000001", libraryName: "Wear 手表组件库", children: [] },
     ] },
   ] },
   { name: "华为云", children: [
