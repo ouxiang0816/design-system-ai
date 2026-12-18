@@ -33,7 +33,19 @@ const T=D.tokens;
    这里拼到每个接口请求的查询串上；没有 account 是匿名（照常浏览，打点不记，编辑不可用） */
 /* 12-09 草稿在本机：Octo 里打开的是 /ws/<id>/local/<工号>/…（服务端临时工作区，内容来自本机草稿），编辑接口带 x-ds-draft: local；
    改完通知外层页面（dsm:draft-changed）把新内容写回本机；发布后通知 dsm:published（外层丢掉本机草稿）。浏览器直接打开 /ws/<id>/ 时只读 */
-const EMB=(()=>{const h=new URLSearchParams(location.hash.slice(1)),id=(location.pathname.match(/\/ws\/([^/]+)\//)||[])[1];return (h.get("embed")==="1"||h.get("account"))&&id?{account:h.get("account")||"",name:h.get("name")||"",id:decodeURIComponent(id),inSession:h.get("in")==="session",local:/\/ws\/[^/]+\/local\//.test(location.pathname)}:null})();
+/* 12-18 嵌入参数（embed、in、account、name）只在打开时的 # 里：存一份到本页会话存储（按地址路径），
+   刷新时 # 里没有就从这里恢复并补回地址（防止栏目导航等改写 # 后丢掉管理模式、身份变匿名）；栏目写在 sec= 里 */
+const EMB_KEYS=["embed","in","account","name"],EMB_STORE="ds-emb:"+location.pathname;
+const EMBP=(()=>{const h=new URLSearchParams(location.hash.slice(1)),keep=new URLSearchParams();
+ if(h.get("embed")==="1"||h.get("account")){EMB_KEYS.forEach(k=>{if(h.has(k))keep.set(k,h.get(k))});try{sessionStorage.setItem(EMB_STORE,String(keep))}catch(e){}return keep}
+ let saved="";try{saved=sessionStorage.getItem(EMB_STORE)||""}catch(e){}
+ if(!saved||!/\/ws\/[^/]+\//.test(location.pathname))return null;
+ const r=new URLSearchParams(saved),sec=h.get("sec")||(location.hash.length>1&&!location.hash.includes("=")?location.hash.slice(1):"");
+ if(sec)r.set("sec",sec);try{history.replaceState(history.state,"",location.pathname+location.search+"#"+r)}catch(e){}
+ r.delete("sec");return r})();
+/* 栏目地址：有嵌入参数时写成「嵌入参数&sec=栏目」，没有时（浏览器直接打开）照旧写 #栏目 */
+const secHash=k=>{if(!EMBP)return "#"+k;const q=new URLSearchParams(EMBP);q.set("sec",k);return "#"+q};
+const EMB=(()=>{const h=EMBP||new URLSearchParams(),id=(location.pathname.match(/\/ws\/([^/]+)\//)||[])[1];return (h.get("embed")==="1"||h.get("account"))&&id?{account:h.get("account")||"",name:h.get("name")||"",id:decodeURIComponent(id),inSession:h.get("in")==="session",local:/\/ws\/[^/]+\/local\//.test(location.pathname)}:null})();
 const withUser=u=>EMB&&EMB.account?`${u}${u.includes("?")?"&":"?"}${new URLSearchParams({account:EMB.account,...(EMB.name?{name:EMB.name}:{})})}`:u;
 const toParent=msg=>{try{if(window.parent!==window)window.parent.postMessage(msg,"*")}catch(e){}};
 const api=(p,body,method)=>{const m=method||(body?"POST":"GET");return fetch(withUser(BASE+(p.startsWith("/api/")?p:`/api/ws/${encodeURIComponent(EMB.id)}${p}`)),{method:m,cache:"no-store",credentials:"same-origin",headers:{...(EMB.local?{"x-ds-draft":"local"}:{}),"content-type":"application/json"},body:body?JSON.stringify(body):undefined})
@@ -174,14 +186,14 @@ main.addEventListener("click",e=>{const b=e.target.closest("[data-sc] [data-i]")
  const c=e.target.closest("[data-copy]");if(c&&navigator.clipboard)navigator.clipboard.writeText(c.dataset.copy).catch(()=>{})});
 const off=el=>el.getBoundingClientRect().top-main.getBoundingClientRect().top+main.scrollTop;
 function setNav(k){$$(".dsd-nav [data-sec]").forEach(b=>b.classList.toggle("on",b.dataset.sec===k))}
-function go(k,smooth){const c=$("#sec-"+k);if(!c)return;setNav(k);main.dataset.lock=1;main.scrollTo({top:off(c),behavior:smooth?"smooth":"auto"});clearTimeout(main._u);main._u=setTimeout(()=>delete main.dataset.lock,smooth?700:50);try{history.replaceState(null,"","#"+k)}catch(e){}}
+function go(k,smooth){const c=$("#sec-"+k);if(!c)return;setNav(k);main.dataset.lock=1;main.scrollTo({top:off(c),behavior:smooth?"smooth":"auto"});clearTimeout(main._u);main._u=setTimeout(()=>delete main.dataset.lock,smooth?700:50);try{history.replaceState(null,"",secHash(k))}catch(e){}}
 $(".dsd-nav").onclick=e=>{const t=e.target.closest("[data-toggle-sub]");if(t){t.closest(".nav-grp").classList.toggle("open");return}
  const cc=e.target.closest("[data-ccat]");if(cc){const o=cc.getAttribute("aria-expanded")==="true";cc.setAttribute("aria-expanded",String(!o));cc.nextElementSibling.hidden=o;return}
  const j=e.target.closest("[data-jump]");if(j){const r=document.getElementById(j.dataset.jump);$$(".dsd-sub button").forEach(b=>b.classList.toggle("on",b===j));setNav(null);if(r){main.dataset.lock=1;main.scrollTo({top:off(r)-24,behavior:"smooth"});setTimeout(()=>delete main.dataset.lock,700)}return}
  const b=e.target.closest("[data-sec]");if(b){if(b.closest(".nav-grp"))b.closest(".nav-grp").classList.add("open");go(b.dataset.sec,true)}};
 main.onscroll=()=>{if(main.dataset.lock)return;const top=main.scrollTop+80;let cur=SECTIONS[0][0];SECTIONS.forEach(([k])=>{if(off($("#sec-"+k))<=top)cur=k});setNav(cur)};
 $$(".cp-frame").forEach(f=>{f.addEventListener("load",()=>live(f));live(f)});
-const h=location.hash.slice(1);go(SECTIONS.some(s=>s[0]===h)?h:"overview",false);
+const h=(()=>{const q=new URLSearchParams(location.hash.slice(1));return q.get("sec")||(location.hash.includes("=")?"":location.hash.slice(1))})();go(SECTIONS.some(s=>s[0]===h)?h:"overview",false);
 
 /* ======================= alpha 扩展：管理模式 ======================= */
 function cur(){return M.editing?M.draft:M.state.mappings}
@@ -218,7 +230,8 @@ function renderHead(){const s=M.state,dirty=!same(s.mappings,s.publishedMappings
  const pb=$("[data-pendbar]"),np=(s.pending||[]).length;pb.hidden=!s.canManage||!np||M.editing;
  pb.innerHTML=np?`${icon("info")}<span>有 ${np} 项 Agent 提交的修改等待确认</span><button class="btn btn-text" data-act="pending">查看</button>`:""}
 /* ---- W10：表单编辑。进入编辑模式时取草稿数据；改动先记在 M.edits，点「完成」一起校验、写入草稿 ---- */
-function reloadKeep(){sessionStorage.setItem("ds-self-reload","1");history.replaceState(null,"",location.pathname+location.hash);location.reload()}
+function reloadKeep(){sessionStorage.setItem("ds-self-reload","1");const q=new URLSearchParams(location.hash.slice(1));
+ history.replaceState(null,"",location.pathname+location.search+(EMBP&&q.get("embed")!=="1"&&!q.get("account")?secHash(q.get("sec")||(location.hash.includes("=")?"":location.hash.slice(1))||"overview"):location.hash));location.reload()}
 /* ---- W11：改名、停用、删除。结构性修改立即写入草稿（不和表单修改合并），之后刷新网站 ---- */
 async function structural(body,ok){if(editCount()){toast("先点「完成」保存或「取消」当前修改，再改名 / 停用 / 删除");return false}
  try{M.state=await api("/structure",{...body,expectedRevision:M.state.revision});toast(ok);setTimeout(reloadKeep,700);return true}catch(e){toast(e.message);return false}}
