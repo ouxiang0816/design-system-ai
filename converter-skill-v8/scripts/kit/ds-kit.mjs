@@ -8064,6 +8064,21 @@ function renderNodes(nodes, ctx) {
     return n.raw ? String(v) : escapeHtml(v);
   }).join("");
 }
+function splitTopLevel(html) {
+  const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+  const out = [];
+  let depth = 0, start = -1;
+  const re = /<\/?([a-zA-Z][\w-]*)([^>]*?)(\/?)>|([^<]+)/g;
+  for (let m = re.exec(html); m; m = re.exec(html)) {
+    if (m[4] !== void 0) { if (depth === 0 && m[4].trim()) return []; continue; }
+    const closing = m[0].startsWith("</"), tag = m[1].toLowerCase(), selfClosing = m[3] === "/" || VOID.has(tag);
+    if (closing) { depth--; if (depth === 0) out.push(html.slice(start, m.index + m[0].length)); continue; }
+    if (depth === 0) start = m.index;
+    if (selfClosing) { if (depth === 0) out.push(m[0]); continue; }
+    depth++;
+  }
+  return depth === 0 ? out : [];
+}
 function topLevelElements(html) {
   const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
   let depth = 0;
@@ -15415,6 +15430,17 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
         }
         return true;
       }).join(";");
+  const scrollLocks = [];
+  for (const r of v6Rules)
+    if (/^(:root|html|body)$/.test(r.selector))
+      r.body = r.body.split(";").filter((d) => {
+        const prop = d.slice(0, d.indexOf(":")).trim(), value = d.slice(d.indexOf(":") + 1).trim();
+        if (/^overflow(-x|-y)?$/.test(prop) && /^(hidden|clip)\b/.test(value)) {
+          scrollLocks.push(`${r.selector}{${prop}:${value}}`);
+          return false;
+        }
+        return true;
+      }).join(";");
   v6Rules.splice(0, v6Rules.length, ...v6Rules.filter((r) => r.body.trim()));
   const definedVars = new Set([...Object.keys(tokens), ...[...css.matchAll(/(?:^|[;{\s])--([\w-]+)\s*:/g)].map((m) => m[1])]);
   const droppedVars = new Map;
@@ -15472,6 +15498,25 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     }
     return d;
   });
+  const galleryItems = (html) => {
+    let tops = splitTopLevel(html.trim());
+    const g = tops.length === 1 ? /^<div\s[^>]*class="([^"]*)"[^>]*>([\s\S]*)<\/div>$/.exec(tops[0]) : null;
+    if (g && g[1].split(/\s+/).includes("pv-gallery")) tops = splitTopLevel(g[2].trim());
+    if (!tops.length) return [];
+    const items = [];
+    for (const t of tops) {
+      const m = /^<div\s[^>]*class="([^"]*)"[^>]*>([\s\S]*)<\/div>$/.exec(t);
+      if (!m || !m[1].split(/\s+/).includes("pv-item")) return [];
+      let inner = m[2].trim(), cap = "";
+      const c = /^<span\s+class="cap"[^>]*>([\s\S]*?)<\/span>/.exec(inner);
+      if (c) { cap = c[1].replace(/<[^>]+>/g, "").trim(); inner = inner.slice(c[0].length).trim(); }
+      if (!inner) return [];
+      items.push({ cap, html: inner });
+    }
+    return items;
+  };
+  const baseClassOwners = [];
+  const patternClasses = /* @__PURE__ */ new Set();
   const IDENTITY = { button: "btn" };
   const ID_OVERRIDE = { "Dropdown-级联选择器": { id: "cascader", enName: "Cascader" } };
   const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
@@ -15725,6 +15770,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     const { id, enName } = ID_OVERRIDE[en] ?? { id: kebab(en), enName: en };
     const spec = read(path17.join(LEGACY, "data/components", dir, en, "spec.json"));
     const rootClass = v6Classes.has(id) || extraClasses.has(id) ? `${id}-box` : id;
+    if (rootClass !== id) baseClassOwners.push({ en, id, usesBase: htmlsOf(d).some((h) => new RegExp(`class="(?:[^"]*\\s)?${id}(?:\\s|")`).test(h)) });
     const props = (d.variants ?? []).map((v) => ({ key: v.key, label: v.label, values: v.options, default: s(d.default[v.key] ?? v.options[0].value) }));
     let states = { key: "state", label: "状态", default: "default", values: [{ value: "default", label: "默认" }] };
     let whenOf = (w) => Object.fromEntries(Object.entries(w).map(([k, v]) => [k, s(v)]));
@@ -15750,6 +15796,14 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
         return { ...Object.fromEntries(props.map((p) => [p.key, s(w[p.key] ?? false)])), state: on[0]?.key ?? "default" };
       };
     }
+    const gallery = d.renders?.length ? [] : galleryItems(d.html);
+    const galleryKey = gallery.length > 1 ? (props.some((p) => p.key === "variant") ? "gallery" : "variant") : void 0;
+    if (galleryKey) {
+      props.push({ key: galleryKey, label: "类型", values: gallery.map((g, i) => ({ value: `v${i + 1}`, label: g.cap || `类型 ${i + 1}` })), default: "v1" });
+      exceptions.push({ component: en, kind: "拆开预览画廊", detail: `预览是 ${gallery.length} 格画廊（${gallery.map((g) => g.cap || "无标题").join("；")}），每格作为一种类型；画廊外壳和格标题不进片段` });
+    } else if (gallery.length === 1) {
+      exceptions.push({ component: en, kind: "去掉预览外壳", detail: `预览格标题「${gallery[0].cap || "无标题"}」只是预览说明，和 pv-item 外壳一起去掉，不进片段` });
+    }
     const LABEL = { default: "默认", hover: "悬停", disabled: "禁用" };
     const missing = states.values.length > 1 ? ["default", "hover", "disabled"].filter((x) => !states.values.some((o) => o.value === x)) : [];
     if (missing.length)
@@ -15765,7 +15819,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
         return [];
       }
       return [{ when: w, html: x.html, v6: x.html }];
-    }) : [{ when: { [states.key]: "default" }, html: `<div class="pv-gallery">${d.html}</div>`, v6: `<div class="pv-gallery">${d.html}</div>` }];
+    }) : gallery.length ? gallery.map((g, i) => ({ when: { ...Object.fromEntries(props.map((p) => [p.key, p.default])), ...galleryKey ? { [galleryKey]: `v${i + 1}` } : {}, [states.key]: states.default }, html: g.html, v6: g.html })) : [{ when: { [states.key]: "default" }, html: `<div class="pv-gallery">${d.html}</div>`, v6: `<div class="pv-gallery">${d.html}</div>` }];
     const multiRoot = raw.some((x) => topLevelElements(x.html) !== 1);
     if (multiRoot)
       exceptions.push({ component: en, kind: "加外层", detail: "v6 预览有多个并列根元素，迁移时包一层 <div> 作为组件根" });
@@ -15980,6 +16034,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   for (const pid of existsSync12(patternsDir) ? readdirSync11(patternsDir).filter((x) => existsSync12(path17.join(patternsDir, x, "template.html"))).sort() : []) {
     const html = readFileSync14(path17.join(patternsDir, pid, "template.html"), "utf8");
     const body = /<body[^>]*>([\s\S]*)<\/body>/.exec(html)[1];
+    for (const m of body.matchAll(/class="([^"]*)"/g)) for (const c of m[1].split(/\s+/)) if (c) patternClasses.add(unprefix(c));
     const isMain = (e) => cls(e)[0] === "main";
     const used = new Set;
     const regionName = (e) => {
@@ -16081,7 +16136,10 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     exceptions.push({ component: "基础样式", kind: "未迁移", detail: `${atRulesDropped.join("、")}：标准格式暂不支持，未迁移` });
   if (!(v6Index.groups ?? []).length && categories.has(DEFAULT_CATEGORY))
     exceptions.push({ component: "全部", kind: "统一分类", detail: `源规范没有组件分类，组件归入「${DEFAULT_CATEGORY}」` });
-  Object.assign(report, { components: v6s.length, baseRules: baseRules.length, keyframes: keyframes.map((k) => k.name), literalsKept, tokensAdded: [], perComponent, exceptions });
+  for (const o of baseClassOwners)
+    if (!o.usesBase && patternClasses.has(o.id))
+      exceptions.push({ component: o.en, kind: "片段和骨架不是同一套写法", detail: `基础样式里有 .${o.id} 的规则，页面骨架也在用，但 ${o.en} 的预览片段一处都没用；转化时应把这个组件的预览改成用 .${o.id} 这套结构（和骨架一致），不另画一套` });
+  Object.assign(report, { components: v6s.length, baseRules: baseRules.length, ...scrollLocks.length ? { scrollLocksDropped: scrollLocks } : {}, keyframes: keyframes.map((k) => k.name), literalsKept, tokensAdded: [], perComponent, exceptions });
   write("../migrate-report.json", report);
   write("../v6-baseline.json", comboMap);
   return report;

@@ -2,11 +2,11 @@
 // Pure: returns a sorted path -> content map. Same source + same kit version => byte-identical output (no timestamps here).
 import { readFileSync } from "node:fs"
 import path from "node:path"
-import type { Component, Pattern, Source, Token, Tokens, TokenValue } from "../core/types.ts"
+import type { Component, Pattern, Source, StyleRule, Token, Tokens, TokenValue } from "../core/types.ts"
 import { KIT_VERSION } from "../core/version.ts"
 import { escapeHtml, render as renderTpl } from "../core/tpl.ts"
 import { identitiesOf, renderCombos, renderCombo, rulesCss, keyframesCss, interactionClasses, baseTwins, type Identity } from "../core/render.ts"
-import { renderPattern } from "../core/pattern.ts"
+import { renderPattern, CONTENT_START, CONTENT_END } from "../core/pattern.ts"
 import { expand } from "../core/combos.ts"
 import { componentPreviewHtml, patternPreviewHtml } from "../core/preview.ts"
 import { refOf, resolve, tokensCss, textStylesOf, type TextStyle } from "../core/tokens.ts"
@@ -186,10 +186,6 @@ function componentReadme(c: Component, cat: string, prefix: string, src: Source,
   ].join("\n")
 }
 
-function patternReadme(p: Pattern) {
-  const list = (title: string, items?: string[]) => (items?.length ? [`## ${title}`, "", ...items.map((x) => `- ${x}`), ""] : [])
-  return [`# ${p.name}`, "", p.docs.summary, "", ...list("适用", p.docs.useWhen), ...list("结构", p.docs.structure), ...list("规则", p.docs.rules), "## 起点", "", "用 `cp` 复制 [template.html](template.html)，只编辑内容区开始 / 结束注释之间的部分。", ""].join("\n")
-}
 
 function patternTemplate(p: Pattern, prefix: string, css: string, components: Map<string, Component>, identities: Identity[], keep?: Set<string>, script?: string) {
   return `<!doctype html>
@@ -209,36 +205,70 @@ ${renderPattern(p, { components, prefix, identities, keep })}
 `
 }
 
-function tokensMd(src: Source) {
-  const doc = src.tokens!
-  const lines = [`# ${src.system!.name} Token 速查`, "", "生成页面时用 `var(--名字)` 引用。先按「用途」找，找不到再看基础色板；基础色板不直接用于界面控件。", ""]
-  for (const g of [...doc.groups].sort((a, b) => a.order - b.order)) {
-    const list = Object.entries(doc.tokens).filter(([, t]) => t.group === g.id)
-    if (!list.length) continue
-    lines.push(`## ${g.label}`, "", "| Token | 值 | 引用 | 用途 |", "| --- | --- | --- | --- |")
-    for (const [n, t] of list) lines.push(`| \`${n}\` | ${tokenText(resolve(doc.tokens, n)).replace(/\|/g, "/")} | ${refOf(t.$value) ? `\`${refOf(t.$value)}\`` : ""} | ${(t.description ?? "").replace(/\|/g, "/")} |`)
-    lines.push("")
-  }
-  return lines.join("\n")
-}
 
 const layoutCss = readFileSync(path.join(TEMPLATES, "layout.css"), "utf8")
 /** classes the layout blocks define (lay-…), baked into check.mjs */
 export const LAYOUT_CLASSES = [...new Set([...layoutCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/\.(lay-[\w-]+)/g)].map((m) => m[1]))].sort()
 
-/** 积木说明里的「本设计系统的间距 Token」：间距分组里的 Token 和源规范写的用途；不按名字猜用途 */
-function spacingMd(src: Source) {
+
+// ------------------------------------------------------------------ SKILL.md 正文（12-21 新结构：规范在正文里，组件按命令取）
+
+/** 设计手册：去掉标题行和「文件地图」类小节（按内容认：一节里指向本包文件路径 2 处以上），标题降一级放进 SKILL.md 的「设计手册」下。
+ *  模型不翻文件，组件和样式都用命令取，告诉它文件在哪反而会引它去读 */
+const PKG_FILE = /`[^`]*(?:SKILL\.md|README\.md|index\.md|tokens\/|components\/|patterns\/|layout\/|scripts\/|check\.mjs)[^`]*`/g
+const manualMd = (readme: string) =>
+  readme.replace(/^# .*\n+/, "").split(/^(?=## )/m).filter((sec) => (sec.match(PKG_FILE)?.length ?? 0) < 2).join("").trim().replace(/^(#{2,5}) /gm, "#$1 ")
+
+/** 页面里能写的 Token 名：组合值 Token（如字体样式）在 tokens.css 里拆成 <名字>-<属性> */
+const varNames = (n: string, t: Token) =>
+  typeof t.$value === "object" && t.$value ? Object.keys(t.$value).map((k) => `${n}-${k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}`) : [n]
+
+/** Token 一览：语义 Token 按分组列名字（尺寸类带值，方便按大小挑），基础色板只列范围 */
+function tokenIndexMd(src: Source) {
+  const doc = src.tokens!
+  const prim: string[] = [], lines: string[] = []
+  const VALUED = new Set(["spacing", "size", "radius", "typography", "border"])
+  for (const g of [...doc.groups].sort((a, b) => a.order - b.order)) {
+    const list = Object.entries(doc.tokens).filter(([, t]) => t.group === g.id)
+    if (!list.length) continue
+    if (list.every(([, t]) => t.tier === "primitive")) {
+      const names = list.flatMap(([n, t]) => varNames(n, t))
+      prim.push(`${g.label}（\`${names[0]}\`${names.length > 1 ? ` … \`${names[names.length - 1]}\`` : ""}）`)
+      continue
+    }
+    const item = ([n, t]: [string, Token]) => {
+      const v = typeof t.$value === "string" ? tokenText(resolve(doc.tokens, n)) : ""
+      return varNames(n, t).map((x) => `\`${x}\`${VALUED.has(g.category) && v && v.length <= 24 && x === n ? ` ${v}` : ""}`).join("、")
+    }
+    lines.push(`- **${g.label}**：${list.map(item).join("、")}`)
+  }
+  if (prim.length) lines.push(`- **基础色板**（不直接用于界面控件，语义 Token 没有合适的才用）：${prim.join("；")}`)
+  return lines.join("\n")
+}
+
+/** 间距怎么选：源规范写了每档用途就列出来；没写就指向 Token 里的间距分组 */
+function spacingInline(src: Source) {
   const doc = src.tokens!
   const groups = doc.groups.filter((g) => g.category === "spacing").sort((a, b) => a.order - b.order)
   const list = groups.flatMap((g) => Object.entries(doc.tokens).filter(([, t]) => t.group === g.id))
-  if (!list.length) return "本设计系统没有登记间距 Token。按 `tokens/tokens.md` 里的尺寸 Token 选，并在页面末尾注释里说明。"
-  const hasUse = list.some(([, t]) => t.description)
-  return [
-    hasUse ? "按「用途」选。" : "源规范没有写每档间距的用途，按 `../principles.md` 里「分组与对齐」的原则选。",
-    "", "| Token | 值 | 用途 |", "| --- | --- | --- |",
-    ...list.map(([n, t]) => `| \`--${n}\` | ${tokenText(resolve(doc.tokens, n)).replace(/\|/g, "/")} | ${(t.description ?? "").replace(/\|/g, "/")} |`),
-  ].join("\n")
+  if (!list.length) return "本设计系统没有登记间距 Token，从上面「Token」的尺寸类里选。"
+  if (!list.some(([, t]) => t.description)) return `用上面「Token」里${groups.map((g) => `「${g.label}」`).join("")}的 Token。源规范没写每档的用途：相关的元素间距小，不相关的分组之间间距大。`
+  return list.map(([n, t]) => `\`--${n}\` ${tokenText(resolve(doc.tokens, n))}${t.description ? `（${t.description}）` : ""}`).join("、")
 }
+
+function patternReadme(p: Pattern) {
+  const list = (title: string, items?: string[]) => (items?.length ? [`## ${title}`, "", ...items.map((x) => `- ${x}`), ""] : [])
+  return [`# ${p.name}`, "", p.docs.summary, "", ...list("适用", p.docs.useWhen), ...list("结构", p.docs.structure), ...list("规则", p.docs.rules), "## 起点", "", "用 `cp` 复制 [template.html](template.html)，只编辑内容区开始 / 结束注释之间的部分。", ""].join("\n")
+}
+
+/** 排版积木表：直接取 layout.md 的「积木」表（所有设计系统共用） */
+const layoutTableMd = () => (readFileSync(path.join(TEMPLATES, "layout.md"), "utf8").match(/^## 积木\n([\s\S]*?)(?=^## )/m)?.[1] ?? "").trim()
+
+/** 只在 html / body / :root 上的「禁止整页滚动」：预览框用的，放进真实页面会把超出一屏的内容截掉，Agent 样式里去掉 */
+const SCROLL_LOCK = /^overflow(-x|-y)?$/
+const docSel = (sel: string) => sel.split(",").every((x) => /^(html|body|:root)$/.test(x.trim()))
+const pageSafe = (rules: StyleRule[]) =>
+  rules.map((r) => (docSel(r.selector) ? { ...r, declarations: r.declarations.filter((d) => !(SCROLL_LOCK.test(d.prop) && /^(hidden|clip)\b/.test(d.value.trim()))) } : r))
 
 // ------------------------------------------------------------------ build
 
@@ -302,7 +332,7 @@ export function build(src: Source, opts: BuildOptions): BuildResult {
     // the page root class carries the body typography, so pages that render inside another app still get it
     // 预览里定格用的状态类（.btn.primary.hover）在页面上要变成真实交互（:hover / :active）：公共样式按用到它的组件生成孪生规则，
     // 紧跟在原规则后面，覆盖关系和预览一致
-    rulesCss((src.styles?.rules ?? []).map((r) => (r.selector.trim() === "body" ? { ...r, selector: "body,.root" } : r)), { prefix, twinOf: ((t) => (i: number) => t.get(i))(baseTwins(src.styles?.rules ?? [], comps.map((x) => x.item)).twins) }),
+    rulesCss(pageSafe(src.styles?.rules ?? []).map((r) => (r.selector.trim() === "body" ? { ...r, selector: "body,.root" } : r)), { prefix, twinOf: ((t) => (i: number) => t.get(i))(baseTwins(src.styles?.rules ?? [], comps.map((x) => x.item)).twins) }),
     // keyframe names stay as written: animation values reference them by name
     keyframesCss(src.styles?.keyframes),
     ...comps.map((x) => rulesCss(aliasRules(x.item.styles.rules, classAliases(x.item, opts.version)), x.item.styles.mode === "vendored" ? {} : ((r) => ({ prefix, pseudo: r.map, important: r.important }))(interactionClasses(x.item, [...x.item.styles.rules, ...(src.styles?.rules ?? [])])))),
@@ -321,31 +351,23 @@ export function build(src: Source, opts: BuildOptions): BuildResult {
   put(`agent/components/${interactFile}`, readFileSync(path.join(TEMPLATES, "interact.js"), "utf8")
     .replace("__STAMP__", `${sys.name} ${opts.version} · 交互脚本`).replace("__DATA__", JSON.stringify({ prefix: ix.prefix, kinds: ix.kinds.map(({ from, components, ...k }) => k), focus: ix.focus }))
     .replace(/__NAME__/g, sys.name).replace(/__FILE__/g, interactFile))
-  put("agent/tokens/tokens.md", tokensMd(src))
-  put("agent/README.md", guide("agent.readme"))
-  // 排版积木和通用设计原则：所有设计系统共用，只管排列和方向，不带视觉样式
+  // 给人和 MCP 读取工具（ds_get_guide / ds_get_pattern）用的说明放在 docs/，不进 Skill 包
+  put("docs/README.md", guide("agent.readme"))
+  // 排版积木：所有设计系统共用，只管排列，不带视觉样式。
+  // 12-21：Agent 包只放模型和命令要用的东西；给人看的说明（手册、Token 表、积木 / 骨架 / 组件目录说明、通用原则）已整理进 SKILL.md，设计系统网站上也有，不再放进 Skill 包
   put("agent/layout/layout.css", stamp("排版积木") + layoutCss)
-  put("agent/layout/README.md", readFileSync(path.join(TEMPLATES, "layout.md"), "utf8").replace("__SPACING__", spacingMd(src)))
-  put("agent/principles.md", readFileSync(path.join(TEMPLATES, "principles.md"), "utf8"))
   const linked = new Set(Object.keys(mappings))
   const byCat = new Map<string, typeof comps>()
   for (const x of live) byCat.set(x.cat.label, [...(byCat.get(x.cat.label) ?? []), x])
-  put("agent/components/index.md", [
-    `# ${sys.name} 组件目录`, "", `先在这里挑组件，再只打开要用的组件文件夹（\`<英文名>/README.md\`）。${pats.length ? "页面级骨架在 `../patterns/index.md`。" : ""}`, "",
-    ...[...byCat].flatMap(([label, list]) => [`## ${label}`, "", "| 组件 | 中文 | 是什么 / 什么时候用 | 片段数 | Pixso |", "| --- | --- | --- | --- | --- |",
-      ...list.map(({ item: c }) => `| [${c.enName}](${c.enName}/README.md) | ${c.name} | ${c.docs.summary.replace(/\|/g, "/")} | ${renderCombos(c, { attrs: false }).length} | ${linked.has(c.id) ? "已关联" : ""} |`), ""]),
-  ].join("\n"))
   for (const { cat, item: c } of live) {
     if (!want(c.id)) continue
     put(`agent/components/${c.enName}/README.md`, componentReadme(c, cat.label, prefix, src, identities))
     put(`agent/components/${c.enName}/snippets.html`, snippetsHtml(c, prefix, cssFile, identities, src.vendoredClasses, doc.tokens))
   }
   if (pats.length) {
-    put("agent/patterns/index.md", [`# ${sys.name} 页面骨架`, "", "| 骨架 | 适用 | 文件 |", "| --- | --- | --- |",
-      ...pats.map(({ item: p }) => `| ${p.name} | ${p.docs.summary.replace(/\|/g, "/")} | [${p.id}/README.md](${p.id}/README.md) |`), ""].join("\n"))
     for (const { item: p } of pats) {
       if (!want(p.id)) continue
-      put(`agent/patterns/${p.id}/README.md`, patternReadme(p))
+      put(`docs/patterns/${p.id}/README.md`, patternReadme(p))
       put(`agent/patterns/${p.id}/template.html`, patternTemplate(p, prefix, cssFile, components, identities, src.vendoredClasses, interactFile))
     }
   }
@@ -383,25 +405,57 @@ export function build(src: Source, opts: BuildOptions): BuildResult {
   const t = sys.texts
   const rules = (sys.domainRules ?? []).filter((r) => r.scope !== "paradigm").map((r) => `- ${r.text}`)
   const idRule = Object.values(mappings).filter((m) => m.identityClass).map((m) => `\`${m.identityClass}\`（${m.name}）`)
-  if (idRule.length) rules.push(`- 识别类：页面里带 ${idRule.join("、")} 的元素就是对应组件，**每一个都要带该组件的关联属性**（从片段复制根元素属性），自己写的也一样；自检会查。`)
-  if (linked.size) rules.push(`- 已关联 Pixso 的组件（\`components/index.md\` 里标「已关联」）：每一处都从 README / snippets.html 复制完整片段，**不要删改根元素的 \`data-ds-component\`、\`data-pixso-*\` 属性**，不要自己重写外层；自检会检查。`)
+  if (idRule.length) rules.push(`- 识别类：页面里带 ${idRule.join("、")} 的元素就是对应组件，**每一个都要带该组件的关联属性**（从片段复制根元素属性），自己写的也一样。`)
+  if (linked.size) rules.push(`- 已关联 Pixso 的组件（组件索引里标「Pixso」）：每一处都用 \`snippet\` 取的完整片段，**不要删改根元素的 \`data-ds-component\`、\`data-pixso-*\` 属性**，不要自己重写外层。`)
   const flows = sys.workflows ?? []
   // 意图规则唯一来源：SKILL.md「第一步」和登记文件 routing 用同一段
   const intents = intentRules(sys)
   const intentText = intentsMarkdown(intents)
+  // 组件索引（每个组件一行）和 ds.mjs 的组件表：同一份
+  const rootOf = (c: Component) => {
+    if (c.styles.mode === "vendored") return ""
+    const owner = [...classesOf(c.styles.rules[0]?.selector ?? "")][0]
+    return owner ? `${prefix}-${owner}` : ""
+  }
+  const componentIndex = [...byCat].flatMap(([label, list]) => [`**${label}**`, "", "| 英文名 | 中文 | 是什么 / 什么时候用 | 根类名 |", "| --- | --- | --- | --- |",
+    ...list.map(({ item: c }) => `| ${c.enName} | ${c.name} | ${c.docs.summary.replace(/\|/g, "/").replace(/\n/g, " ")}${linked.has(c.id) ? "（Pixso）" : ""} | ${rootOf(c) ? `\`${rootOf(c)}\`` : ""} |`), ""]).join("\n").trim()
+  const patternsMd = pats.map(({ item: p }) => {
+    const list = (title: string, items?: string[]) => (items?.length ? [`${title}：`, ...items.map((x) => `- ${x}`), ""] : [])
+    return [`### ${p.name}（\`${p.id}\`）`, "", p.docs.summary, "", ...list("适用", p.docs.useWhen?.filter((x) => x.trim() !== p.docs.summary.trim())), ...list("结构", p.docs.structure), ...list("规则", p.docs.rules)].join("\n").trim()
+  }).join("\n\n")
+  const principles = readFileSync(path.join(TEMPLATES, "principles.md"), "utf8").replace(/^# .*\n+/, "").trim()
   put("agent/SKILL.md", renderTpl(readFileSync(path.join(TEMPLATES, "SKILL.md.tpl"), "utf8"), {
     dirName, skillDescription: t.skillDescription ?? t.summary, version: opts.version, name: sys.name,
-    intro: fillTokens(t.intro ?? t.summary, doc.tokens), askExamples: (t.askExamples ?? []).join("、"), makeExamples: (t.makeExamples ?? []).join("、"),
-    sourceSkills: flows.length ? flows.map((w) => `  - ${w.when}：加载 \`${w.skill}\``).join("\n") : "  - （当前没有登记源 Skill）",
-    hasPatterns: pats.length > 0, hasTemplates: pats.length > 0, noTemplates: pats.length === 0,
-    cssFile, interactFile, interactSummary: interactionsSummary(ix, new Map(comps.map((x) => [x.item.id, x.item.name]))).map((l) => `  - ${l}`).join("\n") || "  - （本设计系统的片段里没有找到可切换的状态类）",
-    nativeInputs: ix.inputs.length > 0, inputNames: [...new Set(ix.inputs.map((x) => x.name.split(" ")[0]))].join("、"), assetDir: `${sys.id}-assets`, rootClass: `${prefix}-root`, prefixMode: !vendored, tailwindMode: vendored, short: prefix, prefix: `${prefix}-`, stamp: `/* ${sys.name} ${opts.version} · Token */`,
-    dataRules: "", extraRules: rules.join("\n"), intentRules: intentText,
-  }))
+    intro: fillTokens(t.intro ?? t.summary, doc.tokens),
+    hasTemplates: pats.length > 0, noTemplates: pats.length === 0, patternIds: pats.map((x) => `\`${x.item.id}\``).join(" / "),
+    // 页面脚本读勾选 / 选中结果用的状态类：从交互对照表取（选中、半选、展开），去重
+    stateClasses: [...new Set(ix.kinds.flatMap((k) => [...(k.on?.classes ?? []).map((c) => `选中 ${c}`), ...(k.mixed?.classes ?? []).map((c) => `半选 ${c}`)]))].join("、"),
+    interactSummary: interactionsSummary(ix, new Map(comps.map((x) => [x.item.id, x.item.name]))).join("；") || "（本设计系统的片段里没有找到可切换的状态类）",
+    nativeInputs: ix.inputs.length > 0, inputNames: [...new Set(ix.inputs.map((x) => x.name.split(" ")[0]))].join("、"), assetDir: `${sys.id}-assets`, prefixMode: !vendored, tailwindMode: vendored, short: prefix, prefix: `${prefix}-`,
+    extraRules: rules.join("\n"), intentRules: intentText,
+    manual: manualMd(guide("agent.readme")), principles, tokenIndex: tokenIndexMd(src), layoutTable: layoutTableMd(), spacing: spacingInline(src), patterns: patternsMd, componentIndex,
+  // 12-21：包里没有 README 了，源规范（骨架规则等）里写的「README『某节』」指的是设计手册，它现在就在本页
+  }).replace(/[ \t]*README\s*「/g, "本页「"))
+  const hoverSels = agentCssAll.replace(/\{[^}]*\}/g, "{}").split("}").map((r) => r.split("{")[0]).filter((x) => x.includes(":hover"))
+  // 看组件默认片段里出现的类名：任何一个有 :hover 规则就算定义了（悬停常写在公共样式的子元素类上，不一定在组件自己的规则里）
+  const hasHover = (c: Component) => {
+    if (c.styles.mode === "vendored") return true
+    const html = renderCombo(c, {}, { prefix, identities, keep: src.vendoredClasses, unframe: true }).html
+    const used = new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean))
+    return hoverSels.some((s) => [...s.matchAll(/\.([\w-]+)/g)].some((m) => used.has(m[1])))
+  }
+  // 命令行：init（放样式、按骨架建页面）和 snippet（取组件用法和片段），本版的清单写在脚本里
+  put("agent/scripts/ds.mjs", readFileSync(path.join(TEMPLATES, "ds.mjs"), "utf8").replace(/__NAME__/g, sys.name).replace("__DATA__", JSON.stringify({
+    version: opts.version, assetDir: `${sys.id}-assets`, rootClass: `${prefix}-root`, contentStart: CONTENT_START, contentEnd: CONTENT_END,
+    files: ["tokens/tokens.css", "layout/layout.css", `components/${cssFile}`, `components/${interactFile}`],
+    patterns: pats.map((x) => x.item.id), frozen: vendored ? [] : FROZEN.map((f) => `${prefix}-${f}`),
+    // hover：设计系统给这个组件定义了悬停效果没有（样式里有带它的类名的 :hover 规则）；没有时 snippet 会提示按 SKILL.md 的固定做法补
+    components: live.map(({ item: c }) => ({ en: c.enName, zh: c.name, summary: c.docs.summary, hover: hasHover(c) })),
+  })))
   const reg = JSON.parse(readFileSync(path.join(TEMPLATES, "OCTO_DESIGN_SYSTEM.template.json"), "utf8"))
   Object.assign(reg, {
     schema: "octo-design-system/0.1", id: sys.id, name: sys.name, version: opts.version, domain: sys.domain, summary: fillTokens(t.summary, doc.tokens),
-    knowledge: { entry: "SKILL.md", guide: "README.md", tokensCss: "tokens/tokens.css", tokensRef: "tokens/tokens.md", componentsCss: `components/${cssFile}`, interactScript: `components/${interactFile}`, interactions: "components/interactions.json", layoutCss: "layout/layout.css", layout: "layout/README.md", principles: "principles.md", components: "components/index.md", ...(pats.length ? { patterns: "patterns/index.md" } : {}), check: "scripts/check.mjs" },
+    knowledge: { entry: "SKILL.md", tokensCss: "tokens/tokens.css", componentsCss: `components/${cssFile}`, interactScript: `components/${interactFile}`, interactions: "components/interactions.json", layoutCss: "layout/layout.css", ...(pats.length ? { patterns: "patterns" } : {}), cli: "scripts/ds.mjs", check: "scripts/check.mjs" },
     workflows: [
       { id: "generate-prototype", by: "platform", level: "L2", when: "生成或修改页面、组件的 HTML 原型" },
       { id: "spec-qa", by: "platform", level: "L1", when: `询问${sys.name}的颜色、字号、间距、组件用法` },

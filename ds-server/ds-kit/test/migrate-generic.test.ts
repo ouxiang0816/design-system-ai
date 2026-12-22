@@ -23,19 +23,27 @@ const put = (rel: string, data: unknown) => {
 }
 put("_trace/agent.json", { id: "t", name: "测试", short: "t", summary: "测试设计系统" })
 put("data/token.json", { color: { groups: [{ id: "base", label: "基础", tokens: [{ name: "c-text", token: "--c-text", value: "#111111" }, { name: "c-mute", token: "--c-mute", value: "#777777" }] }] } })
-put("data/components/index.json", { groups: ["组"], items: ["组/Chip/spec.json", "组/Bar/spec.json", "组/Pill/spec.json"] })
-for (const [en, title] of [["Chip", "标签"], ["Bar", "顶栏"], ["Pill", "胶囊"]]) put(`data/components/组/${en}/spec.json`, { title, summary: title })
+put("data/components/index.json", { groups: ["组"], items: ["组/Chip/spec.json", "组/Bar/spec.json", "组/Pill/spec.json", "组/Gal/spec.json", "组/Solo/spec.json", "组/Grid/spec.json"] })
+for (const [en, title] of [["Chip", "标签"], ["Bar", "顶栏"], ["Pill", "胶囊"], ["Gal", "画廊"], ["Solo", "单格"], ["Grid", "栅格表"]]) put(`data/components/组/${en}/spec.json`, { title, summary: title })
 // Chip：标记里没有 data-pv-*；图标同时带 chip-icon 和公共的 icon 类
 put("_trace/preview.src/Chip.json", { component: "组/Chip", default: {}, html: '<span class="chip"><i class="chip-icon icon"></i>标签</span>' })
 // Bar：外面套着预览外框（只有 pv- 类）；里面用到 wrap / icon
 put("_trace/preview.src/Bar.json", { component: "组/Bar", default: {}, html: '<div class="pv-frame"><header class="bar wrap"><i class="icon"></i>产品</header></div>' })
 // Pill：标记里带 data-pv-focus（从打包好的预览读回来的那种）
 put("_trace/preview.src/Pill.json", { component: "组/Pill", default: {}, html: '<button class="pill wrap wrap--x" data-pv-focus=""><i class="icon"></i>胶囊</button>' })
+// Gal：预览写成两格画廊（每格一种类型，cap 是类型名）；Solo：只有一格
+put("_trace/preview.src/Gal.json", { component: "组/Gal", default: {}, html: '<div class="gal pv-gallery"><div class="pv-item grow"><span class="cap">圆点式</span><div class="gal-dots">A</div></div><div class="pv-item grow"><span class="cap">线段式 · 指示线宽 80px</span><div class="gal-bars">B</div></div></div>' })
+put("_trace/preview.src/Solo.json", { component: "组/Solo", default: {}, html: '<div class="solo pv-gallery"><div class="pv-item grow"><span class="cap">基础对话框 · 遮罩 · shadow-6</span><div class="solo-mask"><div class="solo-body">内容</div></div></div></div>' })
+// Grid：基础样式里已有 .grid 规则、骨架也用 t-grid，预览却另画了一套（gridish）
+put("_trace/preview.src/Grid.json", { component: "组/Grid", default: {}, html: '<div class="gridish"><span class="gridish-cell">x</span></div>' })
 put("data/preview.css", [
+  "html,body{margin:0;overflow:hidden}",                       // 预览页禁止整页滚动：不进基础样式
   ".chip{color:var(--c-text)}",
   ".chip-icon{color:var(--c-mute)}",
   ".icon{display:inline-block;color:currentColor}",            // 公共规则，源里排在 .chip-icon 后面、盖过它
-  ".pv-frame{max-width:720px}",                                   // 预览外框（只在预览里摆放）
+  ".pv-frame{max-width:720px}",
+  ".grid{display:table}", ".grid td{padding:4px}", ".gridish{display:grid}", ".gridish-cell{padding:4px}",
+  ".pv-gallery{display:flex}", ".pv-item{display:flex}", ".cap{font-size:12px}", ".gal{display:block}", ".gal-dots{color:var(--c-text)}", ".gal-bars{color:var(--c-text)}", ".solo{display:block}", ".solo-mask{display:flex}", ".solo-body{display:block}",                                   // 预览外框（只在预览里摆放）
   ".bar{display:flex}",
   ".bar .icon{width:10px}",
   ".wrap .icon{width:14px}",                                     // 公共规则，排在 .bar .icon 后面
@@ -49,7 +57,7 @@ put("data/preview.css", [
 ].join("\n"))
 put("_agent/README.md", "# 测试\n")
 put("_agent/patterns/p/README.md", "# 测试页骨架\n适用：测试\n## 结构\n1. 顶栏\n## 规则\n- 无\n")
-put("_agent/patterns/p/template.html", '<!doctype html><html><body><div class="t-app"><header class="t-bar t-wrap"><i class="t-icon"></i>产品</header><div class="t-main"></div></div></body></html>')
+put("_agent/patterns/p/template.html", '<!doctype html><html><body><div class="t-app"><header class="t-bar t-wrap"><i class="t-icon"></i>产品</header><div class="t-main"><table class="t-grid"><tr><td>1</td></tr></table></div></div></body></html>')
 put("_agent/components.extra.css", ".t-app{display:block}.t-main{display:block}")
 
 const out = path.join(W, "out", "source")
@@ -57,6 +65,43 @@ const report = migrateV6(W, out, undefined, { specName: "测试规范" }) as { e
 const read = (rel: string) => JSON.parse(readFileSync(path.join(out, rel), "utf8"))
 const base = read("styles/base.json").rules.map((r: { selector: string }) => r.selector) as string[]
 const rulesOf = (id: string) => read(`components/组/${id}/component.json`).styles.rules.map((r: { selector: string }) => r.selector) as string[]
+
+describe("预览页的整页禁止滚动", () => {
+  test("html / body 上的 overflow:hidden 不进基础样式，同一条规则里的其他声明照留，并写进报告", () => {
+    const rules = read("styles/base.json").rules as { selector: string; declarations: { prop: string; value: string }[] }[]
+    const doc = rules.filter((r) => r.selector.split(",").every((x) => /^(html|body)$/.test(x.trim())))
+    expect(doc.length).toBeGreaterThan(0)
+    expect(doc.flatMap((r) => r.declarations.map((d) => d.prop))).not.toContain("overflow")
+    expect(doc.flatMap((r) => r.declarations.map((d) => `${d.prop}:${d.value}`))).toContain("margin:0")
+    expect((report as unknown as { scrollLocksDropped?: string[] }).scrollLocksDropped).toEqual(["html{overflow:hidden}", "body{overflow:hidden}"])
+  })
+})
+
+describe("预览画廊（12-21）", () => {
+  const txt = (id: string) => JSON.stringify(read(`components/组/${id}/component.json`))
+  test("多格画廊：每格一种类型，cap 作类型名；外壳和格标题不进片段，报告里记一笔", () => {
+    const c = read("components/组/gal/component.json")
+    const v = c.props.find((p: { key: string }) => p.key === "variant")
+    expect(v.values.map((x: { label: string }) => x.label)).toEqual(["圆点式", "线段式 · 指示线宽 80px"])
+    expect(txt("gal")).not.toMatch(/pv-item|pv-gallery|class=\\"cap\\"/)
+    expect(txt("gal")).toContain("gal-dots")
+    expect(txt("gal")).toContain("gal-bars")
+    expect(report.exceptions.some((e) => e.component === "Gal" && e.kind === "拆开预览画廊")).toBe(true)
+  })
+  test("一格：只去外壳，格标题不进片段", () => {
+    expect(txt("solo")).not.toMatch(/pv-item|pv-gallery|shadow-6/)
+    expect(txt("solo")).toContain("solo-body")
+    expect(report.exceptions.some((e) => e.component === "Solo" && e.kind === "去掉预览外壳")).toBe(true)
+  })
+})
+
+describe("片段和骨架不是同一套写法（12-21，只报告）", () => {
+  test("基础样式有 .grid、骨架用 t-grid、预览片段没用 → 报告；Bar 片段用了 .bar → 不报", () => {
+    const hits = report.exceptions.filter((e) => e.kind === "片段和骨架不是同一套写法")
+    expect(hits.map((e) => e.component)).toEqual(["Grid"])
+    expect(hits[0].detail).toContain(".grid")
+  })
+})
 
 describe("预览定格规则", () => {
   test("标记里没有的 data-pv 属性：规则去掉，原来的 :hover 保留", () => {

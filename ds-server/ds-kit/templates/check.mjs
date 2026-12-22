@@ -96,7 +96,7 @@ for (const file of process.argv.slice(2)) {
     for (const c of m[1].split(/\s+/).filter(Boolean).map(unescapeHtml)) {
       if (c.startsWith("lay-")) {
         usesLayout = true;
-        if (!LAYOUT.has(c) && !local.has(c)) errors.push(`第 ${at} 行 不存在的排版积木 ${c}（积木见 layout/README.md；页面私有类用 page- 前缀）`);
+        if (!LAYOUT.has(c) && !local.has(c)) errors.push(`第 ${at} 行 不存在的排版积木 ${c}（积木见 SKILL.md「排版积木」；页面私有类用 page- 前缀）`);
         continue;
       }
       if (!c.startsWith(PFX)) {
@@ -105,7 +105,7 @@ for (const file of process.argv.slice(2)) {
         else if (DATA.vendored && !classes.has(c)) errors.push(`第 ${at} 行 类名 ${c} 不在 ${CSS} 里（页面没有 Tailwind 编译，不要新写工具类；需要新样式写 page- 私有类）`);
         continue;
       }
-      if (RENAMED.classes[c]) errors.push(`第 ${at} 行 类名 ${c} 已改名为 ${RENAMED.classes[c]}，请用新名（从组件 README 重新复制片段）`);
+      if (RENAMED.classes[c]) errors.push(`第 ${at} 行 类名 ${c} 已改名为 ${RENAMED.classes[c]}，请用新名（用 scripts/ds.mjs snippet 重新取片段）`);
       else if (DEPRECATED[c]) errors.push(`第 ${at} 行 组件 ${DEPRECATED[c]}（${c}）已停用，请换成组件目录里的其他组件`);
       else if (!classes.has(c)) errors.push(`第 ${at} 行 不存在的类名 ${c}（页面私有类请换前缀，如 page-）`);
       else if (FROZEN.has(c)) warns.push(`第 ${at} 行 ${c} 是预览定格类，真实页面交互态由 CSS 处理`);
@@ -122,12 +122,12 @@ for (const file of process.argv.slice(2)) {
     const roots = tags.filter((t) => has(t, mp.rootClass));
     // identity class: every element carrying it is this component (unless it is another component's root)
     const idLost = tags.filter((t) => has(t, mp.identityClass) && !/\sdata-ds-component="/.test(t)).length;
-    if (idLost) errors.push(`页面有 ${idLost} 处带 ${mp.identityClass} 的元素（即 ${mp.name}）没有 Pixso 关联属性：从 components/${mp.folder}/README.md 复制根元素属性（data-ds-component 和 data-pixso-*）加上`);
+    if (idLost) errors.push(`页面有 ${idLost} 处带 ${mp.identityClass} 的元素（即 ${mp.name}）没有 Pixso 关联属性：用「node scripts/ds.mjs snippet ${mp.folder}」 取片段，复制根元素属性（data-ds-component 和 data-pixso-*）加上`);
     for (const t of tags.filter((t) => t.includes(`data-ds-component="${id}"`)))
       if (!t.includes(`data-pixso-node-id="${mp.nodeId}"`) || !t.includes(`data-pixso-file-key="${mp.fileKey}"`))
-        errors.push(`${mp.name} 的 Pixso 关联属性被改动了：从 components/${mp.folder}/README.md 重新复制片段根元素的属性`);
+        errors.push(`${mp.name} 的 Pixso 关联属性被改动了：用「node scripts/ds.mjs snippet ${mp.folder}」 重新取片段，复制根元素的属性`);
     const lost = roots.filter((t) => !t.includes(`data-ds-component="${id}"`)).length;
-    if (lost) errors.push(`页面有 ${lost} 处 ${mp.name}（根类 ${mp.rootClass}）丢了 Pixso 关联：从 components/${mp.folder}/README.md 或 snippets.html 复制完整片段，不要自己重写外层`);
+    if (lost) errors.push(`页面有 ${lost} 处 ${mp.name}（根类 ${mp.rootClass}）丢了 Pixso 关联：用「node scripts/ds.mjs snippet ${mp.folder}」 取完整片段，不要自己重写外层`);
   }
   // 交互与表单输入（只查生成的页面）
   if (!real(file).startsWith(PKG)) {
@@ -135,9 +135,14 @@ for (const file of process.argv.slice(2)) {
     const usesInteract = INTERACT.compounds.some((cs) => tagsWithClass.some((t) => cs.every((c) => t.cls.includes(c))));
     if (usesInteract && INTERACT.file && !src.includes(INTERACT.file))
       errors.push(`页面用了可交互组件，但没有引入交互脚本：在 <head> 里加 <script src="<样式目录>/${INTERACT.file}" defer></script>（从本包 components/${INTERACT.file} 复制到样式目录），勾选、开关、页签等才能点`);
+    // 12-21：别的组件片段里自带的输入框外观（如分页里的「10 条/页」选择器）是那个组件的一部分，照片段原样放，不要求放原生控件
+    const owners = [...body.matchAll(/<[a-zA-Z][^>]*\sdata-ds-component="([^"]+)"[^>]*>/g)].map((m) => {
+      const at = bodyAt + m.index
+      return { id: m[1], at, end: at + elementAt(src, at).length }
+    })
     for (const inp of INPUTS)
       for (const t of tagsWithClass.filter((t) => t.cls.includes(inp.root)))
-        if (!/<(input|textarea|select)\b/i.test(elementAt(src, t.at)))
+        if (!owners.some((o) => o.id !== inp.component && o.at < t.at && t.at < o.end) && !/<(input|textarea|select)\b/i.test(elementAt(src, t.at)))
           errors.push(`第 ${lineOf(t.at)} 行 ${inp.name}（${inp.root}）里没有原生 input / textarea / select，表单不能输入：在输入框外观里放 <input placeholder="…">（多行用 <textarea>），替换显示占位文字的 <span>`);
   }
   // 选项悬停：样式加在整个选项（点击区域）上会整行变灰，应只加在指示器上

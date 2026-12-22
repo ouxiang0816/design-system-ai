@@ -142,8 +142,11 @@
     // 原生 checkbox / radio 由浏览器切换，change 事件里同步
     if (e.target.closest(NATIVE) || (r.area.querySelector && r.area.querySelector(NATIVE))) return;
     if (k.mode === "expand") { if (!(k.panel && e.target.closest(k.panel.join(",")))) expand(t, k, get(t, k) !== "on"); return; }
-    if (k.mode === "single") {
-      var g = group(t, k.target);
+    // 互斥：对照表里就是单选的（预览里见过一组兄弟项），或者页面把几个独立选项放进了 role="radiogroup" 容器
+    // （预览里只画了单个选项时对照表只能推成「切换」，组内只选一个的语义由页面上的 radiogroup 给出，12-21）
+    var rg = k.mode === "toggle" ? r.area.closest('[role="radiogroup"]') : null;
+    if (k.mode === "single" || rg) {
+      var g = rg || group(t, k.target);
       if (g) each(g.querySelectorAll(k.target), function (x) { if (x !== t && get(x, k) !== "off") { set(x, k, "off"); tab(x, false); } });
       set(t, k, "on"); tab(t, true);
       return;

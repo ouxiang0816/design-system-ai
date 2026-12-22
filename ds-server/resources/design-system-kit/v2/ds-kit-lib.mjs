@@ -8073,6 +8073,35 @@ function topLevelElements(html) {
   }
   return count;
 }
+function splitTopLevel(html) {
+  const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+  const out = [];
+  let depth = 0, start = -1;
+  const re = /<\/?([a-zA-Z][\w-]*)([^>]*?)(\/?)>|([^<]+)/g;
+  for (let m = re.exec(html);m; m = re.exec(html)) {
+    if (m[4] !== undefined) {
+      if (depth === 0 && m[4].trim())
+        return [];
+      continue;
+    }
+    const closing = m[0].startsWith("</"), tag = m[1].toLowerCase(), selfClosing = m[3] === "/" || VOID.has(tag);
+    if (closing) {
+      depth--;
+      if (depth === 0)
+        out.push(html.slice(start, m.index + m[0].length));
+      continue;
+    }
+    if (depth === 0)
+      start = m.index;
+    if (selfClosing) {
+      if (depth === 0)
+        out.push(m[0]);
+      continue;
+    }
+    depth++;
+  }
+  return depth === 0 ? out : [];
+}
 
 // src/core/combos.ts
 var comboKey = (c, when) => [...c.props.map((p) => p.key), c.states.key].map((k) => `${k}=${when[k]}`).join("&");
@@ -9260,7 +9289,7 @@ async function checkFrames(inputs) {
   return { checked, issues };
 }
 // src/core/version.ts
-var KIT_VERSION = "0.5.0";
+var KIT_VERSION = "0.6.0";
 // src/build/build.ts
 import { readFileSync as readFileSync3 } from "node:fs";
 import path6 from "node:path";
@@ -9330,8 +9359,8 @@ function intentRules(sys) {
   const custom = (sys.intents ?? []).map((x, i) => ({ id: x.id ?? `custom-${i + 1}`, when: x.when, ...x.examples?.length ? { examples: join(x.examples) } : {}, action: x.action }));
   return [
     { id: "chat", when: "闲聊、问候、与界面无关", examples: "Hi、谢谢、帮我写周报", action: "直接回答，不读本包任何文件。" },
-    { id: "ask", when: "询问规范", ...t.askExamples?.length ? { examples: join(t.askExamples) } : {}, action: "读 `README.md`，需要时搜 `tokens/tokens.md` 或打开对应组件的 `components/<英文名>/README.md`。只用文字回答，不生成页面。" },
-    { id: "make", when: "生成或修改界面", ...t.makeExamples?.length ? { examples: join(t.makeExamples) } : {}, action: "按 `SKILL.md` 的「读取顺序」和「生成步骤」做，最后运行 `scripts/check.mjs` 自检。" },
+    { id: "ask", when: "询问规范", ...t.askExamples?.length ? { examples: join(t.askExamples) } : {}, action: '按 `SKILL.md` 里的「设计手册」和「Token」回答；组件用法用 `node "<本包>/scripts/ds.mjs" snippet <英文名>` 取。只用文字回答，不生成页面。' },
+    { id: "make", when: "生成或修改界面", ...t.makeExamples?.length ? { examples: join(t.makeExamples) } : {}, action: "按 `SKILL.md` 的「生成步骤」做。" },
     { id: "follow-up", when: "上一轮在生成或修改原型，这一轮是简短修改", examples: "换颜色、加一列、改文案、加一个弹窗", action: "也按「生成或修改界面」处理，改已有文件。" },
     ...custom,
     {
@@ -9858,11 +9887,6 @@ function componentReadme(c, cat, prefix, src, identities) {
   ].join(`
 `);
 }
-function patternReadme(p) {
-  const list = (title, items) => items?.length ? [`## ${title}`, "", ...items.map((x) => `- ${x}`), ""] : [];
-  return [`# ${p.name}`, "", p.docs.summary, "", ...list("适用", p.docs.useWhen), ...list("结构", p.docs.structure), ...list("规则", p.docs.rules), "## 起点", "", "用 `cp` 复制 [template.html](template.html)，只编辑内容区开始 / 结束注释之间的部分。", ""].join(`
-`);
-}
 function patternTemplate(p, prefix, css, components, identities, keep, script) {
   return `<!doctype html>
 <html lang="zh-CN">
@@ -9881,39 +9905,54 @@ ${renderPattern(p, { components, prefix, identities, keep })}
 </html>
 `;
 }
-function tokensMd(src) {
+var layoutCss = readFileSync3(path6.join(TEMPLATES_DIR, "layout.css"), "utf8");
+var LAYOUT_CLASSES = [...new Set([...layoutCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/\.(lay-[\w-]+)/g)].map((m) => m[1]))].sort();
+var PKG_FILE = /`[^`]*(?:SKILL\.md|README\.md|index\.md|tokens\/|components\/|patterns\/|layout\/|scripts\/|check\.mjs)[^`]*`/g;
+var manualMd = (readme) => readme.replace(/^# .*\n+/, "").split(/^(?=## )/m).filter((sec) => (sec.match(PKG_FILE)?.length ?? 0) < 2).join("").trim().replace(/^(#{2,5}) /gm, "#$1 ");
+var varNames = (n, t) => typeof t.$value === "object" && t.$value ? Object.keys(t.$value).map((k) => `${n}-${k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}`) : [n];
+function tokenIndexMd(src) {
   const doc = src.tokens;
-  const lines = [`# ${src.system.name} Token 速查`, "", "生成页面时用 `var(--名字)` 引用。先按「用途」找，找不到再看基础色板；基础色板不直接用于界面控件。", ""];
+  const prim = [], lines = [];
+  const VALUED = new Set(["spacing", "size", "radius", "typography", "border"]);
   for (const g of [...doc.groups].sort((a, b) => a.order - b.order)) {
     const list = Object.entries(doc.tokens).filter(([, t]) => t.group === g.id);
     if (!list.length)
       continue;
-    lines.push(`## ${g.label}`, "", "| Token | 值 | 引用 | 用途 |", "| --- | --- | --- | --- |");
-    for (const [n, t] of list)
-      lines.push(`| \`${n}\` | ${tokenText(resolve(doc.tokens, n)).replace(/\|/g, "/")} | ${refOf(t.$value) ? `\`${refOf(t.$value)}\`` : ""} | ${(t.description ?? "").replace(/\|/g, "/")} |`);
-    lines.push("");
+    if (list.every(([, t]) => t.tier === "primitive")) {
+      const names = list.flatMap(([n, t]) => varNames(n, t));
+      prim.push(`${g.label}（\`${names[0]}\`${names.length > 1 ? ` … \`${names[names.length - 1]}\`` : ""}）`);
+      continue;
+    }
+    const item = ([n, t]) => {
+      const v = typeof t.$value === "string" ? tokenText(resolve(doc.tokens, n)) : "";
+      return varNames(n, t).map((x) => `\`${x}\`${VALUED.has(g.category) && v && v.length <= 24 && x === n ? ` ${v}` : ""}`).join("、");
+    };
+    lines.push(`- **${g.label}**：${list.map(item).join("、")}`);
   }
+  if (prim.length)
+    lines.push(`- **基础色板**（不直接用于界面控件，语义 Token 没有合适的才用）：${prim.join("；")}`);
   return lines.join(`
 `);
 }
-var layoutCss = readFileSync3(path6.join(TEMPLATES_DIR, "layout.css"), "utf8");
-var LAYOUT_CLASSES = [...new Set([...layoutCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/\.(lay-[\w-]+)/g)].map((m) => m[1]))].sort();
-function spacingMd(src) {
+function spacingInline(src) {
   const doc = src.tokens;
   const groups = doc.groups.filter((g) => g.category === "spacing").sort((a, b) => a.order - b.order);
   const list = groups.flatMap((g) => Object.entries(doc.tokens).filter(([, t]) => t.group === g.id));
   if (!list.length)
-    return "本设计系统没有登记间距 Token。按 `tokens/tokens.md` 里的尺寸 Token 选，并在页面末尾注释里说明。";
-  const hasUse = list.some(([, t]) => t.description);
-  return [
-    hasUse ? "按「用途」选。" : "源规范没有写每档间距的用途，按 `../principles.md` 里「分组与对齐」的原则选。",
-    "",
-    "| Token | 值 | 用途 |",
-    "| --- | --- | --- |",
-    ...list.map(([n, t]) => `| \`--${n}\` | ${tokenText(resolve(doc.tokens, n)).replace(/\|/g, "/")} | ${(t.description ?? "").replace(/\|/g, "/")} |`)
-  ].join(`
+    return "本设计系统没有登记间距 Token，从上面「Token」的尺寸类里选。";
+  if (!list.some(([, t]) => t.description))
+    return `用上面「Token」里${groups.map((g) => `「${g.label}」`).join("")}的 Token。源规范没写每档的用途：相关的元素间距小，不相关的分组之间间距大。`;
+  return list.map(([n, t]) => `\`--${n}\` ${tokenText(resolve(doc.tokens, n))}${t.description ? `（${t.description}）` : ""}`).join("、");
+}
+function patternReadme(p) {
+  const list = (title, items) => items?.length ? [`## ${title}`, "", ...items.map((x) => `- ${x}`), ""] : [];
+  return [`# ${p.name}`, "", p.docs.summary, "", ...list("适用", p.docs.useWhen), ...list("结构", p.docs.structure), ...list("规则", p.docs.rules), "## 起点", "", "用 `cp` 复制 [template.html](template.html)，只编辑内容区开始 / 结束注释之间的部分。", ""].join(`
 `);
 }
+var layoutTableMd = () => (readFileSync3(path6.join(TEMPLATES_DIR, "layout.md"), "utf8").match(/^## 积木\n([\s\S]*?)(?=^## )/m)?.[1] ?? "").trim();
+var SCROLL_LOCK = /^overflow(-x|-y)?$/;
+var docSel = (sel) => sel.split(",").every((x) => /^(html|body|:root)$/.test(x.trim()));
+var pageSafe = (rules) => rules.map((r) => docSel(r.selector) ? { ...r, declarations: r.declarations.filter((d) => !(SCROLL_LOCK.test(d.prop) && /^(hidden|clip)\b/.test(d.value.trim()))) } : r);
 function build(src, opts) {
   const { system: sys, tokens: doc } = src;
   const prefix = sys.prefix, cssFile = `${prefix}.css`;
@@ -9964,7 +10003,7 @@ function build(src, opts) {
   const agentCss = [
     ...vendored ? [`${src.vendoredCss.trim()}
 `] : [],
-    rulesCss((src.styles?.rules ?? []).map((r) => r.selector.trim() === "body" ? { ...r, selector: "body,.root" } : r), { prefix, twinOf: ((t2) => (i) => t2.get(i))(baseTwins(src.styles?.rules ?? [], comps.map((x) => x.item)).twins) }),
+    rulesCss(pageSafe(src.styles?.rules ?? []).map((r) => r.selector.trim() === "body" ? { ...r, selector: "body,.root" } : r), { prefix, twinOf: ((t2) => (i) => t2.get(i))(baseTwins(src.styles?.rules ?? [], comps.map((x) => x.item)).twins) }),
     keyframesCss(src.styles?.keyframes),
     ...comps.map((x) => rulesCss(aliasRules(x.item.styles.rules, classAliases(x.item, opts.version)), x.item.styles.mode === "vendored" ? {} : ((r) => ({ prefix, pseudo: r.map, important: r.important }))(interactionClasses(x.item, [...x.item.styles.rules, ...src.styles?.rules ?? []])))),
     ...pats.map((x) => rulesCss(x.item.styles?.rules ?? [], { prefix })),
@@ -9977,30 +10016,12 @@ function build(src, opts) {
   put("agent/tokens/tokens.css", stamp("Token") + tcss);
   put("agent/components/interactions.json", json(ix));
   put(`agent/components/${interactFile}`, readFileSync3(path6.join(TEMPLATES_DIR, "interact.js"), "utf8").replace("__STAMP__", `${sys.name} ${opts.version} · 交互脚本`).replace("__DATA__", JSON.stringify({ prefix: ix.prefix, kinds: ix.kinds.map(({ from, components: components2, ...k }) => k), focus: ix.focus })).replace(/__NAME__/g, sys.name).replace(/__FILE__/g, interactFile));
-  put("agent/tokens/tokens.md", tokensMd(src));
-  put("agent/README.md", guide("agent.readme"));
+  put("docs/README.md", guide("agent.readme"));
   put("agent/layout/layout.css", stamp("排版积木") + layoutCss);
-  put("agent/layout/README.md", readFileSync3(path6.join(TEMPLATES_DIR, "layout.md"), "utf8").replace("__SPACING__", spacingMd(src)));
-  put("agent/principles.md", readFileSync3(path6.join(TEMPLATES_DIR, "principles.md"), "utf8"));
   const linked = new Set(Object.keys(mappings));
   const byCat = new Map;
   for (const x of live)
     byCat.set(x.cat.label, [...byCat.get(x.cat.label) ?? [], x]);
-  put("agent/components/index.md", [
-    `# ${sys.name} 组件目录`,
-    "",
-    `先在这里挑组件，再只打开要用的组件文件夹（\`<英文名>/README.md\`）。${pats.length ? "页面级骨架在 `../patterns/index.md`。" : ""}`,
-    "",
-    ...[...byCat].flatMap(([label, list]) => [
-      `## ${label}`,
-      "",
-      "| 组件 | 中文 | 是什么 / 什么时候用 | 片段数 | Pixso |",
-      "| --- | --- | --- | --- | --- |",
-      ...list.map(({ item: c }) => `| [${c.enName}](${c.enName}/README.md) | ${c.name} | ${c.docs.summary.replace(/\|/g, "/")} | ${renderCombos(c, { attrs: false }).length} | ${linked.has(c.id) ? "已关联" : ""} |`),
-      ""
-    ])
-  ].join(`
-`));
   for (const { cat, item: c } of live) {
     if (!want(c.id))
       continue;
@@ -10008,19 +10029,10 @@ function build(src, opts) {
     put(`agent/components/${c.enName}/snippets.html`, snippetsHtml(c, prefix, cssFile, identities, src.vendoredClasses, doc.tokens));
   }
   if (pats.length) {
-    put("agent/patterns/index.md", [
-      `# ${sys.name} 页面骨架`,
-      "",
-      "| 骨架 | 适用 | 文件 |",
-      "| --- | --- | --- |",
-      ...pats.map(({ item: p }) => `| ${p.name} | ${p.docs.summary.replace(/\|/g, "/")} | [${p.id}/README.md](${p.id}/README.md) |`),
-      ""
-    ].join(`
-`));
     for (const { item: p } of pats) {
       if (!want(p.id))
         continue;
-      put(`agent/patterns/${p.id}/README.md`, patternReadme(p));
+      put(`docs/patterns/${p.id}/README.md`, patternReadme(p));
       put(`agent/patterns/${p.id}/template.html`, patternTemplate(p, prefix, cssFile, components, identities, src.vendoredClasses, interactFile));
     }
   }
@@ -10055,43 +10067,83 @@ function build(src, opts) {
   const rules = (sys.domainRules ?? []).filter((r) => r.scope !== "paradigm").map((r) => `- ${r.text}`);
   const idRule = Object.values(mappings).filter((m) => m.identityClass).map((m) => `\`${m.identityClass}\`（${m.name}）`);
   if (idRule.length)
-    rules.push(`- 识别类：页面里带 ${idRule.join("、")} 的元素就是对应组件，**每一个都要带该组件的关联属性**（从片段复制根元素属性），自己写的也一样；自检会查。`);
+    rules.push(`- 识别类：页面里带 ${idRule.join("、")} 的元素就是对应组件，**每一个都要带该组件的关联属性**（从片段复制根元素属性），自己写的也一样。`);
   if (linked.size)
-    rules.push(`- 已关联 Pixso 的组件（\`components/index.md\` 里标「已关联」）：每一处都从 README / snippets.html 复制完整片段，**不要删改根元素的 \`data-ds-component\`、\`data-pixso-*\` 属性**，不要自己重写外层；自检会检查。`);
+    rules.push(`- 已关联 Pixso 的组件（组件索引里标「Pixso」）：每一处都用 \`snippet\` 取的完整片段，**不要删改根元素的 \`data-ds-component\`、\`data-pixso-*\` 属性**，不要自己重写外层。`);
   const flows = sys.workflows ?? [];
   const intents = intentRules(sys);
   const intentText = intentsMarkdown(intents);
+  const rootOf = (c) => {
+    if (c.styles.mode === "vendored")
+      return "";
+    const owner = [...classesOf(c.styles.rules[0]?.selector ?? "")][0];
+    return owner ? `${prefix}-${owner}` : "";
+  };
+  const componentIndex = [...byCat].flatMap(([label, list]) => [
+    `**${label}**`,
+    "",
+    "| 英文名 | 中文 | 是什么 / 什么时候用 | 根类名 |",
+    "| --- | --- | --- | --- |",
+    ...list.map(({ item: c }) => `| ${c.enName} | ${c.name} | ${c.docs.summary.replace(/\|/g, "/").replace(/\n/g, " ")}${linked.has(c.id) ? "（Pixso）" : ""} | ${rootOf(c) ? `\`${rootOf(c)}\`` : ""} |`),
+    ""
+  ]).join(`
+`).trim();
+  const patternsMd = pats.map(({ item: p }) => {
+    const list = (title, items) => items?.length ? [`${title}：`, ...items.map((x) => `- ${x}`), ""] : [];
+    return [`### ${p.name}（\`${p.id}\`）`, "", p.docs.summary, "", ...list("适用", p.docs.useWhen?.filter((x) => x.trim() !== p.docs.summary.trim())), ...list("结构", p.docs.structure), ...list("规则", p.docs.rules)].join(`
+`).trim();
+  }).join(`
+
+`);
+  const principles = readFileSync3(path6.join(TEMPLATES_DIR, "principles.md"), "utf8").replace(/^# .*\n+/, "").trim();
   put("agent/SKILL.md", render(readFileSync3(path6.join(TEMPLATES_DIR, "SKILL.md.tpl"), "utf8"), {
     dirName,
     skillDescription: t.skillDescription ?? t.summary,
     version: opts.version,
     name: sys.name,
     intro: fillTokens(t.intro ?? t.summary, doc.tokens),
-    askExamples: (t.askExamples ?? []).join("、"),
-    makeExamples: (t.makeExamples ?? []).join("、"),
-    sourceSkills: flows.length ? flows.map((w) => `  - ${w.when}：加载 \`${w.skill}\``).join(`
-`) : "  - （当前没有登记源 Skill）",
-    hasPatterns: pats.length > 0,
     hasTemplates: pats.length > 0,
     noTemplates: pats.length === 0,
-    cssFile,
-    interactFile,
-    interactSummary: interactionsSummary(ix, new Map(comps.map((x) => [x.item.id, x.item.name]))).map((l) => `  - ${l}`).join(`
-`) || "  - （本设计系统的片段里没有找到可切换的状态类）",
+    patternIds: pats.map((x) => `\`${x.item.id}\``).join(" / "),
+    stateClasses: [...new Set(ix.kinds.flatMap((k) => [...(k.on?.classes ?? []).map((c) => `选中 ${c}`), ...(k.mixed?.classes ?? []).map((c) => `半选 ${c}`)]))].join("、"),
+    interactSummary: interactionsSummary(ix, new Map(comps.map((x) => [x.item.id, x.item.name]))).join("；") || "（本设计系统的片段里没有找到可切换的状态类）",
     nativeInputs: ix.inputs.length > 0,
     inputNames: [...new Set(ix.inputs.map((x) => x.name.split(" ")[0]))].join("、"),
     assetDir: `${sys.id}-assets`,
-    rootClass: `${prefix}-root`,
     prefixMode: !vendored,
     tailwindMode: vendored,
     short: prefix,
     prefix: `${prefix}-`,
-    stamp: `/* ${sys.name} ${opts.version} · Token */`,
-    dataRules: "",
     extraRules: rules.join(`
 `),
-    intentRules: intentText
-  }));
+    intentRules: intentText,
+    manual: manualMd(guide("agent.readme")),
+    principles,
+    tokenIndex: tokenIndexMd(src),
+    layoutTable: layoutTableMd(),
+    spacing: spacingInline(src),
+    patterns: patternsMd,
+    componentIndex
+  }).replace(/[ \t]*README\s*「/g, "本页「"));
+  const hoverSels = agentCssAll.replace(/\{[^}]*\}/g, "{}").split("}").map((r) => r.split("{")[0]).filter((x) => x.includes(":hover"));
+  const hasHover = (c) => {
+    if (c.styles.mode === "vendored")
+      return true;
+    const html = renderCombo(c, {}, { prefix, identities, keep: src.vendoredClasses, unframe: true }).html;
+    const used = new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean));
+    return hoverSels.some((s) => [...s.matchAll(/\.([\w-]+)/g)].some((m) => used.has(m[1])));
+  };
+  put("agent/scripts/ds.mjs", readFileSync3(path6.join(TEMPLATES_DIR, "ds.mjs"), "utf8").replace(/__NAME__/g, sys.name).replace("__DATA__", JSON.stringify({
+    version: opts.version,
+    assetDir: `${sys.id}-assets`,
+    rootClass: `${prefix}-root`,
+    contentStart: CONTENT_START,
+    contentEnd: CONTENT_END,
+    files: ["tokens/tokens.css", "layout/layout.css", `components/${cssFile}`, `components/${interactFile}`],
+    patterns: pats.map((x) => x.item.id),
+    frozen: vendored ? [] : FROZEN.map((f) => `${prefix}-${f}`),
+    components: live.map(({ item: c }) => ({ en: c.enName, zh: c.name, summary: c.docs.summary, hover: hasHover(c) }))
+  })));
   const reg = JSON.parse(readFileSync3(path6.join(TEMPLATES_DIR, "OCTO_DESIGN_SYSTEM.template.json"), "utf8"));
   Object.assign(reg, {
     schema: "octo-design-system/0.1",
@@ -10100,7 +10152,7 @@ function build(src, opts) {
     version: opts.version,
     domain: sys.domain,
     summary: fillTokens(t.summary, doc.tokens),
-    knowledge: { entry: "SKILL.md", guide: "README.md", tokensCss: "tokens/tokens.css", tokensRef: "tokens/tokens.md", componentsCss: `components/${cssFile}`, interactScript: `components/${interactFile}`, interactions: "components/interactions.json", layoutCss: "layout/layout.css", layout: "layout/README.md", principles: "principles.md", components: "components/index.md", ...pats.length ? { patterns: "patterns/index.md" } : {}, check: "scripts/check.mjs" },
+    knowledge: { entry: "SKILL.md", tokensCss: "tokens/tokens.css", componentsCss: `components/${cssFile}`, interactScript: `components/${interactFile}`, interactions: "components/interactions.json", layoutCss: "layout/layout.css", ...pats.length ? { patterns: "patterns" } : {}, cli: "scripts/ds.mjs", check: "scripts/check.mjs" },
     workflows: [
       { id: "generate-prototype", by: "platform", level: "L2", when: "生成或修改页面、组件的 HTML 原型" },
       { id: "spec-qa", by: "platform", level: "L1", when: `询问${sys.name}的颜色、字号、间距、组件用法` },
@@ -12832,6 +12884,17 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
         }
         return true;
       }).join(";");
+  const scrollLocks = [];
+  for (const r of v6Rules)
+    if (/^(:root|html|body)$/.test(r.selector))
+      r.body = r.body.split(";").filter((d) => {
+        const prop = d.slice(0, d.indexOf(":")).trim(), value = d.slice(d.indexOf(":") + 1).trim();
+        if (/^overflow(-x|-y)?$/.test(prop) && /^(hidden|clip)\b/.test(value)) {
+          scrollLocks.push(`${r.selector}{${prop}:${value}}`);
+          return false;
+        }
+        return true;
+      }).join(";");
   v6Rules.splice(0, v6Rules.length, ...v6Rules.filter((r) => r.body.trim()));
   const definedVars = new Set([...Object.keys(tokens), ...[...css.matchAll(/(?:^|[;{\s])--([\w-]+)\s*:/g)].map((m) => m[1])]);
   const droppedVars2 = new Map;
@@ -12889,6 +12952,30 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     }
     return d;
   });
+  const galleryItems = (html) => {
+    let tops = splitTopLevel(html.trim());
+    const g = tops.length === 1 ? /^<div\s[^>]*class="([^"]*)"[^>]*>([\s\S]*)<\/div>$/.exec(tops[0]) : null;
+    if (g && g[1].split(/\s+/).includes("pv-gallery"))
+      tops = splitTopLevel(g[2].trim());
+    if (!tops.length)
+      return [];
+    const items = [];
+    for (const t of tops) {
+      const m = /^<div\s[^>]*class="([^"]*)"[^>]*>([\s\S]*)<\/div>$/.exec(t);
+      if (!m || !m[1].split(/\s+/).includes("pv-item"))
+        return [];
+      let inner = m[2].trim(), cap2 = "";
+      const c = /^<span\s+class="cap"[^>]*>([\s\S]*?)<\/span>/.exec(inner);
+      if (c) {
+        cap2 = c[1].replace(/<[^>]+>/g, "").trim();
+        inner = inner.slice(c[0].length).trim();
+      }
+      if (!inner)
+        return [];
+      items.push({ cap: cap2, html: inner });
+    }
+    return items;
+  };
   const IDENTITY = { button: "btn" };
   const ID_OVERRIDE = { "Dropdown-级联选择器": { id: "cascader", enName: "Cascader" } };
   const kebab3 = (s2) => s2.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
@@ -13122,6 +13209,8 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   const mappings = existsSync12(path17.join(LEGACY, "data/pixso/mappings.json")) ? read(path17.join(LEGACY, "data/pixso/mappings.json")) : {};
   const categories = new Map;
   const exceptions = [];
+  const baseClassOwners = [];
+  const patternClasses = new Set;
   const docText = (x) => typeof x === "string" ? x : x.text ?? x.t ?? ([x.name ?? x.part, x.desc].filter(Boolean).join("：") || "");
   for (const [v, n] of droppedVars2)
     exceptions.push({ component: "基础样式", kind: "未定义的变量", detail: `源预览样式里 ${n} 处用了不存在的变量 --${v}，浏览器本就忽略这些声明；迁移时删去，显示不变` });
@@ -13142,6 +13231,8 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     const { id, enName } = ID_OVERRIDE[en] ?? { id: kebab3(en), enName: en };
     const spec = read(path17.join(LEGACY, "data/components", dir, en, "spec.json"));
     const rootClass = v6Classes.has(id) || extraClasses.has(id) ? `${id}-box` : id;
+    if (rootClass !== id)
+      baseClassOwners.push({ en, id, usesBase: htmlsOf(d).some((h) => new RegExp(`class="(?:[^"]*\\s)?${id}(?:\\s|")`).test(h)) });
     const props = (d.variants ?? []).map((v) => ({ key: v.key, label: v.label, values: v.options, default: s(d.default[v.key] ?? v.options[0].value) }));
     let states = { key: "state", label: "状态", default: "default", values: [{ value: "default", label: "默认" }] };
     let whenOf = (w) => Object.fromEntries(Object.entries(w).map(([k, v]) => [k, s(v)]));
@@ -13167,6 +13258,14 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
         return { ...Object.fromEntries(props.map((p) => [p.key, s(w[p.key] ?? false)])), state: on[0]?.key ?? "default" };
       };
     }
+    const gallery = d.renders?.length ? [] : galleryItems(d.html);
+    const galleryKey = gallery.length > 1 ? props.some((p) => p.key === "variant") ? "gallery" : "variant" : undefined;
+    if (galleryKey) {
+      props.push({ key: galleryKey, label: "类型", values: gallery.map((g, i) => ({ value: `v${i + 1}`, label: g.cap || `类型 ${i + 1}` })), default: "v1" });
+      exceptions.push({ component: en, kind: "拆开预览画廊", detail: `预览是 ${gallery.length} 格画廊（${gallery.map((g) => g.cap || "无标题").join("；")}），每格作为一种类型；画廊外壳和格标题不进片段` });
+    } else if (gallery.length === 1) {
+      exceptions.push({ component: en, kind: "去掉预览外壳", detail: `预览格标题「${gallery[0].cap || "无标题"}」只是预览说明，和 pv-item 外壳一起去掉，不进片段` });
+    }
     const LABEL = { default: "默认", hover: "悬停", disabled: "禁用" };
     const missing = states.values.length > 1 ? ["default", "hover", "disabled"].filter((x) => !states.values.some((o) => o.value === x)) : [];
     if (missing.length)
@@ -13182,7 +13281,7 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
         return [];
       }
       return [{ when: w, html: x.html, v6: x.html }];
-    }) : [{ when: { [states.key]: "default" }, html: `<div class="pv-gallery">${d.html}</div>`, v6: `<div class="pv-gallery">${d.html}</div>` }];
+    }) : gallery.length ? gallery.map((g, i) => ({ when: { ...Object.fromEntries(props.map((p) => [p.key, p.default])), ...galleryKey ? { [galleryKey]: `v${i + 1}` } : {}, [states.key]: states.default }, html: g.html, v6: g.html })) : [{ when: { [states.key]: "default" }, html: `<div class="pv-gallery">${d.html}</div>`, v6: `<div class="pv-gallery">${d.html}</div>` }];
     const multiRoot = raw2.some((x) => topLevelElements(x.html) !== 1);
     if (multiRoot)
       exceptions.push({ component: en, kind: "加外层", detail: "v6 预览有多个并列根元素，迁移时包一层 <div> 作为组件根" });
@@ -13397,6 +13496,10 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
   for (const pid of existsSync12(patternsDir) ? readdirSync11(patternsDir).filter((x) => existsSync12(path17.join(patternsDir, x, "template.html"))).sort() : []) {
     const html = readFileSync13(path17.join(patternsDir, pid, "template.html"), "utf8");
     const body2 = /<body[^>]*>([\s\S]*)<\/body>/.exec(html)[1];
+    for (const m of body2.matchAll(/class="([^"]*)"/g))
+      for (const c of m[1].split(/\s+/))
+        if (c)
+          patternClasses.add(unprefix(c));
     const isMain = (e) => cls2(e)[0] === "main";
     const used = new Set;
     const regionName = (e) => {
@@ -13498,7 +13601,10 @@ function migrateV6(LEGACY, OUT, PROTO, opts = {}) {
     exceptions.push({ component: "基础样式", kind: "未迁移", detail: `${atRulesDropped.join("、")}：标准格式暂不支持，未迁移` });
   if (!(v6Index.groups ?? []).length && categories.has(DEFAULT_CATEGORY))
     exceptions.push({ component: "全部", kind: "统一分类", detail: `源规范没有组件分类，组件归入「${DEFAULT_CATEGORY}」` });
-  Object.assign(report, { components: v6s.length, baseRules: baseRules.length, keyframes: keyframes.map((k) => k.name), literalsKept, tokensAdded: [], perComponent, exceptions });
+  for (const o of baseClassOwners)
+    if (!o.usesBase && patternClasses.has(o.id))
+      exceptions.push({ component: o.en, kind: "片段和骨架不是同一套写法", detail: `基础样式里有 .${o.id} 的规则，页面骨架也在用，但 ${o.en} 的预览片段一处都没用；转化时应把这个组件的预览改成用 .${o.id} 这套结构（和骨架一致），不另画一套` });
+  Object.assign(report, { components: v6s.length, baseRules: baseRules.length, ...scrollLocks.length ? { scrollLocksDropped: scrollLocks } : {}, keyframes: keyframes.map((k) => k.name), literalsKept, tokensAdded: [], perComponent, exceptions });
   write("../migrate-report.json", report);
   write("../v6-baseline.json", comboMap);
   return report;

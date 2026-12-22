@@ -158,9 +158,9 @@ describe("构建：Agent 包带对照表和交互脚本", () => {
     expect(js.split("\n")[0]).toBe("/* GTS 设计系统 1.0.0 · 交互脚本 */")
     expect(js).not.toContain("__DATA__")
     const skill = out.get("agent/SKILL.md")!
-    expect(skill).toContain('"<本包>/components/gts-interact.js"')
-    expect(skill).toContain('<script src="gts-assets/gts-interact.js" defer></script>')
-    expect(skill).toContain("只切换类名，不写新样式")
+    expect(out.get("agent/scripts/ds.mjs")!).toContain('"components/gts-interact.js"')
+    expect(skill).toContain("这些点一下就能用，不用自己写：")
+    expect(skill).toContain("只切换 `hidden` 或设计系统已有的类名")
   })
 })
 
@@ -188,6 +188,10 @@ describe("自检", () => {
     const fake = `<div class="${P}-input-box"><div class="${P}-input"><span class="${P}-ph">请输入</span></div></div>`
     expect(check("a.html", page(fake))).toContain("没有原生 input")
     expect(check("b.html", page(`<div class="${P}-input-box"><div class="${P}-input"><input placeholder="请输入"></div></div>`))).not.toContain("没有原生 input")
+    // 别的组件片段里自带的输入框外观（如分页的每页条数）不要求原生控件；单独放的、或输入框组件自己的仍要
+    const pager = `<div data-ds-component="pagination" class="${P}-pager"><span>1</span><span class="${P}-input"><span>10 条/页</span></span></div>`
+    expect(check("c.html", page(pager))).not.toContain("没有原生 input")
+    expect(check("d.html", page(`<div data-ds-component="input" class="${P}-input-box"><div class="${P}-input"><span>请输入</span></div></div>`))).toContain("没有原生 input")
   })
   test("页面给整个选项加悬停底色 → 提醒；只给指示器加不提醒", () => {
     const body = `<span class="${P}-opt"><span class="${P}-check"></span>A</span>`
@@ -214,6 +218,7 @@ describe("交互脚本（无界面浏览器）", async () => {
 <div class="${P}-radio-box"><span class="${P}-opt" id="r1"><span class="${P}-radio ${P}-on"></span>IPv4</span><span class="${P}-opt" id="r2"><span class="${P}-radio"></span>IPv6</span></div>
 <div class="${P}-tabs"><span class="${P}-t ${P}-on" id="t1">概览</span><span class="${P}-t" id="t2">性能</span><span class="${P}-t ${P}-dis" id="t3">日志</span></div>
 <span class="${P}-switch ${P}-opt" id="sw"><span class="${P}-sw"></span>自动告警</span>
+<div role="radiogroup"><span class="${P}-switch ${P}-opt" id="g1"><span class="${P}-sw ${P}-on"></span>按量</span><span class="${P}-switch ${P}-opt" id="g2"><span class="${P}-sw"></span>包年</span></div>
 <div class="${P}-input-box"><div class="${P}-input" id="box"><input id="in" placeholder="请输入"></div></div>`
     writeFileSync(path.join(tmp, "page.html"), page(body))
     const p = (await browser!.newPage()) as unknown as import("playwright-core").Page
@@ -251,6 +256,11 @@ describe("交互脚本（无界面浏览器）", async () => {
     expect(await cls(`#sw .${P}-sw`)).toBe(`${P}-sw ${P}-on`)
     await p.click("#sw")
     expect(await cls(`#sw .${P}-sw`)).toBe(`${P}-sw`)
+    // 「切换」类的独立选项放进 role="radiogroup"：组内互斥（预览只画单个选项的单选框就是这种情况）
+    await p.click("#g2")
+    expect([await cls(`#g1 .${P}-sw`), await cls(`#g2 .${P}-sw`)]).toEqual([`${P}-sw`, `${P}-sw ${P}-on`])
+    await p.click("#g2")
+    expect(await cls(`#g2 .${P}-sw`)).toBe(`${P}-sw ${P}-on`)
     // 能输入；聚焦时外观加聚焦类
     await p.click("#in")
     await p.keyboard.type("10.0.0.1")

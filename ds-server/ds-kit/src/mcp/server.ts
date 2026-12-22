@@ -54,7 +54,7 @@ export function createTools(storeRoot: string, opts: { by?: string } = {}) {
     const rid = store.pointer(id)?.current
     if (!rid) throw new DsError("NOT_PUBLISHED", `设计系统 ${id} 还没有发布`)
     const root = path.join(storeRoot, id, "releases", rid)
-    return { rid, version: store.release(id, rid).version, agent: path.join(root, "agent"), site: path.join(root, "site") }
+    return { rid, version: store.release(id, rid).version, agent: path.join(root, "agent"), site: path.join(root, "site"), docs: existsSync(path.join(root, "docs")) ? path.join(root, "docs") : path.join(root, "agent") }
   }
   const json = (p: string) => JSON.parse(read(p))
   const components = (id: string) => {
@@ -93,7 +93,7 @@ export function createTools(storeRoot: string, opts: { by?: string } = {}) {
       inputSchema: { type: "object", properties: { ...SYSTEM, section: S("章节标题关键词，如「颜色」「布局」；不填返回全文") } },
       run: (a) => {
         const r = current(sys(a))
-        const md = read(path.join(r.agent, "README.md"))
+        const md = read(path.join(r.docs, "README.md")) // 12-21 起说明在 docs/，旧版本在 agent/
         if (!a.section) return `（V${r.version}）\n${md}`
         const parts = md.split(/^(?=## )/m).filter((p) => p.startsWith("## ") && p.split("\n")[0].includes(String(a.section)))
         return parts.length ? parts.join("\n") : `手册里没有标题含「${a.section}」的章节。章节：${md.match(/^## .+$/gm)?.map((h) => h.slice(3)).join("、")}`
@@ -162,7 +162,7 @@ export function createTools(storeRoot: string, opts: { by?: string } = {}) {
         const r = current(sys(a))
         const dir = path.join(r.agent, "patterns", String(a.id))
         if (!existsSync(dir)) throw new DsError("NOT_FOUND", `没有骨架 ${a.id}；先用 ds_list_patterns 查看`)
-        return `${read(path.join(dir, "README.md"))}\n\n---- template.html ----\n${read(path.join(dir, "template.html"))}`
+        return `${read(path.join(r.docs, "patterns", String(a.id), "README.md"))}\n\n---- template.html ----\n${read(path.join(dir, "template.html"))}`
       },
     },
     {

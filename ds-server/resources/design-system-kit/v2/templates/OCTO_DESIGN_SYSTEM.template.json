@@ -20,15 +20,14 @@
     },
     "L1": {
       "meaning": "询问规范（颜色、字号、组件用法）",
-      "load": ["README.md"],
-      "onDemand": ["tokens/tokens.md", "components/index.md", "components/*/README.md", "patterns/index.md"],
+      "load": ["SKILL.md"],
+      "onDemand": ["scripts/ds.mjs snippet <组件名>（命令：取组件用法和片段，不直接读组件目录）"],
       "example": "{{askExamples}}"
     },
     "L2": {
       "meaning": "生成或修改 HTML 原型",
-      "load": ["SKILL.md", "README.md", "patterns/index.md", "components/index.md"],
-      "onDemand": ["patterns/*/README.md", "patterns/*/template.html（cp 复制，不通读）", "components/*/README.md", "components/*/snippets.html", "tokens/tokens.md"],
-      "after": ["scripts/check.mjs"],
+      "load": ["SKILL.md"],
+      "onDemand": ["scripts/ds.mjs init <产物目录> <骨架> <页面名>（命令：放样式、按骨架建页面）", "scripts/ds.mjs snippet <组件名> [关键词]（命令：取组件用法和片段）"],
       "example": "{{makeExamples}}"
     },
     "L3": {

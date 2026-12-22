@@ -94,7 +94,7 @@ test("删组件：先停用并发布，下一次才能删；停用后样式保�
   expect(await code(s.deleteComponent("gts", "tabs", 2))).toBe("DELETE_NEEDS_DEPRECATE")
   expect(s.nextVersion("gts")).toBe("3.1.0")
   await s.publish("gts", { note: "停用页签" })
-  expect(readFileSync(agentFile(root, "components/index.md"), "utf8")).not.toContain("Tabs")
+  expect(readFileSync(agentFile(root, "SKILL.md"), "utf8")).not.toMatch(/^\| Tabs /m)
   expect(readFileSync(agentFile(root, "components/gts.css"), "utf8")).toContain(".gts-seg")
   expect(check(root, "gts-seg", "radius-size-normal")).toContain("已停用")
   const d = await s.deleteComponent("gts", "tabs", 2)

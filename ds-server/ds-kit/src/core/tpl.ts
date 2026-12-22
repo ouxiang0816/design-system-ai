@@ -95,3 +95,20 @@ export function topLevelElements(html: string): number {
   }
   return count
 }
+
+/** 把一段 HTML 按最外层元素拆开（元素之间的空白丢掉；最外层出现文字就不是纯元素列表，返回空） */
+export function splitTopLevel(html: string): string[] {
+  const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"])
+  const out: string[] = []
+  let depth = 0, start = -1
+  const re = /<\/?([a-zA-Z][\w-]*)([^>]*?)(\/?)>|([^<]+)/g
+  for (let m = re.exec(html); m; m = re.exec(html)) {
+    if (m[4] !== undefined) { if (depth === 0 && m[4].trim()) return []; continue }
+    const closing = m[0].startsWith("</"), tag = m[1].toLowerCase(), selfClosing = m[3] === "/" || VOID.has(tag)
+    if (closing) { depth--; if (depth === 0) out.push(html.slice(start, m.index + m[0].length)); continue }
+    if (depth === 0) start = m.index
+    if (selfClosing) { if (depth === 0) out.push(m[0]); continue }
+    depth++
+  }
+  return depth === 0 ? out : []
+}

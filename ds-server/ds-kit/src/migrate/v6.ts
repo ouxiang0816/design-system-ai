@@ -14,7 +14,7 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import type { Component, IndexFile, PatternNode, StyleRule, Token, Tokens, When } from "../core/types.ts"
-import { escapeHtml, topLevelElements } from "../core/tpl.ts"
+import { escapeHtml, splitTopLevel, topLevelElements } from "../core/tpl.ts"
 import { migratePrototype, normalizeV6Tokens } from "./prototype.ts"
 import { isStorybookWorkDir, migrateStorybook } from "./storybook.ts"
 import os from "node:os"
@@ -149,6 +149,16 @@ for (const r of v6Rules)
       if (prop.startsWith("--") && tokens[prop.slice(2)]) { tokenDupes.push(prop); return false }
       return true
     }).join(";")
+// 预览页给整页加的「禁止滚动」（html / body 上的 overflow:hidden）是预览框用的，不是设计规范：进了基础样式，
+// 用设计系统生成的真实页面超出一屏就滚不动。这里不收进基础样式（网站预览框自己会处理滚动）
+const scrollLocks: string[] = []
+for (const r of v6Rules)
+  if (/^(:root|html|body)$/.test(r.selector))
+    r.body = r.body.split(";").filter((d) => {
+      const prop = d.slice(0, d.indexOf(":")).trim(), value = d.slice(d.indexOf(":") + 1).trim()
+      if (/^overflow(-x|-y)?$/.test(prop) && /^(hidden|clip)\b/.test(value)) { scrollLocks.push(`${r.selector}{${prop}:${value}}`); return false }
+      return true
+    }).join(";")
 v6Rules.splice(0, v6Rules.length, ...v6Rules.filter((r) => r.body.trim()))
 // a declaration using a variable that nothing defines (var(--x) without fallback) is ignored by the browser anyway:
 // it is dropped so the reference check does not reject the package; the look stays the same
@@ -216,6 +226,27 @@ const v6s = readdirSync(SRC_DIR).filter((f) => f.endsWith(".json")).sort().map((
   for (const r of d.renders ?? []) { r.html = quoteAttrs(r.html); r.when ??= {} }
   return d
 })
+// 12-21：预览画廊。模型写预览时把一个组件的几种类型写成并列的 <div class="pv-item"><span class="cap">标题</span>…</div>，
+// 转化没有按类型拆出 renders 时，整个画廊会被当成一个片段，连 pv-item / cap 外壳和「基础对话框 · 遮罩 · shadow-6」这类格标题一起进页面。
+// 这里按格拆开：每格是一种类型，cap 是类型名，外壳和格标题只是预览说明，不进片段。
+const galleryItems = (html: string): { cap: string; html: string }[] => {
+  let tops = splitTopLevel(html.trim())
+  // 整个画廊外面可能还套一层 <div class="… pv-gallery">：剥掉再看
+  const g = tops.length === 1 ? /^<div\s[^>]*class="([^"]*)"[^>]*>([\s\S]*)<\/div>$/.exec(tops[0]) : null
+  if (g && g[1].split(/\s+/).includes("pv-gallery")) tops = splitTopLevel(g[2].trim())
+  if (!tops.length) return []
+  const items: { cap: string; html: string }[] = []
+  for (const t of tops) {
+    const m = /^<div\s[^>]*class="([^"]*)"[^>]*>([\s\S]*)<\/div>$/.exec(t)
+    if (!m || !m[1].split(/\s+/).includes("pv-item")) return []
+    let inner = m[2].trim(), cap = ""
+    const c = /^<span\s+class="cap"[^>]*>([\s\S]*?)<\/span>/.exec(inner)
+    if (c) { cap = c[1].replace(/<[^>]+>/g, "").trim(); inner = inner.slice(c[0].length).trim() }
+    if (!inner) return []
+    items.push({ cap, html: inner })
+  }
+  return items
+}
 // identity classes for linked components (decision 2026-11-26): an element carrying one IS that component,
 // so buttons inside Dialog, Drawer… and in page skeletons are tagged as Button and import into Pixso as Button
 const IDENTITY: Record<string, string> = { button: "btn" }
@@ -433,6 +464,9 @@ const TOGGLE_STATES = new Set(["hover", "disabled", "focus", "pressed"])
 const mappings = existsSync(path.join(LEGACY, "data/pixso/mappings.json")) ? read(path.join(LEGACY, "data/pixso/mappings.json")) : {}
 const categories = new Map<string, string[]>()
 const exceptions: { component: string; kind: string; detail: string }[] = []
+// 12-21：基础样式里已经有 .<id> 规则的组件（根类因此改成 <id>-box）。记下它的预览片段有没有用这套类，最后和页面骨架对照
+const baseClassOwners: { en: string; id: string; usesBase: boolean }[] = []
+const patternClasses = new Set<string>()
 // spec.json doc items come as { text } (GTS, ICT), plain strings or { name, desc } (HarmonyOS standard model)
 type DocItem = string | { text?: string; name?: string; desc?: string; part?: string; t?: string }
 const docText = (x: DocItem): string =>
@@ -453,6 +487,7 @@ for (const d of v6s) {
   const { id, enName } = ID_OVERRIDE[en] ?? { id: kebab(en), enName: en }
   const spec = read(path.join(LEGACY, "data/components", dir, en, "spec.json"))
   const rootClass = v6Classes.has(id) || extraClasses.has(id) ? `${id}-box` : id
+  if (rootClass !== id) baseClassOwners.push({ en, id, usesBase: htmlsOf(d).some((h) => new RegExp(`class="(?:[^"]*\\s)?${id}(?:\\s|")`).test(h)) })
 
   // axes
   const props: Component["props"] = (d.variants ?? []).map((v) => ({ key: v.key, label: v.label, values: v.options, default: s(d.default[v.key] ?? v.options[0].value) }))
@@ -480,6 +515,15 @@ for (const d of v6s) {
       return { ...Object.fromEntries(props.map((p) => [p.key, s(w[p.key] ?? false)])), state: on[0]?.key ?? "default" }
     }
   }
+  // 预览画廊（见 galleryItems）：多格 → 一个「类型」维度；一格 → 只去外壳
+  const gallery = d.renders?.length ? [] : galleryItems(d.html)
+  const galleryKey = gallery.length > 1 ? (props.some((p) => p.key === "variant") ? "gallery" : "variant") : undefined
+  if (galleryKey) {
+    props.push({ key: galleryKey, label: "类型", values: gallery.map((g, i) => ({ value: `v${i + 1}`, label: g.cap || `类型 ${i + 1}` })), default: "v1" })
+    exceptions.push({ component: en, kind: "拆开预览画廊", detail: `预览是 ${gallery.length} 格画廊（${gallery.map((g) => g.cap || "无标题").join("；")}），每格作为一种类型；画廊外壳和格标题不进片段` })
+  } else if (gallery.length === 1) {
+    exceptions.push({ component: en, kind: "去掉预览外壳", detail: `预览格标题「${gallery[0].cap || "无标题"}」只是预览说明，和 pv-item 外壳一起去掉，不进片段` })
+  }
   const LABEL: Record<string, string> = { default: "默认", hover: "悬停", disabled: "禁用" }
   const missing = states.values.length > 1 ? ["default", "hover", "disabled"].filter((x) => !states.values.some((o) => o.value === x)) : []
   if (missing.length) waivers.push({ code: "PARADIGM_STATES", why: `源规范没有${missing.map((x) => LABEL[x]).join("、")}态，迁移不补造，待设计确认` })
@@ -498,7 +542,9 @@ for (const d of v6s) {
         if (!w) { exceptions.push({ component: en, kind: "组合未迁移", detail: `${JSON.stringify(x.when)}：同时打开两个交互状态，标准格式只有一个状态维度` }); return [] }
         return [{ when: w, html: x.html, v6: x.html }]
       })
-    : [{ when: { [states.key]: "default" }, html: `<div class="pv-gallery">${d.html}</div>`, v6: `<div class="pv-gallery">${d.html}</div>` }]
+    : gallery.length
+      ? gallery.map((g, i) => ({ when: { ...Object.fromEntries(props.map((p) => [p.key, p.default])), ...(galleryKey ? { [galleryKey]: `v${i + 1}` } : {}), [states.key]: states.default }, html: g.html, v6: g.html }))
+      : [{ when: { [states.key]: "default" }, html: `<div class="pv-gallery">${d.html}</div>`, v6: `<div class="pv-gallery">${d.html}</div>` }]
   const multiRoot = raw.some((x) => topLevelElements(x.html) !== 1)
   if (multiRoot) exceptions.push({ component: en, kind: "加外层", detail: "v6 预览有多个并列根元素，迁移时包一层 <div> 作为组件根" })
   // (d) classes no v6 rule defines have no effect: drop them
@@ -712,6 +758,7 @@ const patternCats = new Map<string, string>()
 for (const pid of existsSync(patternsDir) ? readdirSync(patternsDir).filter((x) => existsSync(path.join(patternsDir, x, "template.html"))).sort() : []) {
   const html = readFileSync(path.join(patternsDir, pid, "template.html"), "utf8")
   const body = /<body[^>]*>([\s\S]*)<\/body>/.exec(html)![1]
+  for (const m of body.matchAll(/class="([^"]*)"/g)) for (const c of m[1].split(/\s+/)) if (c) patternClasses.add(unprefix(c))
   const isMain = (e: El) => cls(e)[0] === "main"
   const used = new Set<string>()
   const regionName = (e: El) => {
@@ -802,7 +849,11 @@ if (raised.length) exceptions.push({ component: "基础样式", kind: "提高权
 if (previewOnlyDropped) exceptions.push({ component: "基础样式", kind: "去掉预览专用规则", detail: `${previewOnlyDropped} 条选择器依赖预览专用属性 data-pv-*（预览格定格悬停 / 聚焦 / 按下用），页面上不会生效；原来的 :hover 等规则保留` })
 if (atRulesDropped.length) exceptions.push({ component: "基础样式", kind: "未迁移", detail: `${atRulesDropped.join("、")}：标准格式暂不支持，未迁移` })
 if (!(v6Index.groups ?? []).length && categories.has(DEFAULT_CATEGORY)) exceptions.push({ component: "全部", kind: "统一分类", detail: `源规范没有组件分类，组件归入「${DEFAULT_CATEGORY}」` })
-Object.assign(report, { components: v6s.length, baseRules: baseRules.length, keyframes: keyframes.map((k) => k.name), literalsKept, tokensAdded: [], perComponent, exceptions })
+// 片段完全没用基础样式里的同名类、页面骨架却在用：预览另画了一套结构（如用 div 栅格画表格），拼进页面就是两种写法。只报告，不替它改
+for (const o of baseClassOwners)
+  if (!o.usesBase && patternClasses.has(o.id))
+    exceptions.push({ component: o.en, kind: "片段和骨架不是同一套写法", detail: `基础样式里有 .${o.id} 的规则，页面骨架也在用，但 ${o.en} 的预览片段一处都没用；转化时应把这个组件的预览改成用 .${o.id} 这套结构（和骨架一致），不另画一套` })
+Object.assign(report, { components: v6s.length, baseRules: baseRules.length, ...(scrollLocks.length ? { scrollLocksDropped: scrollLocks } : {}), keyframes: keyframes.map((k) => k.name), literalsKept, tokensAdded: [], perComponent, exceptions })
 write("../migrate-report.json", report)
 write("../v6-baseline.json", comboMap)
 return report

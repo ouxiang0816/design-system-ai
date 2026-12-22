@@ -14,8 +14,8 @@ export function intentRules(sys: System): Intent[] {
   const custom: Intent[] = (sys.intents ?? []).map((x, i) => ({ id: x.id ?? `custom-${i + 1}`, when: x.when, ...(x.examples?.length ? { examples: join(x.examples) } : {}), action: x.action }))
   return [
     { id: "chat", when: "闲聊、问候、与界面无关", examples: "Hi、谢谢、帮我写周报", action: "直接回答，不读本包任何文件。" },
-    { id: "ask", when: "询问规范", ...(t.askExamples?.length ? { examples: join(t.askExamples) } : {}), action: "读 `README.md`，需要时搜 `tokens/tokens.md` 或打开对应组件的 `components/<英文名>/README.md`。只用文字回答，不生成页面。" },
-    { id: "make", when: "生成或修改界面", ...(t.makeExamples?.length ? { examples: join(t.makeExamples) } : {}), action: "按 `SKILL.md` 的「读取顺序」和「生成步骤」做，最后运行 `scripts/check.mjs` 自检。" },
+    { id: "ask", when: "询问规范", ...(t.askExamples?.length ? { examples: join(t.askExamples) } : {}), action: "按 `SKILL.md` 里的「设计手册」和「Token」回答；组件用法用 `node \"<本包>/scripts/ds.mjs\" snippet <英文名>` 取。只用文字回答，不生成页面。" },
+    { id: "make", when: "生成或修改界面", ...(t.makeExamples?.length ? { examples: join(t.makeExamples) } : {}), action: "按 `SKILL.md` 的「生成步骤」做。" },
     { id: "follow-up", when: "上一轮在生成或修改原型，这一轮是简短修改", examples: "换颜色、加一列、改文案、加一个弹窗", action: "也按「生成或修改界面」处理，改已有文件。" },
     ...custom,
     {
