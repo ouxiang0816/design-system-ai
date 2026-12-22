@@ -29,7 +29,7 @@ const USAGE = `用法（<id> 是设计系统 id，如 gts）：
   node ds.mjs check <id>                    在本机校验草稿并生成预览（不连后台、不发布；右侧编辑页几秒内自动刷新）
   node ds.mjs discard <id>                  放弃草稿（管理员明确要求时才用）
   node ds.mjs files <id> [前缀]              当前发布版本里的文件（Agent 包在 agent/ 下）
-  node ds.mjs cat <id> <路径>                读当前发布版本里的一个文件，如 agent/README.md
+  node ds.mjs cat <id> <路径>                读当前发布版本里的一个文件，如 agent/SKILL.md
   node ds.mjs tokens <id> <关键词…>          在当前发布版本的 Token 表里按关键词找`
 
 function fail(msg, code = 1) {
@@ -180,6 +180,11 @@ switch (cmd) {
     // 本机校验 + 生成预览（右侧编辑页按修订号自动刷新）
     const r = spawnSync(process.execPath, [engine, "check", "--dir", wsDir(id)], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
     if (r.stdout) process.stdout.write(r.stdout)
+    // 12-21：顺带看一眼后台有没有更新的发布（会话可能是几天前开的，草稿基于旧版本）。连不上后台不影响校验结果
+    const meta = readMeta(id)
+    const cur = server ? await fetch(`${server}/api/mirror`, { signal: AbortSignal.timeout(5000) }).then((x) => x.json()).then((m) => (m.systems || []).find((x) => x.id === id)?.current ?? null).catch(() => null) : null
+    if (cur && cur !== meta.baseRelease)
+      process.stdout.write(`\n注意：后台已有更新的发布版本 ${cur}，这份草稿是基于 ${meta.baseRelease || "未发布的导入"} 改的。在编辑页发布会覆盖 ${cur} 的内容。把这件事告诉管理员，问是继续用这份草稿，还是 discard 后重新 pull 最新版本再改。\n`)
     if (r.status !== 0) { if (r.stderr) process.stderr.write(r.stderr); process.exit(r.status || 2) }
     break
   }
@@ -211,10 +216,15 @@ switch (cmd) {
     needId()
     if (!a) fail(USAGE)
     const rid = await needCurrent(id)
-    const md = String(await call(`/api/ws/${encodeURIComponent(id)}/releases/${rid}/file?path=${encodeURIComponent("agent/tokens/tokens.md")}`))
+    // 12-21：新版 Agent 包去掉了 tokens.md（给人看的表），Token 名和值都在 tokens.css 里；老版本的发布仍有 tokens.md，有就用它
+    const have = new Set((await call(`/api/ws/${encodeURIComponent(id)}/releases/${rid}/manifest`)).files.map((f) => f.path))
+    const table = ["agent/tokens/tokens.md", "agent/tokens/tokens.css"].find((p) => have.has(p))
+    if (!table) fail(`当前发布版本里没有 Token 表（agent/tokens/tokens.md 或 tokens.css）。`)
+    const text = String(await call(`/api/ws/${encodeURIComponent(id)}/releases/${rid}/file?path=${encodeURIComponent(table)}`))
     const words = [a, ...rest].map((w) => w.toLowerCase())
-    const hits = md.split("\n").filter((l) => words.every((w) => l.toLowerCase().includes(w)))
-    out(hits.length ? hits.join("\n") : `没有找到包含「${words.join(" ")}」的 Token。换个关键词，或 cat ${id} agent/tokens/tokens.md 看全表。`)
+    const lines = table.endsWith(".css") ? text.split("\n").filter((l) => /^\s*--/.test(l)).map((l) => l.trim()) : text.split("\n")
+    const hits = lines.filter((l) => words.every((w) => l.toLowerCase().includes(w)))
+    out(hits.length ? hits.join("\n") : `没有找到包含「${words.join(" ")}」的 Token。换个关键词，或 cat ${id} ${table} 看全表。`)
     break
   }
   default:

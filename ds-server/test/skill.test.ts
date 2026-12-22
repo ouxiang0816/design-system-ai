@@ -94,7 +94,14 @@ test.skipIf(!existsSync(pkg))("管理 Skill：只列给管理员；zip 里带服
   expect(sys.status).toBe(0)
   expect(JSON.parse(sys.stdout).find((s: any) => s.id === id)).toMatchObject({ canManage: true, release: "r1", localDraft: false })
   expect((await run("t-admin", "cat", id, "agent/SKILL.md")).stdout).toContain(`name: design-system-${id}`)
-  expect((await run("t-admin", "files", id, "agent/tokens")).stdout).toContain("agent/tokens/tokens.md")
+  expect((await run("t-admin", "files", id, "agent/tokens")).stdout).toContain("agent/tokens/tokens.css")
+  // 12-21：新版包没有 tokens.md，tokens 命令改从 tokens.css 找；Skill 里引用的发布版本文件都要在包里
+  const tk = await run("t-admin", "tokens", id, "primary")
+  expect(tk.status).toBe(0)
+  expect(tk.stdout).toMatch(/^--[\w-]*primary[\w-]*:/m)
+  const listed = (await run("t-admin", "files", id)).stdout
+  const skillMd = readFileSync(path.join(dir, "SKILL.md"), "utf8")
+  for (const m of skillMd.matchAll(/`(agent\/[\w./-]+)`/g)) expect([m[1], listed.includes(m[1])]).toEqual([m[1], true])
   // 草稿：pull（下载编辑数据包到会话目录）→ 改文件 → check（本机校验、生成预览，不连后台）→ status 显示有改动
   const pulled = JSON.parse((await run("t-admin", "pull", id)).stdout)
   expect(pulled).toMatchObject({ localDraft: true, baseRelease: "r1", modified: false, newerReleaseExists: false })
