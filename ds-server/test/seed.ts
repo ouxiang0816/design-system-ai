@@ -12,8 +12,10 @@ type SeedStore = {
 
 /** 导入 pkg、把 admins 设为这个设计系统的管理员，返回设计系统 id。操作人是平台管理员 E9000。 */
 export async function seed(dataDir: string, pkg: string, admins: string[]) {
-  const kit = (await import(pathToFileURL(kitLib).href)) as { Store: new (root: string, role: "admin", by: string) => SeedStore }
-  const st = new kit.Store(path.join(dataDir, "ds-store"), "admin", "E9000")
+  const kit = (await import(pathToFileURL(kitLib).href)) as { Store: new (root: string, role: "admin", by: string, opts?: { render?: () => Promise<unknown[]> }) => SeedStore }
+  // 12-21：准备数据不做浏览器渲染检查（工具包自己的测试覆盖渲染）。bun 里反复启动 Playwright 浏览器会偶发卡死在 setContent，
+  // 同一进程跑完整测试时会把后面的用例卡住；线上后台跑在 node 上不受影响
+  const st = new kit.Store(path.join(dataDir, "ds-store"), "admin", "E9000", { render: async () => [] })
   const before = new Set(Object.keys(st.registry().systems))
   const r = await st.importPackage(pkg, { confirm: true })
   if (!r.ok) throw new Error(`导入失败：${JSON.stringify(r).slice(0, 500)}`)

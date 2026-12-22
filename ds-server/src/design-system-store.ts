@@ -126,8 +126,14 @@ export async function installKit(configDir: string, resourcesKit: string, log: L
     if (!runtime) return
     await writeFile(join(to, "mcp.json"), JSON.stringify({ command: [...runtime.command, join(to, "ds-kit.mjs")], environment: runtime.environment ?? {}, store: join(configDir, "ds-store") }, null, 2) + "\n")
   }
-  const same = (f: string) => fileHash(join(from, f)) === fileHash(join(to, f))
-  if (same("ds-kit-lib.mjs") && same("ds-kit.mjs")) { await writeRuntime(); return to }
+  // 12-21：逐个文件比（含 templates/、schema/）。以前只比两个主文件，只改了模板（如生成页面用的 check.mjs、ds.mjs）时
+  // 后台一直用旧模板构建 Skill 包，升级不生效
+  const files = async (dir: string, rel = ""): Promise<string[]> =>
+    (await readdir(join(dir, rel), { withFileTypes: true })).flatMap((e) => (e.isDirectory() ? [] : [join(rel, e.name)])).concat(
+      ...(await Promise.all((await readdir(join(dir, rel), { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => files(dir, join(rel, e.name))))),
+    )
+  const changed = (await files(from)).some((f) => fileHash(join(from, f)) !== fileHash(join(to, f)))
+  if (!changed) { await writeRuntime(); return to }
   const staged = `${to}.installing`
   await rm(staged, { recursive: true, force: true })
   await cp(from, staged, { recursive: true })

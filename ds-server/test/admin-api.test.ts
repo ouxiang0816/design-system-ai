@@ -22,7 +22,8 @@ const call = async (tok: string | null, p: string, init: RequestInit = {}) => {
 }
 
 beforeAll(async () => {
-  const s = await startServer({ host: "127.0.0.1", port: 0, auth: true, basePath: "", dataDir: path.join(tmp, "data"), resourcesKit: kitDir, platformAdmins: ["E9000"], log: silent })
+  // 12-21：导入检查的渲染不在这里测（工具包自己的测试覆盖）；bun 里反复启动浏览器会偶发卡死
+  const s = await startServer({ host: "127.0.0.1", port: 0, auth: true, basePath: "", dataDir: path.join(tmp, "data"), resourcesKit: kitDir, platformAdmins: ["E9000"], log: silent, render: async () => [] })
   base = `http://127.0.0.1:${s.port}`
   stop = s.stop
 })

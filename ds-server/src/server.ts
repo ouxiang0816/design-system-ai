@@ -206,7 +206,7 @@ export async function startServer(cfg: ServerConfig) {
   const kit = (await loadKit(home)) as FullKit
   for (const f of ["canManageUser", "handleServiceRequest", "isPlatformAdminUser", "zipFiles", "readTree", "openBrowser"] as const)
     if (typeof kit[f] !== "function") throw new Error(`工具包版本过旧：缺少 ${f}，请用迁移包里的 ds-kit`)
-  const RawStore = kit.Store as unknown as new (root: string, role: "octo" | "admin", by?: string) => KitStoreFull
+  const RawStore = kit.Store as unknown as new (root: string, role: "octo" | "admin", by?: string, opts?: { render?: ServerConfig["render"] }) => KitStoreFull
   let db: MysqlStore | undefined
   if (cfg.mysql) db = await attachMysql(storeRoot, cfg.mysql, kit as never, log)
   else log.warn("[ds-server] 注意：没有配置 MySQL，数据只存在本地文件（仅联调用）")
@@ -251,7 +251,9 @@ export async function startServer(cfg: ServerConfig) {
     new DesignSystemStore(kit, cfg.dataDir, cfg.resourcesKit, log, cfg.render, { by: user.employeeId, canManage: (id) => canManage(user, id), installSkills: false })
   // 本机草稿（src/local-draft.ts）：网站在 Octo 里打开、请求头带 x-ds-draft: local 时，编辑接口作用在这个人的临时工作区上
   const local = new LocalDrafts(kit, cfg.dataDir, cfg.resourcesKit, log, cfg.render)
-  const mainStore = (user: User) => new RawStore(storeRoot, "octo", user.employeeId) as unknown as Parameters<LocalDrafts["base"]>[0]
+  // 12-21：本机草稿整包替换、管理台导入检查时工具包也会做渲染检查，要用和发布同一个渲染设置（配置关了渲染检查时这里也不开浏览器）
+  const storeOpts = cfg.render ? { render: cfg.render } : undefined
+  const mainStore = (user: User) => new RawStore(storeRoot, "octo", user.employeeId, storeOpts) as unknown as Parameters<LocalDrafts["base"]>[0]
   const isLocal = (req: http.IncomingMessage) => req.headers["x-ds-draft"] === "local"
   /** 网站编辑接口用的实例：本机草稿模式 → 工作区；否则正式仓库，但只读（浏览器直接打开时不能改，草稿只在 Octo 本机） */
   const siteService = (user: User, req: http.IncomingMessage, id: string) => {
@@ -483,7 +485,7 @@ export async function startServer(cfg: ServerConfig) {
       // 管理台里的预览页（导入检查预览、当前发布版本的网站）和封面：iframe / <img> 里的子资源带不上用户字段，
       // 和 /ws/ 一样不设门槛（只读）；其余管理台接口只给平台管理员
       if ((method === "GET" || method === "HEAD") && /^\/admin-api\/(?:inspect\/[^/]+\/site\/|systems\/[^/]+\/releases\/[^/]+\/site\/|systems\/[^/]+\/cover$)/.test(path))
-        return kit.handleServiceRequest(new kit.Store(storeRoot, "admin", user.employeeId), req, res, path.replace(/^\/admin-api/, "/api"))
+        return kit.handleServiceRequest(new kit.Store(storeRoot, "admin", user.employeeId, storeOpts), req, res, path.replace(/^\/admin-api/, "/api"))
       needUser(user)
       if (!isPlatformAdmin(user)) throw new HttpError("只有平台管理员能使用管理后台", 403)
       const pm = path.match(/^\/admin-api\/people(?:\/([^/]+))?$/)
@@ -494,7 +496,7 @@ export async function startServer(cfg: ServerConfig) {
         return send(res, 200, { ok: true, entries, types: OP_TYPES })
       }
       // 每个请求一个 Store：操作记录写工号
-      const st = new kit.Store(storeRoot, "admin", user.employeeId)
+      const st = new kit.Store(storeRoot, "admin", user.employeeId, storeOpts)
       if (method === "GET" || method === "HEAD") return kit.handleServiceRequest(st, req, res, path.replace(/^\/admin-api/, "/api"))
       // 写操作：记下改之前的登记表，成功后对比着写操作记录
       const before = new RawStore(storeRoot, "octo", user.employeeId).registry() as Registry

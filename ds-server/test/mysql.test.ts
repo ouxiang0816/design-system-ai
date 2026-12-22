@@ -38,8 +38,10 @@ async function newDb(): Promise<MysqlConfig> {
   await c.end()
   return { host: m![3], port: Number(m![4]), user: m![1], password: m![2], database: name }
 }
+// 12-21：这里只测数据库读写，不做浏览器渲染检查。bun 里反复启动 Playwright 浏览器会在第 2～8 次时卡死在 setContent
+// （node 下连发 12 次都正常，线上后台跑在 node 上不受影响），同一进程里跑完整测试时会把发布卡住
 async function start(dataDir: string, db: MysqlConfig) {
-  const s = await startServer({ host: "127.0.0.1", port: 0, auth: true, basePath: "", dataDir, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: ["E9000"], mysql: db, log: silent })
+  const s = await startServer({ host: "127.0.0.1", port: 0, auth: true, basePath: "", dataDir, resourcesKit: path.resolve(here, "../resources/design-system-kit"), platformAdmins: ["E9000"], mysql: db, render: async () => [], log: silent })
   const base = `http://127.0.0.1:${s.port}`
   const call = async (tok: string, p: string, init: RequestInit = {}) => {
     const r = await fetch(base + as(tok, p), { ...init, headers: { ...(init.body ? { "content-type": "application/json" } : {}) } })
@@ -55,17 +57,24 @@ async function query<T = any>(db: MysqlConfig, sql: string, args: unknown[] = []
 }
 
 // 导入、指定管理员由管理台后端做；这里在启动前用工具包导入（启动时导进空库，操作人记为 system）。
-async function propose(call: Awaited<ReturnType<typeof start>>["call"], id: string, text: string) {
-  const key = Object.keys((await call("t-admin", `/api/ws/${id}/draft`)).body.tokens)[0]
-  const tok = (await call("t-admin", `/api/ws/${id}/admin/source?kind=token&key=${encodeURIComponent(key)}`)).body
-  const p = await call("t-admin", `/api/ws/${id}/admin/propose`, { method: "POST", body: JSON.stringify({ kind: "token", key, content: { ...tok.content, description: text }, summary: "测试提案" }) })
-  expect(p.status).toBe(200)
-  return p.body.pendingId as string
+// 12-21：提案 / 审核接口已经去掉，改动只能走「本机草稿整包发布」（编辑页点「发布」）。这里拿当前发布版本的来源，
+// 改第一个 Token 的说明后整包发布，验证这条写入链路落到 MySQL
+type Call = Awaited<ReturnType<typeof start>>["call"]
+async function draftWith(call: Call, id: string, text: string) {
+  const b = await call("t-admin", `/api/ws/${id}/local-draft/base`)
+  expect(b.status).toBe(200)
+  const files = { ...b.body.files } as Record<string, string>
+  const tj = JSON.parse(Buffer.from(files["tokens.json"], "base64").toString("utf8"))
+  const key = Object.keys(tj.tokens)[0]
+  tj.tokens[key] = { ...tj.tokens[key], description: text }
+  files["tokens.json"] = Buffer.from(JSON.stringify(tj, null, 2)).toString("base64")
+  return { files, baseRelease: b.body.baseRelease }
 }
-const accept = (call: Awaited<ReturnType<typeof start>>["call"], id: string, pid: string) => call("t-admin", `/api/ws/${id}/pending/${pid}/accept`, { method: "POST" })
-const proposeAndAccept = async (call: Awaited<ReturnType<typeof start>>["call"], id: string, text: string) => accept(call, id, await propose(call, id, text))
+const publishDraft = (call: Call, id: string, d: { files: Record<string, string>; baseRelease: string | null }) =>
+  call("t-admin", `/api/ws/${id}/local-draft/publish`, { method: "POST", body: JSON.stringify({ ...d, note: "MySQL 测试" }) })
+const proposeAndAccept = async (call: Call, id: string, text: string) => publishDraft(call, id, await draftWith(call, id, text))
 
-test.skipIf(!enabled)("启动时导入磁盘数据；提案审核写进 MySQL，并记操作人工号", async () => {
+test.skipIf(!enabled)("启动时导入磁盘数据；本机草稿发布写进 MySQL，并记操作人工号", async () => {
   const db = await newDb()
   const data = path.join(tmp, "a")
   const id = await seed(data, pkg, ["E1001"])
@@ -137,15 +146,15 @@ test.skipIf(!enabled)("写数据库失败：返回 503，磁盘恢复原样，�
   try {
     const tokFile = path.join(data, "ds-store", id, "source", "tokens.json")
     const before = readFileSync(tokFile, "utf8")
-    const pid = await propose(s.call, id, "生效")
+    const d = await draftWith(s.call, id, "生效")
     await query(db, "CREATE TRIGGER ds_doc_block BEFORE UPDATE ON ds_doc FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'blocked for test'")
-    const r = await accept(s.call, id, pid)
+    const r = await publishDraft(s.call, id, d)
     expect(r.status).toBe(503)
     expect(r.body.code).toBe("DB_WRITE_FAILED")
     expect(readFileSync(tokFile, "utf8")).toBe(before)
     await query(db, "DROP TRIGGER ds_doc_block")
-    // 恢复后可以正常写（提案还在）
-    expect((await accept(s.call, id, pid)).status).toBe(200)
+    // 恢复后可以正常写（同一份草稿再发布一次）
+    expect((await publishDraft(s.call, id, d)).status).toBe(200)
     const doc = (await query<Array<{ content: Buffer }>>(db, "SELECT content FROM ds_doc WHERE path = ?", [`${id}/source/tokens.json`]))[0].content
     expect(doc.toString("utf8")).toContain("生效")
   } finally { await s.stop() }
