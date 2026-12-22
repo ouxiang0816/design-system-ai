@@ -21,6 +21,14 @@ const editPageUrl = (id: string) => `${location.origin}${location.pathname}?${ne
 
 const shortVersion = (v: string) => String(v).replace(/^(\d+\.\d+)\.0$/, "$1")
 
+function LoadingIcon() {
+  return (
+    <svg className="animate-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="rgba(0,0,0,0.12)" strokeWidth="2.5" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="#1F6FEB" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  )
+}
 function SearchIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -108,7 +116,10 @@ export default function PortalApp() {
           // 会话右侧打开编辑页（?view=edit：设计系统网站的本机草稿模式，可视化编辑 + 发布）。
           // workspace：编辑页读写的本机草稿放在会话工作目录下的 ds-draft-<id>/（宿主按会话目录给）
           preview: { url: editPageUrl(data.id), title: `${open.name}（编辑）`, pinned: true, workspace: "ds-draft" },
-          prompt: `我要修改设计系统「${data.name ?? data.id}」（id：${data.id}）。本会话的所有改动都必须按「设计系统管理」Skill 的规则执行：先准备会话目录里的草稿，告诉我现在的状态（是否有未发布的改动、基于哪个版本），然后用一句话问我要改什么（直接在回复里问）。`,
+          // 12-21 拆成两个字段：message 作为用户消息气泡显示；prompt 是不显示的系统提示词（宿主作为隐藏消息一起发给模型）
+          // 名称本身多半已带「设计系统」三个字（如「ICT 设计系统」），不再重复加
+          message: `我想要编辑${/设计系统$/.test(data.name ?? "") ? data.name : `${data.name ?? data.id}设计系统`}`,
+          prompt: `用户要修改设计系统「${data.name ?? data.id}」（id：${data.id}）。本会话的所有改动都必须按「设计系统管理」Skill 的规则执行：先准备会话目录里的草稿，告诉用户现在的状态（是否有未发布的改动、基于哪个版本），然后用一句话问用户要改什么（直接在回复里问）。`,
           deleteNotice: `这是设计系统「${data.name ?? data.id}」的编辑会话。删除会话不会删掉工作目录里的草稿 ds-draft-${data.id}/，没发布的改动还在；以后再点「编辑」会接着用这份草稿。`,
           // 会话里的规范下拉固定选中这个设计系统并置灰（编辑会话不能切换规范）
           lockedSkill: open.skillName ?? `design-system-${data.id}`,
@@ -165,8 +176,10 @@ export default function PortalApp() {
         </div>
 
         {load.state === "loading" && (
-          <div className="mt-8 grid gap-x-5 gap-y-8" style={grid}>
-            {[0, 1, 2].map((i) => <div key={i} className="animate-pulse rounded-2xl" style={{ aspectRatio: "433 / 266", background: "rgba(0,0,0,0.06)" }} />)}
+          // 12-21：首次读列表时只显示「loading 图标 + 加载中…」，不再放三个灰色占位格
+          <div className="mt-16 flex items-center justify-center gap-2 text-[14px]" style={{ color: "#777777" }} role="status" aria-live="polite">
+            <LoadingIcon />
+            <span>加载中...</span>
           </div>
         )}
         {load.state === "error" && <p className="mt-16 text-sm" style={{ color: "#D33E36" }}>读取设计系统失败：{load.message}</p>}

@@ -94,6 +94,9 @@ export type OpenAgentSession = {
   key: string
   title: string
   skill?: string
+  /** 进入会话时显示成用户第一条消息的文案（聊天里看得见），如「我想要编辑 XX 设计系统」 */
+  message?: string
+  /** 不显示的系统提示词：宿主作为隐藏消息和 message 一起发给模型 */
   prompt?: string
   /**
    * 进入会话时宿主在右侧打开的预览页。workspace：这个页面可以读写的本机工作区命名空间，
