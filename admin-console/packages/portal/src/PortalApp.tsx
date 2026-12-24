@@ -119,7 +119,7 @@ export default function PortalApp() {
           // 12-21 拆成两个字段：message 作为用户消息气泡显示；prompt 是不显示的系统提示词（宿主作为隐藏消息一起发给模型）
           // 名称本身多半已带「设计系统」三个字（如「ICT 设计系统」），不再重复加
           message: `我想要编辑${/设计系统$/.test(data.name ?? "") ? data.name : `${data.name ?? data.id}设计系统`}`,
-          prompt: `用户要修改设计系统「${data.name ?? data.id}」（id：${data.id}）。本会话的所有改动都必须按「设计系统管理」Skill 的规则执行：先准备会话目录里的草稿，告诉用户现在的状态（是否有未发布的改动、基于哪个版本），然后用一句话问用户要改什么（直接在回复里问）。`,
+          prompt: `用户要修改设计系统「${data.name ?? data.id}」（id：${data.id}）。本会话的所有改动都必须按「设计系统管理」Skill 的规则执行：先根据skill的指引准备会话目录里的草稿，告诉用户现在的状态（是否有未发布的改动、基于哪个版本），然后用一句话问用户要改什么（直接在回复里问）。`,
           deleteNotice: `这是设计系统「${data.name ?? data.id}」的编辑会话。删除会话不会删掉工作目录里的草稿 ds-draft-${data.id}/，没发布的改动还在；以后再点「编辑」会接着用这份草稿。`,
           // 会话里的规范下拉固定选中这个设计系统并置灰（编辑会话不能切换规范）
           lockedSkill: open.skillName ?? `design-system-${data.id}`,
