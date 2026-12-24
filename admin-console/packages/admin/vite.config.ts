@@ -15,8 +15,8 @@ const mockSignIn: Plugin = {
       res.setHeader('content-type', 'text/html; charset=utf-8')
       res.end(readFileSync(new URL('../../scripts/mock-signin.html', import.meta.url)))
     })
-    // 人员搜索接口的替身（规范 USER_SEARCH_API_URL；新增人员的搜索下拉调它，见 src/utils/userSearch.ts）
-    server.middlewares.use('/user-search', (req, res) => handleUserSearch(req, res))
+    // 人员搜索接口的替身（新增人员的搜索下拉调它，见 src/utils/userSearch.ts）
+    server.middlewares.use('/main/rest.root/workspace/user/getW3UserByAccounts', (req, res) => handleUserSearch(req, res))
   },
 }
 

@@ -3,7 +3,7 @@
 // 和 deploy/nginx/default.conf.template 做的事一样；正式部署用 nginx。
 // 另外提供假登录页 /signIn/index.html（scripts/mock-signin.html，统一登录门户的替身）：填工号、姓名写 localStorage.userInfo 后跳回。
 // 正式部署不配这个路由，走真门户（同域的 /signIn/index.html）。
-// 还有假人员搜索接口 /user-search?account=（scripts/mock-user-search.mjs，数据 scripts/mock-people.json），
+// 还有假人员搜索接口 /main/rest.root/workspace/user/getW3UserByAccounts?keyword=（scripts/mock-user-search.mjs，数据 scripts/mock-people.json），
 // 假 Pixso 组件库明细 /main/rest.root/workspace/pixsoFile/library 和缩略图 /api/static/…（scripts/mock-pixso-library.mjs）。
 //   node scripts/serve-dist.mjs            环境变量：DS_SERVER_URL（默认 http://127.0.0.1:4390）、PORT（默认 5182）
 import { createReadStream, existsSync, statSync } from 'node:fs'
@@ -37,8 +37,8 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' })
     return createReadStream(path.join(here, 'mock-signin.html')).pipe(res)
   }
-  // 人员搜索接口的替身（规范 USER_SEARCH_API_URL；构建时没传 VITE_USER_SEARCH_API_URL 的包调同源 /user-search）
-  if (url.pathname === '/user-search') return handleUserSearch(req, res)
+  // 人员搜索接口的替身（管理台 userSearch.ts 调的同域路径）
+  if (url.pathname === '/main/rest.root/workspace/user/getW3UserByAccounts') return handleUserSearch(req, res)
   // Pixso 组件库明细接口和缩略图的替身（组件库接入方案；正式环境由统一网关提供）
   if (handlePixsoLibrary(req, res)) return
   if (url.pathname === '/' || url.pathname === '/designAssets/designSystem') { res.writeHead(302, { location: '/designAssets/designSystem/' + url.search }); return res.end() }

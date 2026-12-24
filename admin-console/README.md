@@ -75,7 +75,7 @@ npm run dev:admin    # 起工具包服务（admin 角色）+ Vite，打开 http:
 package.json                     npm workspaces 根：统一的 dev / build / typecheck / lint / test 命令
 scripts/serve-dist.mjs           不装 nginx 时托管两个网页的构建产物 + 转发接口
 scripts/mock-signin.html         假登录页（统一登录门户的替身，只用于本机联调）
-scripts/mock-user-search.mjs     假人员搜索接口 /user-search?account=（规范 USER_SEARCH_API_URL 的替身，数据在 mock-people.json，只用于本机联调）
+scripts/mock-user-search.mjs     假人员搜索接口 /main/rest.root/workspace/user/getW3UserByAccounts?keyword=（统一网关的替身，数据在 mock-people.json，只用于本机联调）
 deploy/nginx/                    正式部署的 nginx 配置
 packages/shared/src/             auth.ts（身份）、avatar.ts（头像）
 packages/admin/scripts/dev.mjs   启动工具包服务 + Vite
@@ -107,7 +107,6 @@ npm run build            # 产出 packages/admin/dist/（挂在 /designAssets/de
 - nginx 把 `/design-system-server/` 整段原样转发到**后端 ds-server**（后端所有接口都在这个前缀下）。
 - 构建时可用的环境变量：`VITE_AUTH=true`（打开管理台登录守卫）、`VITE_API_BASE`（管理台接口地址，默认 `/design-system-server/admin-api`）、
   `VITE_DS_SERVER`（设计系统页的后端前缀，默认 `/design-system-server`）、`VITE_BASE`（页面挂载路径，默认 `/designAssets/designSystemAdmin/`、`/designAssets/designSystem/`）、
-  `VITE_USER_SEARCH_API_URL`（新增人员时搜索人员用的接口，即规范的 USER_SEARCH_API_URL，和管理台同域名，前端调 `<地址>?account=`，带 cookie 和 `uiplusToken` 请求头；不填调同源 `/user-search`，只有本机 mock）。
 - 登录过期：打开 `VITE_AUTH=true` 后，管理台按 `localStorage.userInfo.expireTime`（毫秒时间戳）判断，过期就清掉 `userInfo`、跳登录页，登录后回到原页面。进入页面、发请求前、切回页面时检查，另外每 15 秒查一次。
 - 本机联调不装 nginx 时：`npm run serve:dist`（托管两个网页，接口转发到 `DS_SERVER_URL`，默认 `http://127.0.0.1:4390`），打开 `http://127.0.0.1:5182/ds/` 或 `/designAssets/designSystemAdmin/`。
 

@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { inputCls } from '../constants/format'
 import { useToast } from '../hooks/toastContext'
 import type { Person } from '../types/api'
-import { searchPeople, type PersonSearchResult } from '../utils/userSearch'
+import { deptLabel, searchPeople, type PersonSearchResult } from '../utils/userSearch'
 import { Avatar } from './Avatar'
 import { Button, Field, Modal } from './ui'
 
@@ -111,7 +111,7 @@ function AddPerson({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
     if (!picked) return toast('请先搜索并选中一个人', 'error')
     setSaving(true)
     try {
-      // dept / deptCode 这一期只展示，不提交
+      // dept 这一期只展示，不提交
       await api.addPerson({ employeeId: picked.account, name: picked.nickName })
       toast(`已添加 ${picked.nickName}`)
       onSaved()
@@ -172,12 +172,10 @@ function AddPerson({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
                       onClick={() => pick(p)}
                     >
                       <Avatar employeeId={p.account} className="size-7" />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="flex items-baseline gap-2">
-                          <span className="text-slate-800">{p.nickName}</span>
-                          <span className="font-mono text-xs text-slate-400">{p.account}</span>
-                        </span>
-                        {p.dept.length > 0 && <span className="truncate text-xs text-slate-400">{p.dept.join(' / ')}</span>}
+                      <span className="flex min-w-0 items-baseline gap-4">
+                        <span className="shrink-0 text-slate-800">{p.nickName}</span>
+                        <span className="shrink-0 font-mono text-xs text-slate-400">{p.account}</span>
+                        <span className="truncate text-xs text-slate-400" title={deptLabel(p.dept)}>{deptLabel(p.dept)}</span>
                       </span>
                     </button>
                   </li>
@@ -193,7 +191,7 @@ function AddPerson({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
             <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               <dt className="text-slate-400">姓名</dt><dd className="text-slate-800">{picked.nickName}</dd>
               <dt className="text-slate-400">工号</dt><dd className="font-mono text-slate-800">{picked.account}</dd>
-              {picked.dept.length > 0 && <><dt className="text-slate-400">部门</dt><dd className="text-slate-600">{picked.dept.join(' / ')}</dd></>}
+              {deptLabel(picked.dept) && <><dt className="text-slate-400">部门</dt><dd className="text-slate-600">{deptLabel(picked.dept)}</dd></>}
             </dl>
             <button type="button" className="shrink-0 text-xs text-brand hover:underline" onClick={reset}>重新搜索</button>
           </div>
