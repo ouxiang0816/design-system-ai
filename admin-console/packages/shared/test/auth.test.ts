@@ -26,3 +26,12 @@ test("请求拼 account、name（编码）；已有查询串用 &；# 后面保�
   expect(withUserParams("/api/x?a=1#h", user())).toBe(`/api/x?a=1&account=z00123456&name=${encodeURIComponent("张三")}#h`)
   expect(withUserParams("/api/list", null)).toBe("/api/list")
 })
+
+test("过期时间是毫秒时间戳，写成字符串也认；不是数字视为未过期", () => {
+  const raw = (expireTime: unknown) => JSON.stringify({ ...user(), expireTime })
+  expect(parseUserInfo(raw(1798082135786), 1798082135787)).toBeNull()
+  expect(parseUserInfo(raw("1798082135786"), 1798082135787)).toBeNull()
+  expect(parseUserInfo(raw("1798082135786"), 1798082135786)).not.toBeNull()
+  expect(parseUserInfo(raw(""), 1798082135787)).not.toBeNull()
+  expect(parseUserInfo(raw(null), 1798082135787)).not.toBeNull()
+})
